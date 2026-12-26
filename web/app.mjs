@@ -385,8 +385,11 @@ function mappingRow(c) {
     : `<button class="association none" data-assoc="${c.i}">+ Find an NUS match</button>`;
 }
 // Who ZJU says a class is for, when that may leave the student out.
+const otherYear = (s) => !forYear(s.audience, profile.about.year);
 function audienceTag(s) {
   const note = !demo && audience(s.audience);
+  if (note && otherYear(s))
+    return `<span class="who" title="${esc(`ZJU says: ${note.zh}. Ask the department whether you may join.`)}">${esc(note.text)}, you're in ${esc(profile.about.year)}</span>`;
   return note
     ? `<span class="who ${note.level}" title="${esc(`${note.guess ? "ZJU does not say, but its other courses in this series are for them" : `ZJU says: ${note.zh}`}. ${note.level === "know" ? "" : "Ask the exchange office or the department before you count on this class."}`)}">${esc(note.text)}</span>`
     : "";
@@ -775,7 +778,8 @@ function search({ text = "", scope = "all", ...f } = {}) {
         (home && sectionsOf(c).some((s) => campusOf(s) === home) ? 1.5 : 0) +
         // The student's own subject, then general courses anyone can follow.
         (close(c) ? 3 : c.type === "通识" ? 1 : 0) -
-        (c.requires ? 2 : 0),
+        (c.requires ? 2 : 0) -
+        (sectionsOf(c).length && sectionsOf(c).every(otherYear) ? 2 : 0),
     ]),
   );
   // Equal courses take turns by department, so one faculty can't fill the page.
@@ -1304,6 +1308,10 @@ function render() {
       if (note?.level === "closed")
         warnings.push(
           `ZJU may not let you take ${c.title}. The class is marked “${note.text}”.`,
+        );
+      else if (note && otherYear(section(c)))
+        warnings.push(
+          `${c.title} is marked “${note.text}”, and you're in ${profile.about.year}. Ask the department before you count on it.`,
         );
     }
   const far = all.filter((c) => away(section(c)));
