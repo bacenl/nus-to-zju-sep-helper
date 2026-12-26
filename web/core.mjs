@@ -400,11 +400,13 @@ export function understand(text, vocabulary) {
         avoid.push(d);
       else filters.day = String(d);
     } else if (time) filters.time = time[1];
-    else if (w === "english") filters.language = "全外文";
+    else if (w === "english") filters.language = "either";
     else if (w === "bilingual") filters.language = "双语";
     else if (Object.hasOwn(campusNames, w)) filters.campus = w;
     else if (w === "campus" || filler.has(w)) return;
-    else if (known.some((k) => k.startsWith(w))) words.push(w);
+    // A stray letter is a slip, and would match nearly every title.
+    else if ((w.length > 2 || w === "ai") && known.some((k) => k.startsWith(w)))
+      words.push(w);
   });
   return words.length || Object.keys(filters).length || avoid.length
     ? { filters, avoid, words }

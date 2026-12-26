@@ -260,6 +260,9 @@ test("turns a sentence into filters", () => {
     words: [],
   });
   assert.deepEqual(understand("no exam not on frida", titles).avoid, [4]);
+  assert.deepEqual(understand("n life class on monday", titles).words, [
+    "life",
+  ]);
   assert.equal(understand("human physiology", titles), null);
 });
 test("matches titles that differ only in word endings or level", () => {
