@@ -1,0 +1,96 @@
+// The "Build plans for me" window. app.mjs passes in its state and helpers.
+import { build } from "./schedule.mjs";
+import { days, starts } from "./core.mjs";
+
+const wishes = { free: [], earliest: 1 };
+let extra = 1;
+const lateStarts = [
+  [1, "Any time"],
+  [3, "After " + starts[2]],
+  [6, "Afternoons only"],
+];
+function miniWeek(picks, esc) {
+  const blocks = picks.flatMap(({ course, section }) =>
+    section.meetings.map(
+      (m) =>
+        `<i class="c${course.i % 6}" style="grid-column:${m.day + 1};grid-row:${m.start}/span ${m.end - m.start + 1}" title="${esc(course.title)}"></i>`,
+    ),
+  );
+  const wide = picks.some((p) => p.section.meetings.some((m) => m.day > 4));
+  const n = wide ? 7 : 5;
+  return `<div class="miniWeek" style="--n:${n}"><div>${days
+    .slice(0, n)
+    .map((d) => `<b>${d}</b>`)
+    .join("")}</div><div>${blocks.join("")}</div></div>`;
+}
+export function openBuilder(app) {
+  const { show, esc, pool, isLocked, lock, sectionsOf, keep } = app;
+  const chip = (attr, on, label) =>
+    `<button ${attr} aria-pressed="${on}">${label}</button>`;
+  function draw(focus) {
+    const all = pool();
+    const must = all.filter(isLocked),
+      maybe = all.filter((c) => !isLocked(c));
+    extra = Math.min(extra, maybe.length);
+    const { plans, blocked, complete } = build(
+      { must, maybe, extra, sectionsOf },
+      wishes,
+    );
+    const problem = !all.length
+      ? "Add or save a few courses first, then come back."
+      : blocked.length
+        ? blocked
+            .map(
+              ([a, b]) =>
+                `<b>${esc(a.title)}</b> and <b>${esc(b.title)}</b> always clash. Unlock one.`,
+            )
+            .join("<br>")
+        : !must.length && !extra
+          ? "Lock a course or add some of the others."
+          : !plans.length
+            ? "These can't all fit in one week. Unlock a course or add fewer."
+            : "";
+    show(`<div id="builder"><h2>Build plans for me</h2>
+    ${
+      all.length
+        ? `<h3>Must have</h3><p>Tap a course to lock it into every plan.</p>
+    <div class="chips">${all.map((c) => chip(`data-lock="${esc(c.code)}"`, isLocked(c), (isLocked(c) ? "🔒 " : "") + esc(c.title))).join("")}</div>
+    <div class="wishes">
+    ${maybe.length ? `<div role="group" aria-label="Other courses to add"><h3>Add from the rest</h3><div class="stepper"><button data-extra="-1" aria-label="Fewer" ${extra ? "" : "disabled"}>−</button><output>${extra} of ${maybe.length}</output><button data-extra="1" aria-label="More" ${extra < maybe.length ? "" : "disabled"}>+</button></div></div>` : ""}
+    <div role="group" aria-label="Days to keep free"><h3>Keep free</h3><div class="chips">${[0, 1, 2, 3, 4].map((d) => chip(`data-free="${d}"`, wishes.free.includes(d), days[d])).join("")}</div></div>
+    <div role="group" aria-label="Earliest class"><h3>Classes start</h3><div class="chips">${lateStarts.map(([n, label]) => chip(`data-start="${n}"`, wishes.earliest === n, label)).join("")}</div></div>
+    </div>`
+        : ""
+    }
+    <div role="status">${problem ? `<p class="problem">${problem}</p>` : ""}</div>
+    <div class="planCards">${plans
+      .map((p, i) => {
+        const missed = wishes.free.filter((d) => !p.free.includes(d));
+        const early = p.earliest != null && p.earliest < wishes.earliest;
+        const names = (list) => list.map((d) => days[d]).join(", ");
+        return `<div class="planCard">${miniWeek(p.picks, esc)}
+        <div class="tags">${p.free.length ? `<span class="good">${names(p.free)} free</span>` : ""}${missed.length ? `<span class="warn">${names(missed)} not free</span>` : ""}${p.earliest ? `<span class="${early ? "warn" : "good"}">Starts ${starts[p.earliest - 1]}</span>` : ""}${p.unknown.length ? `<span class="warn">${p.unknown.length} without a time</span>` : ""}</div>
+        <ul>${p.picks.map(({ course: c }) => `<li><i class="c${c.i % 6}"></i>${isLocked(c) ? "🔒 " : ""}${esc(c.title)}</li>`).join("")}</ul>
+        <button class="primary" data-keep="${i}">Save as a new plan</button></div>`;
+      })
+      .join("")}</div>
+    ${complete ? "" : "<p>There are too many combinations to check them all. Lock more courses for better results.</p>"}</div>`);
+    if (focus) document.querySelector(`#builder ${focus}`)?.focus();
+    document.querySelector("#builder").onclick = (e) => {
+      const b = e.target.closest("button")?.dataset;
+      if (!b) return;
+      if (b.keep) return keep(plans[b.keep].sections);
+      if (b.lock) lock(b.lock);
+      else if (b.extra) extra += +b.extra;
+      else if (b.free)
+        wishes.free = wishes.free.includes(+b.free)
+          ? wishes.free.filter((d) => d !== +b.free)
+          : [...wishes.free, +b.free];
+      else if (b.start) wishes.earliest = +b.start;
+      else return;
+      const [name, value] = Object.entries(b)[0];
+      draw(`[data-${name}="${value}"]`);
+    };
+  }
+  draw();
+}

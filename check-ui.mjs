@@ -170,6 +170,20 @@ try {
   await page.locator("#credits").waitFor();
   assert((await page.locator("#credits").innerText()).includes("4 / 24"));
   await page.screenshot({ path: "scratch/planner.png" });
+  // Build plans for me. A locked course is in every plan offered.
+  await page.locator("[data-hold]").first().click();
+  assert((await page.locator("[data-hold]").first().innerText()).includes("🔒"));
+  await page.locator("#build").click();
+  await page.locator(".planCard").first().waitFor();
+  const cards = await page.locator(".planCard").allInnerTexts();
+  assert(cards.length && cards.every((text) => text.includes("🔒")));
+  await page.locator('[data-free="4"]').click();
+  assert.equal(
+    await page.locator('[data-free="4"]').getAttribute("aria-pressed"),
+    "true",
+  );
+  await page.screenshot({ path: "scratch/builder.png" });
+  await page.locator("#close").click();
   // Filters. 经济法 meets on Monday afternoon, so only the morning class fits.
   const count = () => page.locator(".finderRow").count();
   await page.locator('[data-switch="fits"]').click();

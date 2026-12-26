@@ -1,4 +1,5 @@
 import { projection, limit } from "./credits.mjs";
+import { openBuilder } from "./builder.mjs";
 import {
   normalize,
   assess,
@@ -71,6 +72,7 @@ let state = JSON.parse(
 );
 state.outlines ??= {};
 state.short ??= [];
+state.locked ??= [];
 state.plans ??= [state.picked];
 state.active ??= 0;
 state.names ??= [];
@@ -506,7 +508,7 @@ function render() {
       )
       .join(""),
   );
-  for (const id of ["#copy", "#newPlan", "#editPlan"]) $(id).disabled = demo;
+  for (const id of ["#build", "#copy", "#newPlan", "#editPlan"]) $(id).disabled = demo;
   $("#historyBtn").textContent =
     "My NUS modules" + (done.length ? " (" + done.length + ")" : "");
   const all = courses.filter(selected),
@@ -594,7 +596,7 @@ function render() {
       .map((c) => {
         const s = section(c),
           code = state.maps[c.code]?.[0];
-        return `<div class="pick c${c.i % 6}"><button class="link" data-open="${c.i}">${esc(c.title)}</button><button class="remove" data-toggle="${c.i}" aria-label="Remove ${esc(c.title)} from ${esc(planName())}">×</button><small>${s.meetings.length ? esc(when(s) + " · " + termName(s.term)) : `Time not listed · <button class="text" data-times="${c.i}">Add a time</button>`}</small><small>${esc(c.code)} · <button class="text" data-assoc="${c.i}">${code ? "Maps to " + esc(code) : "Find an NUS match"}</button></small></div>`;
+        return `<div class="pick c${c.i % 6}"><button class="link" data-open="${c.i}">${esc(c.title)}</button><button class="remove" data-toggle="${c.i}" aria-label="Remove ${esc(c.title)} from ${esc(planName())}">×</button>${demo ? "" : `<button class="lock" data-hold="${esc(c.code)}" aria-pressed="${state.locked.includes(c.code)}" title="Keep this course in every plan we build">${state.locked.includes(c.code) ? "🔒 Must have" : "Must have?"}</button>`}<small>${s.meetings.length ? esc(when(s) + " · " + termName(s.term)) : `Time not listed · <button class="text" data-times="${c.i}">Add a time</button>`}</small><small>${esc(c.code)} · <button class="text" data-assoc="${c.i}">${code ? "Maps to " + esc(code) : "Find an NUS match"}</button></small></div>`;
       })
       .join("") ||
       `<ol class="steps"><li class="${done.length ? "ticked" : ""}"><button class="text" data-profile="done">Add your NUS modules</button> so we can check prerequisites.</li><li>Press <b>+ Add</b> on ZJU courses you like.</li><li>Check here for clashes and NUS units.</li></ol>`,
@@ -826,6 +828,7 @@ document.addEventListener("click", (e) => {
     restart();
   }
   if (b.plan) usePlan(+b.plan);
+  if (b.hold) hold(b.hold);
   if (b.profile) editProfile(b.profile);
   if (b.times != null) details(courses[b.times], 1);
   if (b.view) {
@@ -865,6 +868,31 @@ function addPlan(content) {
   state.names.push("Plan " + n);
   usePlan(state.plans.length - 1);
 }
+function hold(code) {
+  state.locked = state.locked.includes(code)
+    ? state.locked.filter((x) => x !== code)
+    : [...state.locked, code];
+  save();
+}
+$("#build").onclick = () =>
+  openBuilder({
+    show,
+    esc,
+    sectionsOf,
+    pool: () =>
+      courses.filter(
+        (c) =>
+          state.locked.includes(c.code) ||
+          Object.hasOwn(state.picked, c.code) ||
+          state.short.includes(c.code),
+      ),
+    isLocked: (c) => state.locked.includes(c.code),
+    lock: hold,
+    keep: (sections) => {
+      modal.close();
+      addPlan(sections);
+    },
+  });
 $("#newPlan").onclick = () => addPlan({});
 $("#copy").onclick = () => addPlan({ ...state.picked });
 $("#editPlan").onclick = () => {

@@ -1,0 +1,116 @@
+// Builds timetables around the courses a student has locked. No page code here.
+import { clash } from "./core.mjs";
+import { campuses } from "./advisor.mjs";
+
+export const timed = (s) => s.meetings.length > 0;
+const fits = (s, chosen) => chosen.every((x) => !clash(s, x));
+
+// Classes of a course that differ in when or on which campus they meet. A course with no listed
+// time is still a choice, but the plan reports it as unknown.
+function options(course, sections) {
+  const known = sections.filter(timed);
+  const all = known.length ? known : sections.slice(0, 1);
+  const seen = new Set();
+  return (all.length ? all : [{ term: "", meetings: [] }])
+    .map((section) => ({
+      course,
+      section,
+      index: Math.max(0, sections.indexOf(section)),
+    }))
+    .filter(({ section: s }) => {
+      const key = [s.term, JSON.stringify(s.meetings), campuses(s)].join();
+      return !seen.has(key) && seen.add(key);
+    });
+}
+const weekdays = [0, 1, 2, 3, 4];
+export function describe(picks) {
+  const meetings = picks.flatMap((p) => p.section.meetings);
+  const busy = new Set(meetings.map((m) => m.day));
+  return {
+    free: weekdays.filter((d) => !busy.has(d)),
+    earliest: meetings.length ? Math.min(...meetings.map((m) => m.start)) : null,
+    days: busy.size,
+    unknown: picks.filter((p) => !timed(p.section)).map((p) => p.course.code),
+  };
+}
+// Wishes rank plans and never hide one, so the student always sees the closest option.
+function score(picks, { free = [], earliest = 1 }) {
+  const about = describe(picks);
+  const early = picks
+    .flatMap((p) => p.section.meetings)
+    .filter((m) => m.start < earliest).length;
+  return (
+    20 * free.filter((d) => !about.free.includes(d)).length +
+    5 * early +
+    3 * about.unknown.length +
+    about.days
+  );
+}
+// must: always included. maybe: the plan adds `extra` of these. sectionsOf(course) gives its classes.
+// blocked names pairs of must-haves whose classes always clash.
+export function build(
+  { must, maybe = [], extra = 0, sectionsOf },
+  { limit = 4, maxSteps = 60000, ...wishes } = {},
+) {
+  const lists = must
+    .map((c) => options(c, sectionsOf(c)))
+    .sort((a, b) => a.length - b.length);
+  const others = maybe
+    .filter((c) => !must.includes(c))
+    .map((c) => options(c, sectionsOf(c)));
+  const blocked = lists.flatMap((a, i) =>
+    lists
+      .slice(i + 1)
+      .filter((b) =>
+        a.every((x) => b.every((y) => !fits(x.section, [y.section]))),
+      )
+      .map((b) => [a[0].course, b[0].course]),
+  );
+  const count = Math.min(extra, others.length);
+  const found = [];
+  let steps = 0;
+  const each = (list, picks, next) => {
+    for (const o of list) {
+      if (++steps > maxSteps) return;
+      if (
+        fits(
+          o.section,
+          picks.map((p) => p.section),
+        )
+      )
+        next([...picks, o]);
+    }
+  };
+  const add = (i, left, picks) => {
+    if (steps > maxSteps) return;
+    if (i < lists.length)
+      return each(lists[i], picks, (p) => add(i + 1, left, p));
+    if (!left) return void found.push({ picks, score: score(picks, wishes) });
+    for (let j = i - lists.length; j <= others.length - left; j++)
+      each(others[j], picks, (p) => add(lists.length + j + 1, left - 1, p));
+  };
+  if (!blocked.length && lists.length + count) add(0, count, []);
+  found.sort((a, b) => a.score - b.score);
+  // Show plans that feel different first: other courses, or other days.
+  const seen = new Set(),
+    first = [],
+    rest = [];
+  for (const f of found) {
+    const look =
+      f.picks
+        .map((p) => p.course.code)
+        .sort()
+        .join() + describe(f.picks).free;
+    (seen.has(look) ? rest : first).push(f);
+    seen.add(look);
+  }
+  return {
+    blocked,
+    complete: steps <= maxSteps,
+    plans: [...first, ...rest].slice(0, limit).map(({ picks }) => ({
+      picks,
+      ...describe(picks),
+      sections: Object.fromEntries(picks.map((p) => [p.course.code, p.index])),
+    })),
+  };
+}
