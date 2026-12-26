@@ -143,11 +143,13 @@ for (const m of nus.courses) {
 }
 // Undergraduate courses a lecture course could stand in for. Codes such as TME
 // belong to part-time degrees.
+// TME3122 and its like belong to NUS's part-time engineering degrees.
+const partTime = (m) => /^T(CE|CN|CX|EE|IC|IE|MA|ME|SC|TG)\d/.test(m.code);
 const mappable = (m) =>
   /^[A-Z]{2,6}[1-4]/.test(m.code) &&
   // CS3241R is a one-unit add-on to CS3241, not a module to replace.
   !(/\dR$/.test(m.code) && Number(m.units) < 2) &&
-  !/^T(CE|CN|CX|EE|IC|IE|MA|ME|SC|TG)\d/.test(m.code) &&
+  !partTime(m) &&
   !/\b(internship|thesis|dissertation|independent study|honours project|urops?|exchange)\b/i.test(
     m.title,
   );
@@ -1183,7 +1185,7 @@ function render() {
       .map((c) => {
         const s = section(c),
           code = state.maps[c.code]?.[0];
-        return `<div class="pick c${hue(c)}"><button class="link" data-open="${c.i}">${esc(c.title)}</button><button class="remove" data-toggle="${c.i}" aria-label="Remove ${esc(c.title)} from ${esc(planName())}">Remove</button>${demo ? "" : `<button class="lock" data-hold="${esc(c.code)}" aria-pressed="${state.locked.includes(c.code)}" title="Keep this course in every plan we build">${state.locked.includes(c.code) ? "🔒 Must have" : "Must have?"}</button>`}<small>${s.meetings.length ? esc(when(s) + " · " + termName(s.term) + campus(s)) : `No time listed, can't check clashes · <button class="text" data-times="${c.i}">Add a time</button>`}</small><small>${esc(c.code)} · <button class="text" data-assoc="${c.i}">${code ? "For " + esc(code) + ", not approved yet" : bestMatch(c).m ? "Possible match " + esc(bestMatch(c).m.code) : "Find an NUS match"}</button></small>${audienceTag(s)}${demo ? "" : backupLine(c, all)}</div>`;
+        return `<div class="pick c${hue(c)}"><button class="remove" data-toggle="${c.i}" aria-label="Remove ${esc(c.title)} from ${esc(planName())}">Remove</button><button class="link" data-open="${c.i}">${esc(c.title)}</button>${demo ? "" : `<button class="lock" data-hold="${esc(c.code)}" aria-pressed="${state.locked.includes(c.code)}" title="Keep this course in every plan we build">${state.locked.includes(c.code) ? "🔒 Must have" : "Must have?"}</button>`}<small>${s.meetings.length ? esc(when(s) + " · " + termName(s.term) + campus(s)) : `No time listed, can't check clashes · <button class="text" data-times="${c.i}">Add a time</button>`}</small><small>${esc(c.code)} · <button class="text" data-assoc="${c.i}">${code ? "For " + esc(code) + ", not approved yet" : bestMatch(c).m ? "Possible match " + esc(bestMatch(c).m.code) : "Find an NUS match"}</button></small>${audienceTag(s)}${demo ? "" : backupLine(c, all)}</div>`;
       })
       .join("") ||
       (localStorage.getItem("hideSteps")
@@ -2041,7 +2043,7 @@ function mappingPanel(c) {
       results
         .map((m) => {
           const status = assess(m, done);
-          return `<div class="candidate"><button class="link" data-review="${esc(m.code)}">${esc(m.code + " · " + m.title)}</button><small>${code === m.code ? "Your choice" : goals.includes(m.code) ? "You want this · " + (related(c, m) ? priority(m.code) : "title doesn't look similar") : q ? "Search result" : state.legacy[c.code]?.includes(m.code) ? "Previous candidate" : related(c, m) ? "Similar title" : "Loosely related, compare the outlines"} · ${statusText(status)}</small><div><button data-review="${esc(m.code)}">Check prerequisites</button>${status === "Already completed" && code !== m.code ? `<button data-unpass="${esc(m.code)}">I haven't passed this</button>` : ""}${status !== "Already completed" && code !== m.code ? '<button class="' + (ready(status) && related(c, m) ? "primary" : "") + '" data-pick="' + esc(m.code) + '">' + (code ? "Replace " + esc(code) : "Map to " + esc(m.code)) + "</button>" : ""}</div></div>`;
+          return `<div class="candidate"><button class="link" data-review="${esc(m.code)}">${esc(m.code + " · " + m.title)}</button><small>${code === m.code ? "Your choice" : goals.includes(m.code) ? "You want this · " + (related(c, m) ? priority(m.code) : "title doesn't look similar") : q ? (partTime(m) ? "For part-time degrees, ask if you can use it" : "Search result") : state.legacy[c.code]?.includes(m.code) ? "Previous candidate" : related(c, m) ? "Similar title" : "Loosely related, compare the outlines"} · ${statusText(status)}</small><div><button data-review="${esc(m.code)}">Check prerequisites</button>${status === "Already completed" && code !== m.code ? `<button data-unpass="${esc(m.code)}">I haven't passed this</button>` : ""}${status !== "Already completed" && code !== m.code ? '<button class="' + (ready(status) && related(c, m) ? "primary" : "") + '" data-pick="' + esc(m.code) + '">' + (code ? "Replace " + esc(code) : "Map to " + esc(m.code)) + "</button>" : ""}</div></div>`;
         })
         .join("") ||
         (nus.courses.length
