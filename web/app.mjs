@@ -1506,9 +1506,10 @@ const mappingPack = (all) =>
       ({ 全外文: "Foreign language (全外文)", 双语: "Bilingual (双语)" })[
         Object.keys(languages).find((k) => s.teachingMode?.includes(k))
       ] || "",
-    items: all.map((c) => ({
+    items: packItems(all).map(({ c, s, backup }) => ({
       c,
-      s: section(c),
+      s,
+      backup,
       module: state.maps[c.code]?.[0] && {
         code: state.maps[c.code][0],
         ready: ready(assess(byCode.get(state.maps[c.code][0]), done)),
@@ -1516,6 +1517,17 @@ const mappingPack = (all) =>
       },
     })),
   });
+// The plan's courses, then their backups, which NUS has to approve too.
+function packItems(all) {
+  const items = all.map((c) => ({ c, s: section(c) }));
+  for (const c of all) {
+    const spare = state.backups[c.code],
+      x = spare && zjuCode.get(spare.code),
+      s = x && sectionsOf(x)[spare.section];
+    if (s && !items.some((i) => i.c === x)) items.push({ c: x, s, backup: c });
+  }
+  return items;
+}
 // For a class ZJU lists without a time, or one whose time has changed.
 function timeForm(c) {
   const added = state.times[c.code],
@@ -2569,7 +2581,9 @@ function renderOverview(all) {
   const missing = orderedTargets().filter(
     (code) => !all.some((c) => state.maps[c.code]?.includes(code)),
   );
-  const mapped = all.filter((c) => state.maps[c.code]?.length).length;
+  const mapped = packItems(all).filter(
+    ({ c }) => state.maps[c.code]?.length,
+  ).length;
   // A wanted module is not really covered until its prerequisites are met.
   const unchecked = goals.filter(
     (code) =>

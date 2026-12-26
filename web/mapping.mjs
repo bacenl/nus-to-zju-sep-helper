@@ -57,9 +57,9 @@ export function openPack(app) {
   const chosen = items.filter((x) => x.module);
   const check = (ok, label) =>
     `<span class="${ok ? "good" : "warn"}">${ok ? "✓" : "!"} ${label}</span>`;
-  const rows = items.map(({ c, module }) => {
+  const rows = items.map(({ c, module, backup }) => {
     const text = app.outline(c);
-    return `<li><i class="c${app.hue(c)}"></i><div><b>${esc(c.title)}</b>${
+    return `<li><i class="c${app.hue(c)}"></i><div><b>${esc(c.title)}</b>${backup ? `<small>Backup for ${esc(backup.title)}</small>` : ""}${
       module
         ? `<span>for ${esc(module.code)} ${esc(module.title || "")} · <button class="text" data-assoc="${c.i}">Change</button></span>
     <div class="tags">${check(!!text, text ? "Outline" : "No outline")}${check(weights(text).length > 0, weights(text).length ? "Assessment weights" : "No assessment weights")}${check(!!hours(c), hours(c) ? "Teaching hours" : "Hours unclear")}${module.ready ? check(true, "Prerequisites") : `<button class="warn" data-assoc="${c.i}">! Check prerequisites ›</button>`}</div>`
@@ -67,15 +67,20 @@ export function openPack(app) {
     }</div></li>`;
   });
   show(`<div id="pack"><h2>Mapping pack</h2>
-  <p>One PDF with the details and full outline of every course you want NUS to map.</p>
+  <p>One PDF with the details and full outline of every course you want NUS to map, backups too.</p>
   ${items.length ? `<ul>${rows.join("")}</ul>` : "<p>Add ZJU courses to this plan first.</p>"}
   ${chosen.length < items.length ? '<p>No NUS module fits a course? <button class="text" data-guide-ask="mapping-elective">It may still count as an elective</button></p>' : ""}
   <div class="decision"><button class="primary" id="packPdf" ${chosen.length ? "" : "disabled"}>Save as PDF${chosen.length ? ` (${chosen.length})` : ""}</button><button id="packCopy" ${chosen.length ? "" : "disabled"}>Copy the details as text</button></div>
   <h3>You still need</h3>
   <ul class="todo"><li>Your grades for the NUS prerequisites.</li><li>Anything extra your faculty asks for. <button class="text" data-guide-ask="${esc(app.rules)}">See the rules for you</button></li><li>To send it yourself in <a target="_blank" rel="noreferrer" href="https://myedurec.nus.edu.sg/">EduRec ↗</a>. Nothing is submitted from here.</li></ul><p>The pack holds what <a target="_blank" rel="noreferrer" href="https://www.comp.nus.edu.sg/programmes/ug/beyond/global/course-mappings/">Computing's public list ↗</a> asks for, the longest we found. Yours may differ.</p></div>`);
-  const all = chosen.map(({ c, s, module }) => ({
+  const all = chosen.map(({ c, s, module, backup }) => ({
     c,
-    pairs: facts(c, s, module, app),
+    pairs: [
+      ...facts(c, s, module, app),
+      ...(backup
+        ? [["Why", `Backup in case ${backup.code} ${backup.title} is full`]]
+        : []),
+    ],
   }));
   document.querySelector("#packCopy").onclick = async (e) => {
     const text = all

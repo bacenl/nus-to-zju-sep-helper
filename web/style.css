@@ -775,6 +775,7 @@ aside #results {
   border-radius: 4px;
 }
 #pack li b,
+#pack li small,
 #pack li div > span {
   display: block;
 }
