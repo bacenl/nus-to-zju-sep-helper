@@ -12,7 +12,7 @@ import {
   readCodes,
   findModules,
 } from "./web/core.mjs";
-import { englishPart } from "./web/zju.mjs";
+import { audience, englishPart } from "./web/zju.mjs";
 const row =
   "ECON3028M（01102081） 经济法 3.0 学分课程类别：专业课开课学院：经济学院状态：未选\n展开关闭\n教师\t学期\t上课时间\t上课地点\t考试时间\n张三\t春夏\t周一第6,7,8节\t紫金港北2-114\t2027年06月16日(10:30-12:30)\t--\t--\t否\t线上线下课程\t0/100\t0\t0\t选课\n";
 test("ZJU rendered listing and missing section", () => {
@@ -284,4 +284,21 @@ test("times that differ between the two halves of a semester", () => {
   ]);
   // Still unplaced when any part of the text is not understood.
   assert.deepEqual(parseTime("春周四第1节；夏另行通知"), []);
+});
+test("says in English who a class is for", () => {
+  const level = (raw) => audience(raw)?.level;
+  assert.equal(audience("非国际学生").text, "Not for international students");
+  for (const raw of ["MBBS留学生", "24级英语辅修", "仅面向具身智能微专业学生"])
+    assert.equal(level(raw), "closed", raw);
+  for (const raw of ["竺院", "25级英语", "仅面向建筑学专业"])
+    assert.equal(level(raw), "ask", raw);
+  for (const raw of [
+    "2026级及以后年级学生",
+    "全校一二年级本科生",
+    "大一、大二本科生",
+    "需会游泳",
+  ])
+    assert.equal(level(raw), "know", raw);
+  for (const raw of ["", undefined, "全校学生", "全体本科生", "本科生、研究生"])
+    assert.equal(level(raw), undefined, raw);
 });

@@ -88,7 +88,7 @@ export function openBuilder(app) {
         const moves = trips(p.picks).length;
         const names = (list) => list.map((d) => days[d]).join(", ");
         return `<div class="planCard">${miniWeek(p.picks, esc, app.hue)}
-        <div class="tags">${p.free.length ? `<span class="good">${names(p.free)} free</span>` : ""}${missed.length ? `<span class="warn">${names(missed)} not free</span>` : ""}${p.earliest ? `<span class="${early ? "warn" : "good"}">Starts ${starts[p.earliest - 1]}</span>` : ""}${p.unknown.length ? `<span class="warn">${p.unknown.length} without a time</span>` : ""}${moves ? `<span class="warn">🚌 Changes campus ${moves > 1 ? moves + " times" : "once"}</span>` : ""}</div>
+        <div class="tags">${p.free.length ? `<span class="good">${names(p.free)} free</span>` : ""}${missed.length ? `<span class="warn">${names(missed)} not free</span>` : ""}${p.earliest ? `<span class="${early ? "warn" : "good"}">Starts ${starts[p.earliest - 1]}</span>` : ""}${p.unknown.length ? `<span class="warn">${p.unknown.length} without a time</span>` : ""}${p.closed.length ? `<span class="warn">${p.closed.length} may not be open to you</span>` : ""}${moves ? `<span class="warn">🚌 Changes campus ${moves > 1 ? moves + " times" : "once"}</span>` : ""}</div>
         <ul>${p.picks.map(({ course: c }) => `<li><i class="c${app.hue(c)}"></i>${isLocked(c) ? "🔒 " : ""}${esc(c.title)}</li>`).join("")}</ul>
         <button class="primary" data-keep="${i}">Save as a new plan</button></div>`;
       })

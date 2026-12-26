@@ -37,7 +37,7 @@ import {
   parseTime,
   termOf,
 } from "./core.mjs";
-import { departments, types, headings, englishPart } from "./zju.mjs";
+import { audience, departments, types, headings, englishPart } from "./zju.mjs";
 const $ = (s) => document.querySelector(s),
   html = (s, v) => ($(s).innerHTML = v);
 const esc = (s) =>
@@ -239,13 +239,20 @@ function mappingRow(c) {
       )
     : `<button class="association none" data-assoc="${c.i}">+ Find an NUS match</button>`;
 }
+// Who ZJU says a class is for, when that may leave the student out.
+function audienceTag(s) {
+  const note = !demo && audience(s.audience);
+  return note
+    ? `<span class="who ${note.level}" title="${esc(`ZJU says: ${note.zh}. ${note.level === "know" ? "" : "Ask the exchange office or the department before you count on this class."}`)}">${esc(note.text)}</span>`
+    : "";
+}
 function card(c) {
   const saved = state.short.includes(c.code);
   // Show the class that Add would pick.
   const free = selected(c) ? undefined : classFor(c);
   const more = c.sections.length - 1;
   const place = departments[c.department] || c.department;
-  return `<div class="course finderRow ${selected(c) ? "chosen" : ""}"><div class="info"><div class="meta"><b>${esc(c.code)}</b><span>${c.credit} ZJU credits</span>${languageTag(c)}${place ? "<span>" + esc(place) + "</span>" : ""}</div><button class="link" data-open="${c.i}"><span lang="zh">${esc(c.zh)}</span>${c.zh !== c.title ? "<span>" + esc(c.title) + "</span>" : ""}</button><small>${esc(when(section(c, free)) + campus(section(c, free)))}${more > 0 ? " · " + more + (more > 1 ? " more classes" : " more class") : ""}${c.requires ? " <em>Has ZJU prerequisites</em>" : ""}</small></div>
+  return `<div class="course finderRow ${selected(c) ? "chosen" : ""}"><div class="info"><div class="meta"><b>${esc(c.code)}</b><span>${c.credit} ZJU credits</span>${languageTag(c)}${place ? "<span>" + esc(place) + "</span>" : ""}</div><button class="link" data-open="${c.i}"><span lang="zh">${esc(c.zh)}</span>${c.zh !== c.title ? "<span>" + esc(c.title) + "</span>" : ""}</button><small>${esc(when(section(c, free)) + campus(section(c, free)))}${more > 0 ? " · " + more + (more > 1 ? " more classes" : " more class") : ""}${c.requires ? " <em>Has ZJU prerequisites</em>" : ""}</small>${audienceTag(section(c, free))}</div>
  <div class="actions"><button class="star" data-star="${c.i}" aria-pressed="${saved}" title="${saved ? "Remove from saved" : "Save for later"}" aria-label="${saved ? "Unsave" : "Save"} ${esc(c.title)}">${saved ? "★" : "☆"}</button>${toggle(c)}</div>
  ${mappingRow(c)}</div>`;
 }
@@ -312,6 +319,8 @@ function classFor(c) {
   const home = profile.about.campus;
   const scores = sectionsOf(c).map(
     (s, i) =>
+      // A class meant for other students comes last, even when it fits.
+      (({ closed: -8, ask: -1.5 })[audience(s.audience)?.level] || 0) +
       (open.includes(i) ? 4 : 0) +
       (classMatches(s, filters) ? 2 : 0) +
       (home && campusOf(s) === home ? 1 : 0),
@@ -807,6 +816,14 @@ function render() {
         warnings.push(
           c.title + " and " + b.title + " clash in " + terms[term] + ".",
         );
+  if (!demo)
+    for (const c of all) {
+      const note = audience(section(c).audience);
+      if (note?.level === "closed")
+        warnings.push(
+          `ZJU may not let you take ${c.title}. This class: ${note.text}.`,
+        );
+    }
   const travel = trips(
     active.map((c) => ({ course: c, section: section(c) })),
     term,
@@ -903,7 +920,7 @@ function render() {
       .map((c) => {
         const s = section(c),
           code = state.maps[c.code]?.[0];
-        return `<div class="pick c${hue(c)}"><button class="link" data-open="${c.i}">${esc(c.title)}</button><button class="remove" data-toggle="${c.i}" aria-label="Remove ${esc(c.title)} from ${esc(planName())}">×</button>${demo ? "" : `<button class="lock" data-hold="${esc(c.code)}" aria-pressed="${state.locked.includes(c.code)}" title="Keep this course in every plan we build">${state.locked.includes(c.code) ? "🔒 Must have" : "Must have?"}</button>`}<small>${s.meetings.length ? esc(when(s) + " · " + termName(s.term) + campus(s)) : `Time not listed · <button class="text" data-times="${c.i}">Add a time</button>`}</small><small>${esc(c.code)} · <button class="text" data-assoc="${c.i}">${code ? "Maps to " + esc(code) : "Find an NUS match"}</button></small>${demo ? "" : backupLine(c, all)}</div>`;
+        return `<div class="pick c${hue(c)}"><button class="link" data-open="${c.i}">${esc(c.title)}</button><button class="remove" data-toggle="${c.i}" aria-label="Remove ${esc(c.title)} from ${esc(planName())}">×</button>${demo ? "" : `<button class="lock" data-hold="${esc(c.code)}" aria-pressed="${state.locked.includes(c.code)}" title="Keep this course in every plan we build">${state.locked.includes(c.code) ? "🔒 Must have" : "Must have?"}</button>`}<small>${s.meetings.length ? esc(when(s) + " · " + termName(s.term) + campus(s)) : `Time not listed · <button class="text" data-times="${c.i}">Add a time</button>`}</small><small>${esc(c.code)} · <button class="text" data-assoc="${c.i}">${code ? "Maps to " + esc(code) : "Find an NUS match"}</button></small>${audienceTag(s)}${demo ? "" : backupLine(c, all)}</div>`;
       })
       .join("") ||
       (localStorage.getItem("hideSteps")
@@ -1116,9 +1133,9 @@ function details(c, tab = 0) {
  <details id="import"><summary>Import ZJU course text</summary><p>Click ${esc(c.zh)} on ZJU and paste the full course details here. Include the title, English summary and assessment breakdown.</p><textarea id="paste" aria-label="ZJU course text"></textarea><button id="apply">Save outline</button><button id="discard">Remove pasted copy</button><p role="status" id="feedback"></p></details>
  <details><summary>Private notes</summary><textarea id="notes" placeholder="Excluded from PDF" aria-label="Private notes">${esc(state.notes[c.code])}</textarea></details></div>
  <div class="pane" hidden>
- <p>${demo ? "Example only · " : ""}${esc(when(s))} · ${esc(termName(s.term))} · ${esc(s.teacher)} ${esc(s.room)}</p>
+ <p>${demo ? "Example only · " : ""}${esc(when(s))} · ${esc(termName(s.term))} · ${esc(s.teacher)} ${esc(s.room)} ${audienceTag(s)}</p>
  ${s.exam ? "Exam · " + esc(s.exam) : ""}
- ${demo ? "" : c.sections.length ? c.sections.map((x, i) => `<button data-section="${i}" aria-pressed="${picked()[c.code] === i}">${picked()[c.code] === i ? "Selected" : "Choose"} · ${esc([x.teacher, when(x), termName(x.term), languages[Object.keys(languages).find((k) => x.teachingMode?.includes(k))]].filter(Boolean).join(" · "))}</button>`).join("") : `<form id="manual"><h3>ZJU lists no time yet. Add one yourself.</h3><select aria-label="Day">${days.map((d, i) => '<option value="' + i + '">' + d + "</option>").join("")}</select><select aria-label="Term">${[...new Set([data.semester, ...data.semester])].map((t) => '<option value="' + t + '">' + termName(t) + "</option>").join("")}</select> <select aria-label="Starts">${starts.map((t, i) => `<option value="${i + 1}">${t} (period ${i + 1})</option>`).join("")}</select> to <select aria-label="Ends">${starts.map((t, i) => `<option value="${i + 1}" ${i === 2 ? "selected" : ""}>${clock({ start: i + 1, end: i + 1 }).split("–")[1]} (period ${i + 1})</option>`).join("")}</select> <button>Add time</button></form>${state.times[c.code] ? '<button id="reset">Clear times I added</button>' : ""}`}
+ ${demo ? "" : c.sections.length ? c.sections.map((x, i) => `<button data-section="${i}" aria-pressed="${picked()[c.code] === i}">${picked()[c.code] === i ? "Selected" : "Choose"} · ${esc([x.teacher, when(x), termName(x.term), languages[Object.keys(languages).find((k) => x.teachingMode?.includes(k))]].filter(Boolean).join(" · "))}${audienceTag(x)}</button>`).join("") : `<form id="manual"><h3>ZJU lists no time yet. Add one yourself.</h3><select aria-label="Day">${days.map((d, i) => '<option value="' + i + '">' + d + "</option>").join("")}</select><select aria-label="Term">${[...new Set([data.semester, ...data.semester])].map((t) => '<option value="' + t + '">' + termName(t) + "</option>").join("")}</select> <select aria-label="Starts">${starts.map((t, i) => `<option value="${i + 1}">${t} (period ${i + 1})</option>`).join("")}</select> to <select aria-label="Ends">${starts.map((t, i) => `<option value="${i + 1}" ${i === 2 ? "selected" : ""}>${clock({ start: i + 1, end: i + 1 }).split("–")[1]} (period ${i + 1})</option>`).join("")}</select> <button>Add time</button></form>${state.times[c.code] ? '<button id="reset">Clear times I added</button>' : ""}`}
  <button class="primary" data-toggle="${c.i}">${selected(c) ? "Remove from" : "Add to"} ${esc(demo ? "example" : planName())}</button>
  </div><div class="mapping pane" hidden>
  <h3>Which NUS module could this replace?</h3><p>Pick one for your own planning. Your faculty makes the final decision.${!profile.about.faculty || profile.about.faculty === "Computing" ? ' <a target="_blank" rel="noreferrer" href="https://www.comp.nus.edu.sg/programmes/ug/beyond/global/course-mappings/">Computing students: read your rules ↗</a>' : ""}</p>

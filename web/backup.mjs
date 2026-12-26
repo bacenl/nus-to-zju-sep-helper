@@ -1,6 +1,7 @@
 // A backup for a course that may be full: another class of the same course, or a
 // similar course, that still fits the rest of the week.
 import { clash, usefulness } from "./core.mjs";
+import { audience } from "./zju.mjs";
 
 const common = new Set(
   "a an and b c i ii iii in introduction of on principles the theory to for its basic advanced".split(
@@ -24,10 +25,15 @@ export function backupsFor(
 ) {
   const mine = words(course),
     wanted = new Set(modules(course));
-  const fits = (s) => s.meetings.length > 0 && !others.some((o) => clash(o, s));
+  const fits = (s) =>
+    s.meetings.length > 0 &&
+    audience(s.audience)?.level !== "closed" &&
+    !others.some((o) => clash(o, s));
   const same = sectionsOf(course)
     .map((s, i) => ({ course, section: i, why: "Same course, another class" }))
-    .filter((x) => x.section !== section && fits(sectionsOf(course)[x.section]));
+    .filter(
+      (x) => x.section !== section && fits(sectionsOf(course)[x.section]),
+    );
   const similar = courses
     .filter((c) => c !== course)
     .map((c) => {
@@ -57,7 +63,9 @@ export function backupsFor(
       found.push({
         course: c,
         section: i,
-        why: shared.length ? `Also a possible match for ${shared[0]}` : "Similar title",
+        why: shared.length
+          ? `Also a possible match for ${shared[0]}`
+          : "Similar title",
       });
   }
   return found;

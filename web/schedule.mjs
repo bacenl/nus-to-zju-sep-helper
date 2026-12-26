@@ -1,14 +1,20 @@
 // Builds timetables around the courses a student has locked. No page code here.
 import { clash } from "./core.mjs";
+import { audience } from "./zju.mjs";
 import { campuses } from "./advisor.mjs";
 
 export const timed = (s) => s.meetings.length > 0;
 const fits = (s, chosen) => chosen.every((x) => !clash(s, x));
 
+// How far a class is meant for other students: 0 open, 1 ask first, 10 closed.
+const notForYou = (s) =>
+  ({ closed: 10, ask: 1 })[audience(s.audience)?.level] || 0;
 // Classes of a course that differ in when or on which campus they meet. A course with no listed
 // time is still a choice, but the plan reports it as unknown.
 function options(course, sections) {
-  const known = sections.filter(timed);
+  const known = sections
+    .filter(timed)
+    .toSorted((a, b) => notForYou(a) - notForYou(b));
   const all = known.length ? known : sections.slice(0, 1);
   const seen = new Set();
   return (all.length ? all : [{ term: "", meetings: [] }])
@@ -28,9 +34,14 @@ export function describe(picks) {
   const busy = new Set(meetings.map((m) => m.day));
   return {
     free: weekdays.filter((d) => !busy.has(d)),
-    earliest: meetings.length ? Math.min(...meetings.map((m) => m.start)) : null,
+    earliest: meetings.length
+      ? Math.min(...meetings.map((m) => m.start))
+      : null,
     days: busy.size,
     unknown: picks.filter((p) => !timed(p.section)).map((p) => p.course.code),
+    closed: picks
+      .filter((p) => notForYou(p.section) === 10)
+      .map((p) => p.course.code),
   };
 }
 // Wishes rank plans and never hide one, so the student always sees the closest option.
@@ -43,6 +54,7 @@ function score(picks, { free = [], earliest = 1 }) {
     20 * free.filter((d) => !about.free.includes(d)).length +
     5 * early +
     3 * about.unknown.length +
+    picks.reduce((n, p) => n + 4 * notForYou(p.section), 0) +
     about.days
   );
 }

@@ -1,3 +1,4 @@
+import { audience } from "./zju.mjs";
 export const days = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"];
 export const terms = { 春: "Spring", 夏: "Summer", 秋: "Autumn", 冬: "Winter" };
 export function parseTime(raw) {
@@ -172,7 +173,11 @@ const notForVisitors =
 // Higher comes first when the student has not asked for an order.
 // A student who can follow Chinese doesn't need classes in English first.
 export const usefulness = (c, sections, readsChinese = false) =>
-  (notForVisitors.test(c.zh) ? -10 : 0) +
+  (notForVisitors.test(c.zh) ||
+  (sections.length > 0 &&
+    sections.every((s) => audience(s.audience)?.level === "closed"))
+    ? -10
+    : 0) +
   (sections.some((s) => s.meetings.length) ? 4 : 0) +
   (readsChinese
     ? 0

@@ -98,3 +98,47 @@ export function englishPart(outline) {
     .trim();
   return /[a-z]{3}/i.test(text) ? text : "";
 }
+// ZJU's note on who a class is for, in English. closed: the wording leaves out
+// a visiting NUS student. ask: made for particular ZJU students, who may still
+// share it. know: a condition worth knowing. No note, or open to all: null.
+const generic =
+  /本课程|该课程|面向|全校|全体|全部|在校|各年级|各专业|全日制|本科|研究|大学|学生|同学|的|生|[、，,]/g;
+const years =
+  /大[一二三四]|[一二三四]+年级|\d-\d年级|[低中高]年级|年级|(20)?\d\d级|及?以[上后]|及|新/g;
+const audiences = new Map();
+export function audience(raw) {
+  const text = (raw || "").replace(/\s/g, "");
+  if (!text) return null;
+  if (!audiences.has(text)) audiences.set(text, readAudience(text));
+  return audiences.get(text);
+}
+function readAudience(text) {
+  const note = (level, english) => ({ level, text: english, zh: text });
+  if (/非(国际学生|留学生)/.test(text))
+    return note("closed", "Not for international students");
+  if (/MBBS/i.test(text))
+    return note("closed", "Only for international medical (MBBS) students");
+  if (/仅限留学生/.test(text))
+    return note("know", "For international students only");
+  if (/文莱班/.test(text))
+    return note("closed", "Only for ZJU's Brunei programme");
+  if (/辅修|微专业/.test(text))
+    return note("closed", "For students taking a ZJU minor");
+  if (/缓考/.test(text))
+    return note("closed", "Only for students sitting a postponed exam");
+  if (/已发表论文/.test(text))
+    return note("closed", "Only for students with a published paper");
+  if (/上过|选够|修读过/.test(text))
+    return note("know", "You need to have taken an earlier level");
+  if (/会.*泳/.test(text)) return note("know", "You need to know how to swim");
+  if (/自备/.test(text)) return note("know", "Bring your own instrument");
+  if (/竺院|混合班/.test(text))
+    return note("ask", "For Chu Kochen Honors College students");
+  if (/^(面向|全校)?.{0,4}非|不含|除/.test(text))
+    return note("know", "Not meant for some ZJU majors");
+  const rest = text.replace(generic, "");
+  if (!rest) return null;
+  if (!rest.replace(years, ""))
+    return note("know", "For certain years of study");
+  return note("ask", "For certain ZJU majors or classes");
+}

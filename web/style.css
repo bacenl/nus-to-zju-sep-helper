@@ -335,6 +335,24 @@ aside #results {
   color: var(--muted);
   background: #edf0f5;
 }
+.who {
+  display: table;
+  margin-top: 5px;
+  padding: 1px 8px;
+  border-radius: 6px;
+  font-size: 12px;
+  font-weight: 600;
+  color: #7d430c;
+  background: #fff1da;
+}
+.who.closed {
+  color: #97231f;
+  background: #fde8e6;
+}
+.who.know {
+  color: var(--muted);
+  background: #edf0f5;
+}
 .course .link {
   display: flex;
   flex-wrap: wrap;
