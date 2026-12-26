@@ -4,7 +4,13 @@ import assert from "node:assert/strict";
 import { createServer } from "node:http";
 import { createHash, generateKeyPairSync, sign } from "node:crypto";
 import { spawn } from "node:child_process";
-import { mkdirSync, mkdtempSync, readFileSync, rmSync } from "node:fs";
+import {
+  existsSync,
+  mkdirSync,
+  mkdtempSync,
+  readFileSync,
+  rmSync,
+} from "node:fs";
 import { resolve, join } from "node:path";
 mkdirSync("scratch", { recursive: true });
 process.env.TEMP = process.env.TMP = resolve("scratch");
@@ -19,7 +25,7 @@ const { privateKey, publicKey } = generateKeyPairSync("rsa", {
   modulusLength: 2048,
 });
 const b64 = (x) => Buffer.from(x).toString("base64url");
-const seen = { authorize: [], token: [], chat: [], revoke: 0 };
+const seen = { authorize: [], token: [], chat: [], other: [], revoke: 0 };
 let badNonce = false,
   mode = "ok";
 const fake = createServer(async (req, res) => {
@@ -86,6 +92,35 @@ const fake = createServer(async (req, res) => {
   if (url.pathname === "/api/accounts/oauth/revoke") {
     seen.revoke++;
     return res.end();
+  }
+  if (req.headers.authorization === "Bearer wrong-key")
+    return send(401, { error: { code: "invalid_api_key" } });
+  // A service that only speaks the older format, and has no list of models.
+  if (url.pathname === "/other/models") return send(404, {});
+  if (url.pathname === "/other/chat/completions") {
+    const input = JSON.parse(body);
+    seen.other.push({ auth: req.headers.authorization, ...input });
+    res.writeHead(200, { "Content-Type": "text/event-stream" });
+    const chunk = (delta, finish_reason = null) =>
+      res.write(
+        "data: " +
+          JSON.stringify({ choices: [{ delta, finish_reason }] }) +
+          "\n\n",
+      );
+    if (input.messages.at(-1).role === "user") {
+      const call = (more) => chunk({ tool_calls: [{ index: 0, ...more }] });
+      chunk({ reasoning_content: "Look it up" });
+      call({
+        id: "one",
+        function: { name: "get_zju_course", arguments: '{"code":' },
+      });
+      call({ function: { arguments: '"OPT2020M"}' } });
+      chunk({}, "tool_calls");
+    } else {
+      chunk({ content: "Take " });
+      chunk({ content: "OPT2020M" }, "stop");
+    }
+    return res.end("data: [DONE]\n\n");
   }
   if (url.pathname === "/v1/models")
     return send(200, {
@@ -483,11 +518,67 @@ try {
   assert.deepEqual(Object.keys(kept).sort(), ["clientId", "hostId"]);
   await signIn("You're signed in");
   assert.equal(seen.authorize.at(-1).client_id, "oaiapp_test");
+  // An API key works in place of the sign-in.
+  await page.locator('#assistTalk [data-assist="logout"]').click();
+  await page.locator("#assistLogin").waitFor();
+  await page.getByText("Use an API key instead").click();
+  const addKey = async (key) => {
+    await page.locator("#assistKey").fill(key);
+    await page.locator("#assistKeySave").click();
+  };
+  await addKey("wrong-key");
+  await page.getByText("wasn't accepted").waitFor();
+  await page.screenshot({ path: "scratch/chat-key.png" });
+  await addKey("sk-test-private");
+  await page.getByText("Using your key with OpenAI (gpt-6.2-sol)").waitFor();
+  assert.equal(await page.locator("#assistKey").inputValue(), "");
+  await page.locator("#assistQuestion").fill("With a key");
+  await page.locator("#assistAsk").click();
+  await page.locator(".assistMsg.ai [data-open]").first().waitFor();
+  await idle();
+  assert.equal(seen.chat.at(-1).auth, "Bearer sk-test-private");
+  assert.equal(seen.chat.at(-1).model, "gpt-6.2-sol");
+  const status = await page.evaluate(async () =>
+    (
+      await fetch("/chatgpt/status", { headers: { "X-Crossing": "app" } })
+    ).text(),
+  );
+  assert(!status.includes("private"));
+  await page.locator('[data-assist="removeKey"]').click();
+  await page.locator("#assistLogin").waitFor();
+  assert(!existsSync(join(home, "api-key.json")));
+  // Another service, by address and model only.
+  const asked = seen.chat.length;
+  await page.getByText("Use another AI service").click();
+  await page.locator("#assistKeyUrl").fill("http://example.com/v1");
+  await page.locator("#assistKeyModel").fill("other-model");
+  await addKey("other-private");
+  await page.getByText("must start with https").waitFor();
+  await page.locator("#assistKeyUrl").fill(upstream + "/other/");
+  await addKey("other-private");
+  await page.getByText("(other-model)").waitFor();
+  await page.locator("#assistQuestion").fill("Elsewhere");
+  await page.locator("#assistAsk").click();
+  await page.locator(".assistMsg.ai [data-open]").first().waitFor();
+  await idle();
+  assert.equal(seen.chat.length, asked);
+  const [, second] = seen.other;
+  assert.equal(second.auth, "Bearer other-private");
+  assert.deepEqual(
+    second.messages.map((m) => m.role),
+    ["system", "user", "assistant", "tool"],
+  );
+  assert.equal(second.messages[2].reasoning_content, "Look it up");
+  assert.equal(JSON.parse(second.messages[3].content).code, "OPT2020M");
   // The log explains failures without holding anything private.
   const log = await (await fetch(site + "/log")).text();
   assert(/openai_refused step=token status=403 code=unsupported_co/.test(log));
   assert(/signin_failed code=region/.test(log));
-  assert(!/access\d|refresh\d|oaiapp|networks class|数据/.test(log));
+  assert(
+    !/access\d|refresh\d|oaiapp|networks class|数据|private|wrong-key/.test(
+      log,
+    ),
+  );
   assert(!log.includes(first.state) && !log.includes(first.nonce));
   assert.deepEqual(errors, []);
   console.log("Sign-in, chat and sign-out passed");

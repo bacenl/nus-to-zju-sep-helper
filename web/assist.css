@@ -149,6 +149,24 @@
   gap: 8px;
   font-size: 13px;
 }
+#assistKeyBox {
+  margin-top: 12px;
+  font-size: 14px;
+}
+#assistKeyBox summary {
+  cursor: pointer;
+  padding: 5px 0;
+  color: #174ccb;
+}
+#assistKeyBox label {
+  display: block;
+  margin-bottom: 9px;
+}
+#assistKeyBox input {
+  display: block;
+  width: 100%;
+  margin-top: 4px;
+}
 /* Chat cards */
 .assistMsg.busy {
   color: #56657d;

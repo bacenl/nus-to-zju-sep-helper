@@ -1,10 +1,11 @@
-// Feedback storage and the optional ChatGPT connection.
+// Feedback storage and the optional AI connection, by ChatGPT sign-in or API key.
 // Protocol notes and sources are in docs/assistant.md.
 import {
   appendFile,
   mkdir,
   readFile,
   rename,
+  rm,
   stat,
   writeFile,
 } from "node:fs/promises";
@@ -17,6 +18,7 @@ import {
 } from "node:crypto";
 import { homedir } from "node:os";
 import { join } from "node:path";
+import { fromCompletions, toCompletions } from "./compatible.mjs";
 
 // Tests may point these at a fake on this computer. Tokens never go elsewhere.
 const local = (value) =>
@@ -73,7 +75,7 @@ export function log(event, detail = {}) {
     .catch(() => {});
   return writing;
 }
-// Every request to OpenAI goes through here, so that failures have a reason.
+// Every request to OpenAI or a chosen service goes through here, so that failures have a reason.
 async function openai(step, url, options = {}) {
   const started = Date.now();
   let res;
@@ -141,6 +143,13 @@ async function saveFeedback(req) {
 
 // ---- ChatGPT sign-in
 
+// Secrets live outside the project, readable only by this user.
+async function saveSecret(file, value) {
+  await mkdir(TOKENS, { recursive: true, mode: 0o700 });
+  const temp = file + "." + process.pid + ".tmp";
+  await writeFile(temp, JSON.stringify(value), { mode: 0o600 });
+  await rename(temp, file);
+}
 const file = join(TOKENS, "chatgpt.json");
 let account;
 async function load() {
@@ -154,10 +163,7 @@ async function load() {
   return account;
 }
 async function store(next) {
-  await mkdir(TOKENS, { recursive: true, mode: 0o700 });
-  const temp = file + "." + process.pid + ".tmp";
-  await writeFile(temp, JSON.stringify(next), { mode: 0o600 });
-  await rename(temp, file);
+  await saveSecret(file, next);
   account = next;
 }
 // Keep the registration so the next sign-in reuses it.
@@ -330,6 +336,81 @@ async function logout() {
     }).catch(() => {});
 }
 
+// ---- API key. An alternative to signing in, for OpenAI or a compatible service.
+
+const KEY_FILE = join(TOKENS, "api-key.json");
+const OPENAI = API + "/v1";
+// OpenAI's own middle choice between ability and cost, checked 27 December 2026.
+const KEY_MODEL = "gpt-6.2-sol";
+let apiKey;
+async function loadKey() {
+  if (apiKey !== undefined) return apiKey;
+  try {
+    apiKey = JSON.parse(await readFile(KEY_FILE, "utf8"));
+  } catch (error) {
+    if (error.code !== "ENOENT" && !(error instanceof SyntaxError)) throw error;
+    apiKey = null;
+  }
+  return apiKey;
+}
+// The key goes to this address and nowhere else, so it must be a safe one.
+function serviceAddress(value) {
+  if (!value) return OPENAI;
+  let url;
+  try {
+    url = new URL(value);
+  } catch {
+    throw new Problem("bad_address");
+  }
+  const here = ["127.0.0.1", "localhost"].includes(url.hostname);
+  if (
+    !(url.protocol === "https:" || (here && url.protocol === "http:")) ||
+    url.username ||
+    url.search ||
+    url.hash
+  )
+    throw new Problem("bad_address");
+  return url.href.replace(/\/+$/, "");
+}
+async function withKey(request) {
+  try {
+    return await request();
+  } catch (error) {
+    if (error.status === 401) throw new Problem("bad_key", 401);
+    throw error;
+  }
+}
+async function saveKey(req) {
+  const body = await readBody(req, 5000);
+  const text = (v) => (typeof v === "string" ? v.trim() : "");
+  const key = text(body.key),
+    url = serviceAddress(text(body.url)),
+    model = text(body.model) || (url === OPENAI ? KEY_MODEL : "");
+  if (!/^[\x21-\x7e]{8,500}$/.test(key)) throw new Problem("bad_key");
+  if (!model || model.length > 200) throw new Problem("model_missing");
+  // Try the key once, so a wrong one is noticed now. This costs nothing.
+  try {
+    await withKey(() =>
+      openai("key", url + "/models", {
+        headers: { Authorization: "Bearer " + key },
+        signal: AbortSignal.timeout(20000),
+      }),
+    );
+  } catch (error) {
+    // Some services have no list of models.
+    if (error.status !== 404) throw error;
+  }
+  const next = { key, url, model };
+  await saveSecret(KEY_FILE, next);
+  apiKey = next;
+  log("key_saved", { service: new URL(url).hostname });
+}
+async function removeKey() {
+  await rm(KEY_FILE, { force: true });
+  apiKey = null;
+  log("key_removed");
+}
+
 // ---- Chat
 
 let modelName;
@@ -349,31 +430,49 @@ async function chat(req, res) {
   const { instructions, input, tools } = await readBody(req, 2000000);
   if (typeof instructions !== "string" || !Array.isArray(input))
     throw new Problem("bad_request");
-  const token = await accessToken();
+  const key = await loadKey();
+  const token = key ? key.key : await accessToken();
+  const question = {
+    model: key ? key.model : await model(token),
+    instructions,
+    input,
+    tools,
+  };
+  const translate = key && key.url !== OPENAI;
   const stop = new AbortController();
   res.on("close", () => stop.abort());
-  const upstream = await openai("answer", API + "/v1/responses", {
-    method: "POST",
-    headers: {
-      Authorization: "Bearer " + token,
-      "Content-Type": "application/json",
-    },
-    body: JSON.stringify({
-      model: await model(token),
-      instructions,
-      input,
-      tools,
-      store: false,
-      stream: true,
-      include: ["reasoning.encrypted_content"],
-    }),
-    signal: stop.signal,
-  });
+  const send = () =>
+    openai(
+      "answer",
+      translate ? key.url + "/chat/completions" : OPENAI + "/responses",
+      {
+        method: "POST",
+        headers: {
+          Authorization: "Bearer " + token,
+          "Content-Type": "application/json",
+        },
+        body: JSON.stringify(
+          translate
+            ? toCompletions(question)
+            : {
+                ...question,
+                store: false,
+                stream: true,
+                include: ["reasoning.encrypted_content"],
+              },
+        ),
+        signal: stop.signal,
+      },
+    );
+  const upstream = await (key ? withKey(send) : send());
   res.writeHead(200, {
     "Content-Type": "text/event-stream",
     "Cache-Control": "no-store",
   });
-  for await (const part of upstream.body) res.write(part);
+  if (translate)
+    for await (const event of fromCompletions(upstream.body))
+      res.write("data: " + JSON.stringify(event) + "\n\n");
+  else for await (const part of upstream.body) res.write(part);
   res.end();
 }
 
@@ -444,6 +543,8 @@ export async function handle(req, res) {
     "GET /chatgpt/status",
     "POST /chatgpt/logout",
     "POST /chatgpt/chat",
+    "POST /chatgpt/key",
+    "POST /chatgpt/key/remove",
   ];
   if (!known.includes(route)) return false;
   // Refuse other websites, including ones that point their own name at us.
@@ -512,8 +613,16 @@ export async function handle(req, res) {
       throw new Problem("forbidden", 403);
     if (route === "POST /feedback") reply(res, 200, await saveFeedback(req));
     if (route === "GET /chatgpt/status") {
-      const saved = await load();
+      const saved = await load(),
+        key = await loadKey();
       reply(res, 200, {
+        // Where questions go and which model answers. Never the key itself.
+        ...(key && {
+          key: {
+            service: key.url === OPENAI ? "OpenAI" : new URL(key.url).host,
+            model: key.model,
+          },
+        }),
         signedIn: Boolean(saved.access),
         problem: lastProblem,
         plan: (saved.scope || "").split(" ").includes(PLAN_SCOPE),
@@ -521,6 +630,14 @@ export async function handle(req, res) {
     }
     if (route === "POST /chatgpt/logout") {
       await logout();
+      reply(res, 200, {});
+    }
+    if (route === "POST /chatgpt/key") {
+      await saveKey(req);
+      reply(res, 200, {});
+    }
+    if (route === "POST /chatgpt/key/remove") {
+      await removeKey();
       reply(res, 200, {});
     }
     if (route === "POST /chatgpt/chat") await chat(req, res);

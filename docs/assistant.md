@@ -9,7 +9,13 @@ We add only the current view, the title of the open window and the window size. 
 While `repo` is empty, the local server appends one JSON object per line to `data/feedback.jsonl`. The file stays on this computer and git ignores it.
 
 ```json
-{"id":"…","at":"2026-12-27T01:30:00.000Z","text":"…","page":{"view":"courses","dialog":"经济法","size":"1320x870"},"status":"new"}
+{
+  "id": "…",
+  "at": "2026-12-27T01:30:00.000Z",
+  "text": "…",
+  "page": { "view": "courses", "dialog": "经济法", "size": "1320x870" },
+  "status": "new"
+}
 ```
 
 ### Acting on feedback safely
@@ -38,9 +44,21 @@ A hosted page such as GitHub Pages has no server to hold the sign-in, so the cha
 
 OpenAI does not serve every country. On 27 December 2026 a computer in mainland China got `unsupported_country_region_territory` from OpenAI's token address. The app reports this and does not route around it. Students already at ZJU should therefore expect Ask AI to be unavailable. Everything else works.
 
+The app never tries to get around the block. An OpenAI API key gives the same refusal there.
+
+### Using an API key instead
+
+**Use an API key instead** takes an OpenAI key. It is checked once against the service's model list, saved in `.crossing/api-key.json` in the user's home folder, and used instead of the ChatGPT sign-in until **Remove key** is pressed. The browser never gets it back and it is never logged. OpenAI charges the key's owner for each question.
+
+**Use another AI service** adds a service address and a model name, so another service can be used without new code. Addresses must start with `https://`, or be on this computer. The address ends where `/chat/completions` would follow, and `compatible.mjs` translates the chat to that format. The key and everything the chat sends then go to that service instead of OpenAI, and its own privacy terms apply.
+
+With OpenAI the model is `gpt-6.2-sol`, which [OpenAI's model page](https://developers.openai.com/api/docs/models) named for balancing ability and cost on 27 December 2026. Change `KEY_MODEL` in `assistant.mjs`, or type a model when adding the key.
+
+**Not yet verified:** a real key, with OpenAI or any other service.
+
 ### When something goes wrong
 
-Open <http://127.0.0.1:4180/log>, or read `data/crossing.log` or the terminal. Each line has a time, a step, a status and an error code. Tokens, sign-in codes, account details, questions and answers are never logged. The file stays on this computer and starts again at about 1 MB.
+Open <http://127.0.0.1:4180/log>, or read `data/crossing.log` or the terminal. Each line has a time, a step, a status and an error code. Tokens, API keys, sign-in codes, account details, questions and answers are never logged. The file stays on this computer and starts again at about 1 MB.
 
 How it works:
 
@@ -63,6 +81,8 @@ Any mix of keywords, department, term, campus, teaching language, days, earliest
 The student's campus, year, faculty and Chinese level are not in the profile, so the AI asks when they matter.
 
 ### Privacy
+
+Questions, the conversation so far and the matches found in the catalogue go to OpenAI, or to the other service if the student set one. They go nowhere else. The panel says which service is in use.
 
 Private notes are never sent. Completed modules, targets, mappings and plans are sent only while **Share my modules and plans with the AI** is ticked. Unticking it starts a new chat, because earlier turns may contain them. Conversations are kept only until the page is reloaded.
 
