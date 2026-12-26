@@ -378,8 +378,20 @@ export function understand(text, vocabulary) {
         w,
       );
     const time = /^(morning|afternoon|evening)s?$/.exec(w);
-    if (day) {
-      const d = "montuewedthufrisatsun".indexOf(day[1]) / 3;
+    const short =
+      w.length > 3 &&
+      [
+        "monday",
+        "tuesday",
+        "wednesday",
+        "thursday",
+        "friday",
+        "saturday",
+        "sunday",
+      ].find((x) => x.startsWith(w));
+    if (day || short) {
+      const d =
+        "montuewedthufrisatsun".indexOf((day?.[1] || short).slice(0, 3)) / 3;
       if (
         tokens
           .slice(Math.max(0, i - 2), i)

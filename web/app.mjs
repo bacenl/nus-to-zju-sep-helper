@@ -805,6 +805,7 @@ function restart() {
 // The filters behind a sentence, kept for the button that applies them.
 let meant;
 function fromSentence(text) {
+  meant = null;
   const said = understand(text, vocabulary(courses.map((c) => c.title)));
   if (!said) return "";
   const { filters: found, avoid, words } = said;
@@ -839,10 +840,20 @@ function nothing(text, filtered) {
     return `<div class="empty"><p>No saved course matches “${esc(text.trim())}”.</p><button data-wipe>Clear the search</button></div>`;
   if (scope === "ready" && text && elsewhere)
     return `<div class="empty"><p>No “${esc(text.trim())}” course matches an NUS module you can take now.</p><button data-scope="all">See ${elsewhere.toLocaleString("en")} in All courses</button></div>`;
-  const sentence = fromSentence(text);
+  let sentence = fromSentence(text);
+  // Nothing in it names a course, so offer some that suit anyone.
+  if (words.length > 3 && !meant && search({ department: "general" }).length)
+    sentence =
+      "<button data-general>Show general courses, for any degree</button>" +
+      sentence;
   if (sentence)
     return `<div class="empty"><p>Search looks for words in course names, not whole sentences.</p>${sentence}</div>`;
-  const better = correct(words, vocabulary(courses.map((c) => c.title)));
+  const fixed = correct(words, vocabulary(courses.map((c) => c.title)));
+  // Only offer a spelling that finds something.
+  const better =
+    fixed && search({ text: fixed.join(" "), scope, ...filters }).length
+      ? fixed
+      : null;
   const wider = text && filtered && search({ text }).length;
   // Often one filter is in the way, so offer to drop just that one.
   const single = Object.keys(noFilters)
@@ -1554,6 +1565,11 @@ document.addEventListener("click", (e) => {
   if (b.meant != null && meant) {
     filters = { ...noFilters, ...meant.filters };
     $("#search").value = meant.text;
+    restart();
+  }
+  if ("general" in b) {
+    $("#search").value = "";
+    filters = { ...noFilters, department: "general" };
     restart();
   }
   if (b.try) {
