@@ -1,5 +1,6 @@
 import { projection, limit } from "./credits.mjs";
 import { openBuilder } from "./builder.mjs";
+import { openPack } from "./mapping.mjs";
 import { pdfText, Unreadable } from "./pdf.mjs";
 import {
   normalize,
@@ -733,6 +734,47 @@ function show(content) {
   if (!modal.open) modal.showModal();
   modal.scrollTop = 0;
 }
+// Opens the browser's print window, where the student saves a PDF.
+function print(title, content) {
+  const name = document.title;
+  document.title = title;
+  html("#printout", content);
+  modal.close();
+  window.addEventListener(
+    "afterprint",
+    () => {
+      document.title = name;
+      $("#printout").replaceChildren();
+      modal.showModal();
+    },
+    { once: true },
+  );
+  window.print();
+}
+const mappingPack = (all) =>
+  openPack({
+    show,
+    esc,
+    outline,
+    outlineHtml,
+    print,
+    when,
+    department: (c) =>
+      [departments[c.department], c.department].filter(Boolean).join(" "),
+    semester: (s) => data.year + " " + termName(s.term),
+    language: (s) =>
+      languages[
+        Object.keys(languages).find((k) => s.teachingMode?.includes(k))
+      ] || "",
+    items: all.map((c) => ({
+      c,
+      s: section(c),
+      module: state.maps[c.code]?.[0] && {
+        code: state.maps[c.code][0],
+        title: byCode.get(state.maps[c.code][0])?.title,
+      },
+    })),
+  });
 function details(c, tab = 0) {
   const s = section(c);
   show(`<div class="intro"><b>${esc(c.code)} · ${c.credit} ZJU credits</b><h2>${esc(c.title)}</h2><p><span lang="zh">${esc(c.zh)}</span>${c.department ? " · " + esc(departments[c.department] || c.department) : ""}${c.old ? " · Old code " + esc(c.old) : ""}${c.requires ? " · Has ZJU prerequisites" : ""}</p></div>
@@ -800,23 +842,10 @@ function details(c, tab = 0) {
   };
   $("#pdf").onclick = () => {
     if (!outline(c)) return;
-    const name = document.title;
-    document.title = c.code + " " + c.zh + " - Course outline";
-    html(
-      "#printout",
+    print(
+      c.code + " " + c.zh + " - Course outline",
       `<b>ZHEJIANG UNIVERSITY &nbsp; / &nbsp; ${esc(data.year)}</b><h1>${esc(c.zh)}</h1><h2>${esc(c.title)}</h2><p>${esc(c.code)} · ${esc(c.old)} · ${c.credit} ZJU credits · ${state.outlines[c.code] ? "Imported text" : "ZJU course details"}</p><div class="outline">${outlineHtml(outline(c))}</div>`,
     );
-    modal.close();
-    window.addEventListener(
-      "afterprint",
-      () => {
-        document.title = name;
-        $("#printout").replaceChildren();
-        modal.showModal();
-      },
-      { once: true },
-    );
-    window.print();
   };
   if ($("#manual"))
     $("#manual").onsubmit = (e) => {
@@ -1429,14 +1458,17 @@ function renderOverview(all) {
   const missing = orderedTargets().filter(
     (code) => !all.some((c) => state.maps[c.code]?.includes(code)),
   );
+  const mapped = all.filter((c) => state.maps[c.code]?.length).length;
   const summary = goals.length
     ? `<button id="priorities"><b>${goals.length - missing.length}/${goals.length} modules you want are covered</b><small>${missing.length ? "Still missing · " + esc(missing.map((x) => x + (profile.must.includes(x) ? " ★" : "")).join(", ")) : "All matched in this plan"} ›</small></button>`
     : `<button id="priorities"><b>Which NUS modules do you want to map?</b><small>Add them to track what's covered ›</small></button>`;
   html(
     "#overview",
     summary +
-      `<button id="credits"><b>${p.estimated ? "Estimated" : "Entered"} · ${p.total} / ${limit} NUS units</b><small>${p.over ? p.over + " over cap" : p.duplicates.length ? "Two courses map to the same module" : p.missing ? p.missing + (p.missing > 1 ? " mapped courses need" : " mapped course needs") + " NUS units" : "Credit calculator"} ›</small></button>`,
+      `<button id="credits"><b>${p.estimated ? "Estimated" : "Entered"} · ${p.total} / ${limit} NUS units</b><small>${p.over ? p.over + " over cap" : p.duplicates.length ? "Two courses map to the same module" : p.missing ? p.missing + (p.missing > 1 ? " mapped courses need" : " mapped course needs") + " NUS units" : "Credit calculator"} ›</small></button>` +
+      `<button id="packBtn"><b>📄 Mapping pack</b><small>${mapped ? mapped + (mapped > 1 ? " courses" : " course") + " ready to save as one PDF" : "Everything NUS asks for, in one PDF"} ›</small></button>`,
   );
+  $("#packBtn").onclick = () => mappingPack(all);
   $("#priorities").onclick = () => editProfile("goals");
   $("#credits").onclick = () => creditDialog(all);
 }

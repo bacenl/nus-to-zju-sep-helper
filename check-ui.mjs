@@ -180,6 +180,10 @@ try {
   await page.reload();
   await page.locator(".block").first().waitFor();
   assert((await page.locator("#priorities").innerText()).includes("1/2"));
+  // The pack needs a mapping, and says what is missing for each course.
+  await page.locator("#packBtn").click();
+  assert((await page.locator("#pack").innerText()).includes("for CS2105"));
+  await page.locator("#close").click();
   await page.locator("#credits").click();
   await page.locator("#scenario").check();
   assert((await page.locator("#forecast").innerText()).includes("5 / 24"));

@@ -666,6 +666,40 @@ aside #results {
   font-weight: 400;
 }
 
+/* Mapping pack */
+#pack ul {
+  margin: 10px 0;
+  padding: 0;
+  list-style: none;
+}
+#pack li:has(> i) {
+  display: flex;
+  gap: 11px;
+  padding: 11px 0;
+  border-bottom: 1px solid var(--rule);
+}
+#pack li > i {
+  flex: none;
+  width: 14px;
+  height: 14px;
+  margin-top: 4px;
+  border-radius: 4px;
+}
+#pack li b,
+#pack li div > span {
+  display: block;
+}
+#pack .tags {
+  margin-top: 5px;
+}
+#pack h3 {
+  margin-top: 18px;
+}
+#pack .todo {
+  padding-left: 20px;
+  list-style: disc;
+}
+
 /* Timetable. Rows are the 45 minute periods and the breaks between them. Class
    colours are shared with the selected courses. */
 .scroll {
@@ -1292,6 +1326,26 @@ article #calc {
     border-bottom: 1pt solid #bbc9df;
     padding-bottom: 10pt;
     margin-bottom: 16pt;
+  }
+  #printout section + section {
+    break-before: page;
+  }
+  #printout table {
+    width: 100%;
+    margin: 12pt 0 16pt;
+    border-collapse: collapse;
+  }
+  #printout th,
+  #printout td {
+    padding: 5pt 8pt;
+    border: 1pt solid #bbc9df;
+    text-align: left;
+    vertical-align: top;
+  }
+  #printout th {
+    width: 32%;
+    font-weight: 600;
+    background: #f2f6fc;
   }
   #printout .outline {
     line-height: inherit;
