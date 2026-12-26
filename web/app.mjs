@@ -326,6 +326,14 @@ function undoable(message, change) {
   });
 }
 let toastTimer;
+// Say once that adding is not enrolling, wherever the first course is added.
+function tellPlanOnly() {
+  if (demo || localStorage.getItem("toldPlanOnly")) return;
+  localStorage.setItem("toldPlanOnly", "1");
+  toast(
+    `Added to ${planName()}. This is only a plan. You still enrol on ZJU's own site.`,
+  );
+}
 function toast(message, undo) {
   $("#toast")?.remove();
   const box = document.createElement("div");
@@ -962,11 +970,13 @@ function openWindow() {
   if (modal.open) return;
   openedAt = Date.now();
   modal.showModal();
+  if ($("#toast")) modal.append($("#toast"));
   if (!history.state?.window) history.pushState({ window: true }, "");
 }
 if (history.state?.window) history.replaceState(null, "");
 modal.addEventListener("close", () => {
   if (modal.open) return;
+  if ($("#toast")) document.body.append($("#toast"));
   if (history.state?.window) history.back();
   setup.closed();
   render();
@@ -1140,10 +1150,12 @@ function details(c, tab = 0) {
   document.querySelectorAll("[data-section]").forEach(
     (b) =>
       (b.onclick = () => {
+        const added = !selected(c);
         state.picked[c.code] = +b.dataset.section;
         term = section(c).term[0];
         save();
         details(c, 1);
+        if (added) tellPlanOnly();
       }),
   );
   mappingPanel(c);
@@ -1222,12 +1234,7 @@ document.addEventListener("click", (e) => {
       picked()[c.code] = demo ? 0 : classFor(c);
       if (!section(c).term.includes(term)) term = section(c).term[0];
       save();
-      if (!demo && !localStorage.getItem("toldPlanOnly")) {
-        localStorage.setItem("toldPlanOnly", "1");
-        toast(
-          `Added to ${planName()}. This is only a plan. You still enrol on ZJU's own site.`,
-        );
-      }
+      tellPlanOnly();
     }
   }
 });
