@@ -121,6 +121,19 @@ test("search finds the question a student means", () => {
   assert.equal(first("Which visa?"), "visa");
   assert.equal(first("wifi"), "wifi");
   assert.equal(first("how do I get a mappings approved"), "mapping");
+  assert.equal(first("mapping"), "mapping");
+  for (const [query, id] of [
+    ["science mapping", "mapping-science"],
+    ["FASS", "mapping-fass"],
+    ["CDE", "mapping-cde"],
+    ["engineering", "mapping-cde"],
+    ["business", "mapping-business"],
+    ["law", "mapping-law"],
+    ["computing mapping", "mapping-computing"],
+    ["NUS College", "mapping-nusc"],
+    ["nursing", "mapping-other"],
+  ])
+    assert.equal(first(query), id, query);
   assert.equal(first("Wi-Fi"), "wifi");
   assert.equal(first("airport"), "airport");
   assert.equal(first("sick"), "doctor");
