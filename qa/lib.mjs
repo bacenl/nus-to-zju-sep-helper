@@ -56,7 +56,7 @@ export const story = (out) =>
     .map((l) => JSON.parse(l))
     .map((s) =>
       s.kind === "step"
-        ? `#${s.step} ${s.at} (+${s.cost}s) ${s.tool} ${JSON.stringify({ x: s.x, y: s.y, text: s.text, key: s.key, option: s.option, direction: s.direction })} — "${s.thought}"${s.note ? " | screen: " + s.note : ""}${s.notices?.length ? " | " + s.notices.join(" ") : ""}`
+        ? `#${s.step} ${s.at} (+${s.cost}s) ${s.tool} ${JSON.stringify({ x: s.x, y: s.y, text: s.text, key: s.key, option: s.option, direction: s.direction })} — "${s.thought}"${s.planted ? " | planted slip: " + s.planted : ""}${s.note ? " | screen: " + s.note : ""}${s.notices?.length ? " | " + s.notices.join(" ") : ""}`
         : `[${s.kind}] ${s.error || ""}`,
     )
     .join("\n");
@@ -118,5 +118,5 @@ export const triagePrompt = (out) => {
       .filter((i) => i.status !== "wontfix")
       .map((i) => `${i.id} [${i.status}] ${i.title}`)
       .join("\n") || "none";
-  return `Known issues:\n${open}\n\nMetrics:\n${read(out + "/metrics.json")}\n\nParting words:\n${read(out + "/exit.json") || "none, the session was cut off"}\n\nTrace:\n${story(out)}`;
+  return `Known issues:\n${open}\n\nMetrics:\n${read(out + "/metrics.json")}\n\nParting words:\n${read(out + "/exit.json") || "none, the session was cut off"}\n\nPlanted mistakes, which the student was told to make:\n${read(out + "/slips.json") || "none"}\n\nTrace:\n${story(out)}`;
 };

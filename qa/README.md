@@ -17,6 +17,7 @@ A coding agent runs it, one step at a time, with the student and the triager as 
 - **Slow eyes.** A glance is a blurred screenshot. Reading small text is a separate action that costs time by word count.
 - **Slow hands.** About two characters a second, with slips. Time is simulated, so a 40 minute evening does not take 40 minutes.
 - **Bad memory.** They half remember a few modules. Digging out the transcript costs 8 minutes. It is a PDF they can then drop into the app.
+- **Silly moments.** Each session plants three mistakes from [slips.json](slips.json), such as deleting the wrong plan or pasting a chat message, chosen from the run's name so a run can be repeated. Clicks sometimes double or land off target. The list is saved as `slips.json` in the run folder, so triage can tell an app problem from a student who was simply wrong. The app passes if it prevents the mistake, explains it or makes it easy to undo.
 - **Limited patience.** They leave when a real person would.
 
 They can only reach the local copy. Links to other sites fail, and the AI chat cannot sign in, so the student sees it fail too.

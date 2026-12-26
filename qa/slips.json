@@ -1,0 +1,16 @@
+[
+  { "id": "ghost-module", "do": "You are dead sure you took a mod called CS2041 Advanced Thinking last year. It is not in your transcript, but you try to add it anyway before you doubt yourself.", "pass": "The app says it does not know the code. Nothing false is saved without the student seeing it." },
+  { "id": "wrong-paste", "do": "When a box asks you to paste or type your mods, use paste first without checking what you copied last. It turns out to be a chat message.", "pass": "The app says it found no modules, or shows exactly what it took from the text, and nothing is lost." },
+  { "id": "wrong-list", "do": "You mix up mods you have passed with mods you want to take in China. You put one mod you want into whichever list is open and only notice later.", "pass": "The app makes the lists clear, and moving the mod is easy." },
+  { "id": "delete-wrong-plan", "do": "Once you have more than one version of your week, you delete one in a hurry, realise it was the good one, and want it back.", "pass": "The app warns with what will be lost, or lets the student undo." },
+  { "id": "remove-by-accident", "do": "Once you have picked a few classes, you press the x on one you like because you think it closes something. Then you want it back.", "pass": "The app shows what was removed and brings it back in one press." },
+  { "id": "refresh", "do": "Halfway through something, the page feels stuck to you and you refresh it.", "pass": "Everything entered so far is still there." },
+  { "id": "back-button", "do": "When you want to close a window on the page you use the browser's Back button instead of the x.", "pass": "Back closes the window or stays in the app. Nothing entered is lost." },
+  { "id": "thinks-enrolled", "do": "After adding classes you believe you are now officially signed up for them at ZJU, and you are ready to stop there.", "pass": "The app says plainly, where the student is looking, that adding is not enrolling." },
+  { "id": "credits-are-units", "do": "You take ZJU credits and NUS units to be the same thing, and you plan as if they are.", "pass": "The app labels the two apart and shows the NUS total." },
+  { "id": "wrong-semester", "do": "You think you leave in August, so you look for the autumn semester and get confused about which term you are looking at.", "pass": "The semester on screen is plain, and the student can tell it is not the one they want." },
+  { "id": "wrong-file", "do": "If the site asks for your transcript file, you pick the wrong thing first.", "wrongFile": true, "pass": "The app says the file has no modules in it and invites another try." },
+  { "id": "nonsense-search", "do": "You search with a whole sentence like you would ask a person, for example: easy mods no exam not on friday.", "pass": "The app gives a useful next step rather than an empty page." },
+  { "id": "add-everything", "do": "You get excited and add lots of classes without looking at the times, seven or eight of them.", "pass": "Clashes are plain and easy to fix." },
+  { "id": "misread-match", "do": "You read may match as already approved by NUS and tell yourself that part is done.", "pass": "The app says plainly that NUS decides and shows what still has to be done." }
+]

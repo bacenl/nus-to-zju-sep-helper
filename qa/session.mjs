@@ -11,7 +11,7 @@ import {
   rmSync,
 } from "node:fs";
 import { spawn } from "node:child_process";
-import { join, resolve } from "node:path";
+import { basename, join, resolve } from "node:path";
 import {
   here,
   serve,
@@ -47,6 +47,23 @@ for (const c of r.content) if (c.type === "text") console.log(c.text); else { co
   const { viewport } = JSON.parse(
     readFileSync(join(here, "personas", b + ".json")),
   );
+  // Three silly mistakes for tonight, fixed by the run's name so it can be repeated.
+  const mistakes = JSON.parse(readFileSync(join(here, "slips.json"), "utf8"));
+  let dice = [...basename(out)].reduce(
+    (n, ch) => (n * 31 + ch.charCodeAt()) % 99991,
+    7,
+  );
+  const planted = Array.from({ length: 3 }, () => {
+    dice = (dice * 16807) % (2 ** 31 - 1);
+    return mistakes.splice(dice % mistakes.length, 1)[0];
+  });
+  writeFileSync(out + "/slips.json", JSON.stringify(planted, null, 1));
+  const person = JSON.parse(
+    readFileSync(join(here, "personas", b + ".json"), "utf8"),
+  );
+  person.wrongFile = planted.some((x) => x.wrongFile);
+  person.seed = (dice % 100000) + 1;
+  writeFileSync(out + "/persona.json", JSON.stringify(person));
   const rules = readFileSync(join(here, "subagent.md"), "utf8")
     .replace("{device}", viewport.width < 768 ? "phone" : "laptop")
     .replace("{size}", viewport.width + "x" + viewport.height)
@@ -56,6 +73,9 @@ for (const c of r.content) if (c.type === "text") console.log(c.text); else { co
     rules +
       "\nWHO YOU ARE\n" +
       studentPrompt(b) +
+      "\nTONIGHT YOU ARE TIRED AND A BIT SILLY\nYou are mostly sensible, but you will also do these, each once, when the moment fits. You do not know they are mistakes until something shows you. If the moment never comes, let it go.\n" +
+      planted.map((x) => "- " + x.do).join("\n") +
+      "\nNow and then you also misread a label or press something on a whim.\n" +
       "\nBegin with look. When you have used leave, reply with one sentence.",
   );
   const p = spawn(
@@ -64,7 +84,7 @@ for (const c of r.content) if (c.type === "text") console.log(c.text); else { co
       join(here, "desk.mjs"),
       "serve",
       server.url,
-      join(here, "personas", b + ".json"),
+      out + "/persona.json",
       out,
       port,
     ],

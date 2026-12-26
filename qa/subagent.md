@@ -11,6 +11,9 @@ Actions (each needs "thought": what is going through your head, in your own word
 - press {"thought","key","times"}: Enter, Tab, Escape, Backspace, Delete or ControlOrMeta+a
 - scroll {"thought","x","y","direction"}: up or down, with the mouse over that point
 - choose {"thought","option"}: pick from a dropdown you just opened
+- paste {"thought"}: pastes whatever you copied last
+- reload {"thought"}: refresh the page
+- go_back {"thought"}: the Back button of the browser
 - dig_out_transcript {"thought"}: stop and fetch your transcript from the school portal. Annoying, takes a good while. Afterwards you know exactly which mods you took.
 - leave {"thought","gave_up":true/false,"what_i_think_this_site_does","what_i_ended_up_with","worst_moments":[],"good_moments":[],"would_use_again_1_to_5"}: close the laptop, when done or fed up.
 Avoid apostrophes inside the JSON because it is in single quotes.

@@ -12,6 +12,7 @@ Rules:
 - Cite step numbers. Every issue needs evidence in the trace. Do not infer defects that nobody hit.
 - Compare the metrics with what the student believes. missingFromProfile lists modules that they took but the app does not have. If they typed those and never noticed, that is a blocker even though nobody complained.
 - One underlying cause is one issue. If it matches an open issue below, give that id in "existing" and do not reword it into a new one.
+- Planted mistakes are deliberate. The student being wrong is not an issue. It is a blocker if the app let the mistake lose or change something silently, and friction if it did not explain it or made it hard to undo. Judge each against its "pass" line and say in "summary" which ones the app handled, failed or never met.
 - State the problem, not a solution, in title and problem. Put one suggested change in "suggestion".
 - "check" says how the next session would show that it is fixed.
 - At most 8 issues, worst first. Fewer is better. Say in "summary" how far the student got.

@@ -20,6 +20,8 @@ let clock = 0,
   helper,
   notices = [],
   hasTranscript = false,
+  wrongFile = !!persona.wrongFile,
+  clipboard = "haha ok see you at 7 outside the canteen, bring my charger pls",
   selectOpen = null,
   left = false,
   printing;
@@ -76,6 +78,17 @@ async function start() {
   page.on("filechooser", async (f) => {
     const types = await f.element().getAttribute("accept");
     if (hasTranscript && (!types || types.includes(".pdf"))) {
+      if (wrongFile) {
+        wrongFile = false;
+        await f.setFiles({
+          name: "lecture-notes-week3.pdf",
+          mimeType: "application/pdf",
+          buffer: await makePdf("<h2>Week 3</h2><p>Read chapter 4.</p>"),
+        });
+        return notices.push(
+          "A file picker opened and you chose the top PDF without looking at its name.",
+        );
+      }
       await f.setFiles(out + "/transcript.pdf");
       return notices.push(
         "A file picker opened and you chose your transcript PDF.",
@@ -125,6 +138,13 @@ const wordsIn = (box) =>
     }
     return words;
   }, box);
+async function makePdf(content) {
+  const sheet = await page.context().browser().newPage();
+  await sheet.setContent(content);
+  const file = await sheet.pdf();
+  await sheet.close();
+  return file;
+}
 async function measure() {
   const s = await page.evaluate(() => ({ ...localStorage })).catch(() => ({}));
   const plan = JSON.parse(
@@ -259,6 +279,9 @@ const tools = [
     "Pick an option from a dropdown list you just opened, by its text.",
     { option: { type: "string" } },
   ),
+  tool("paste", "Paste whatever you copied last into what you last clicked."),
+  tool("reload", "Refresh the page."),
+  tool("go_back", "Press the browser's Back button."),
   tool(
     "dig_out_transcript",
     "Stop, log in to the school portal, find and download your transcript. Annoying, takes a good while. Afterwards you know exactly which mods you took.",
@@ -284,6 +307,7 @@ async function call(name, a) {
   step++;
   const before = clock;
   let note = "",
+    planted = "",
     crop;
   if (left)
     return {
@@ -313,7 +337,14 @@ async function call(name, a) {
     if (options) note = "A dropdown list opened: " + options.join(" | ");
     else {
       selectOpen = null;
-      await page.mouse.click(a.x, a.y);
+      // Real hands double-click, or land a little off. The trace says so.
+      const slip = random();
+      if (slip < 0.05) planted = "double click";
+      else if (slip < 0.08) planted = "missed by 18 pixels";
+      const off = planted.startsWith("missed") ? 18 : 0;
+      await page.mouse.click(a.x + off, a.y + off, {
+        clickCount: planted === "double click" ? 2 : 1,
+      });
     }
   } else if (name === "type") {
     let typed = "";
@@ -322,6 +353,31 @@ async function call(name, a) {
       typed += /[a-z0-9]/i.test(ch) && random() < hands.typoRate ? "" : ch;
     }
     await page.keyboard.type(typed);
+  } else if (name === "paste") {
+    clock += 2;
+    await page.evaluate((text) => {
+      const box = document.activeElement;
+      const data = new DataTransfer();
+      data.setData("text", text);
+      const go = box.dispatchEvent(
+        new ClipboardEvent("paste", {
+          clipboardData: data,
+          bubbles: true,
+          cancelable: true,
+        }),
+      );
+      if (go) document.execCommand("insertText", false, text);
+    }, clipboard);
+  } else if (name === "reload" || name === "go_back") {
+    clock += 3;
+    if (name === "reload") await page.reload();
+    else {
+      await page.goBack({ timeout: 3000 }).catch(() => {});
+      if (!page.url().startsWith(origin)) {
+        note = "You left the site. You opened the link again.";
+        await page.goto(url);
+      }
+    }
   } else if (name === "press") {
     for (let i = 0; i < Math.min(60, a.times || 1); i++) {
       await page.keyboard.press(a.key);
@@ -343,18 +399,19 @@ async function call(name, a) {
   } else if (name === "dig_out_transcript") {
     clock += hasTranscript ? 5 : persona.transcriptMinutes * 60;
     if (!hasTranscript) {
-      const sheet = await browser.newPage();
-      await sheet.setContent(
-        "<h2>National University of Singapore</h2><p>Unofficial transcript</p>" +
-          persona.transcriptText
-            .split(/, (?=[A-Z]{2,4}\d{4})/)
-            .map((line) => `<p>${line.replace(/[&<]/g, " ")}</p>`)
-            .join(""),
+      writeFileSync(
+        out + "/transcript.pdf",
+        await makePdf(
+          "<h2>National University of Singapore</h2><p>Unofficial transcript</p>" +
+            persona.transcriptText
+              .split(/, (?=[A-Z]{2,4}\d{4})/)
+              .map((line) => `<p>${line.replace(/[&<]/g, " ")}</p>`)
+              .join(""),
+        ),
       );
-      await sheet.pdf({ path: out + "/transcript.pdf" });
-      await sheet.close();
     }
     hasTranscript = true;
+    clipboard = persona.transcriptText;
     note =
       "It downloaded as transcript.pdf and you have it open. Mods you took: " +
       persona.transcriptText;
@@ -377,6 +434,7 @@ async function call(name, a) {
     tool: name,
     ...a,
     note,
+    ...(planted && { planted }),
     notices: said,
   });
   if (left)
