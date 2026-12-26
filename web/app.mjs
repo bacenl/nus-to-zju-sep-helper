@@ -1662,6 +1662,7 @@ $("#build").onclick = () =>
     esc,
     sectionsOf,
     when: (c) => when(section(c)),
+    inPlan: (c) => Object.hasOwn(state.picked, c.code),
     trips: (picks) => trips(picks).map((t) => tripText(bus, t)),
     module: (c) =>
       state.maps[c.code]?.[0] ||

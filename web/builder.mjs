@@ -38,6 +38,11 @@ export function openBuilder(app) {
   // Offer courses instead of an empty window. The list stays put while the window
   // is open, so nothing moves under the cursor. More of them appear on request.
   const ideas = app.ideas(pool());
+  // Start from as many courses as the plan on screen has.
+  extra = Math.max(
+    extra,
+    pool().filter((c) => app.inPlan(c) && !isLocked(c)).length,
+  );
   let offered = 6,
     folded = pool().length >= 4;
   function draw(focus) {
