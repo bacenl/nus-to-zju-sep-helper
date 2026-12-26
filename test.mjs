@@ -19,7 +19,7 @@ import {
   faculties,
   mappingAnswer,
 } from "./web/degrees.mjs";
-import { audience, englishPart, forYear } from "./web/zju.mjs";
+import { audience, englishPart, forYear, likelyAudience } from "./web/zju.mjs";
 const row =
   "ECON3028M（01102081） 经济法 3.0 学分课程类别：专业课开课学院：经济学院状态：未选\n展开关闭\n教师\t学期\t上课时间\t上课地点\t考试时间\n张三\t春夏\t周一第6,7,8节\t紫金港北2-114\t2027年06月16日(10:30-12:30)\t--\t--\t否\t线上线下课程\t0/100\t0\t0\t选课\n";
 test("ZJU rendered listing and missing section", () => {
@@ -304,6 +304,9 @@ test("says in English who a class is for", () => {
   assert.equal(audience("非国际学生").text, "Not for international students");
   for (const raw of ["MBBS留学生", "24级英语辅修", "仅面向具身智能微专业学生"])
     assert.equal(level(raw), "closed", raw);
+  // ZJU leaves the audience blank on a few courses of the same series.
+  assert.equal(level(likelyAudience("70120190")), "ask");
+  assert.equal(likelyAudience("MED2034M"), "");
   for (const raw of ["竺院", "25级英语", "仅面向建筑学专业"])
     assert.equal(level(raw), "ask", raw);
   for (const raw of [

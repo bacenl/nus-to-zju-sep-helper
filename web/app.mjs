@@ -47,6 +47,7 @@ import {
 import {
   subjectWords,
   audience,
+  likelyAudience,
   departments,
   types,
   headings,
@@ -117,9 +118,11 @@ const known = new Set([...byCode.keys(), ...older]);
 const courses = data.courses.map((c, i) => ({
   ...c,
   // Older downloads may hold times that an earlier version could not read.
-  sections: c.sections.map((s) =>
-    s.meetings.length || !s.raw ? s : { ...s, meetings: parseTime(s.raw) },
-  ),
+  sections: c.sections.map((s) => ({
+    ...s,
+    meetings: s.meetings.length || !s.raw ? s.meetings : parseTime(s.raw),
+    audience: s.audience || likelyAudience(c.code),
+  })),
   i,
   title:
     c.title ||
@@ -376,7 +379,7 @@ function mappingRow(c) {
 function audienceTag(s) {
   const note = !demo && audience(s.audience);
   return note
-    ? `<span class="who ${note.level}" title="${esc(`ZJU says: ${note.zh}. ${note.level === "know" ? "" : "Ask the exchange office or the department before you count on this class."}`)}">${esc(note.text)}</span>`
+    ? `<span class="who ${note.level}" title="${esc(`${note.guess ? "ZJU does not say, but its other courses in this series are for them" : `ZJU says: ${note.zh}`}. ${note.level === "know" ? "" : "Ask the exchange office or the department before you count on this class."}`)}">${esc(note.text)}</span>`
     : "";
 }
 // Courses in the plan that share a time with the class Add would pick.

@@ -106,6 +106,11 @@ const generic =
 const years =
   /大[一二三四]|[一二三四]+年级|\d-\d年级|[低中高]年级|年级|(20)?\d\d级|及?以[上后]|及|新/g;
 const audiences = new Map();
+// The 2027 list names MBBS students on 27 of the 33 clinical medicine courses
+// numbered 701, and says nothing on the rest.
+const likelyMbbs = "可能仅限MBBS留学生";
+export const likelyAudience = (code) =>
+  /^701\d{5}$/.test(code) ? likelyMbbs : "";
 export function audience(raw) {
   const text = (raw || "").replace(/\s/g, "");
   if (!text) return null;
@@ -149,6 +154,14 @@ function readAudience(text) {
   const note = (level, english) => ({ level, text: english, zh: text });
   if (/非(国际学生|留学生)/.test(text))
     return note("closed", "Not for international students");
+  if (text === likelyMbbs)
+    return {
+      ...note(
+        "ask",
+        "Probably for international medical (MBBS) students, ask first",
+      ),
+      guess: true,
+    };
   if (/MBBS/i.test(text))
     return note("closed", "Only for international medical (MBBS) students");
   if (/仅限留学生/.test(text))
