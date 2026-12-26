@@ -2001,6 +2001,8 @@ function editProfile(tab = "done", frame) {
   function results() {
     const q = box.value.trim();
     rows = findModules(nus.courses, q);
+    // By name, the student's own subjects come first. A code is already exact.
+    if (!/\d/.test(q)) rows = closerFirst(rows);
     // An older module can be added by its full code.
     if (older.has(q.toUpperCase()))
       rows.unshift({ code: q.toUpperCase(), title: "Not offered this year" });
