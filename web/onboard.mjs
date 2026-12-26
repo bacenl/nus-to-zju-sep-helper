@@ -234,7 +234,7 @@ export function onboarding(app) {
       ];
       const { near, best } = courses();
       return `<div class="setupHead"><h2>${near ? "You're ready to pick courses" : "All set"}</h2>
-        <p>${near ? `${near.toLocaleString("en")} ZJU ${near > 1 ? "courses are" : "course is"} from departments close to ${esc(a.degrees?.join(" or ") || a.faculty)}.${best.length ? " For example:" : ""}` : a.degrees?.length || a.faculty ? "This course list has nothing from departments close to your degree yet, so we'll show every course." : "We'll show every course. Add your degree for closer suggestions."}</p></div>
+        <p>${near ? `${near.toLocaleString("en")} ZJU ${near > 1 ? "courses are" : "course is"} close to ${esc(a.degrees?.join(" or ") || a.faculty)}.${best.length ? " For example:" : ""}` : a.degrees?.length || a.faculty ? "This course list has nothing close to your degree yet, so we'll show every course." : "We'll show every course. Add your degree for closer suggestions."}</p></div>
         ${best.length ? `<ul class="setupBest">${best.map((c) => `<li><b>${esc(c.title)}</b><small>${esc(c.note)}</small></li>`).join("")}</ul>` : ""}
         <div class="setupStart">${near ? `<button class="primary" data-leave="near">See ${near > 1 ? `these ${near.toLocaleString("en")} courses` : "this course"}</button>` : ""}<button class="${near ? "" : "primary"}" data-leave="all">See all courses</button></div>
         <h3>Your answers</h3><dl class="setupAnswers">${rows

@@ -12,6 +12,7 @@ import {
   readCodes,
   findModules,
 } from "./web/core.mjs";
+import { degreeCodes, degrees, degreesWithCodes } from "./web/degrees.mjs";
 import { audience, englishPart } from "./web/zju.mjs";
 const row =
   "ECON3028M（01102081） 经济法 3.0 学分课程类别：专业课开课学院：经济学院状态：未选\n展开关闭\n教师\t学期\t上课时间\t上课地点\t考试时间\n张三\t春夏\t周一第6,7,8节\t紫金港北2-114\t2027年06月16日(10:30-12:30)\t--\t--\t否\t线上线下课程\t0/100\t0\t0\t选课\n";
@@ -314,4 +315,9 @@ test("finds NUS modules by their Chinese name", () => {
   assert.equal(findModules(list, "现代汉语语法")[0].code, "CL2111");
   assert.equal(findModules(list, "中国文学史")[0].code, "CL2120");
   assert.deepEqual(findModules(list, "你好"), []);
+});
+test("module codes belong to degrees we list", () => {
+  for (const name of degreesWithCodes) assert(degrees[name], name);
+  assert.deepEqual(degreeCodes({ degrees: ["Psychology"] }), ["PL"]);
+  assert.deepEqual(degreeCodes({}), []);
 });
