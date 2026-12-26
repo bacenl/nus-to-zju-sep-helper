@@ -197,10 +197,14 @@ export function classMatches(s, f) {
     (!f.term || s.term === f.term) &&
     (!f.language || !!s.teachingMode?.includes(f.language)) &&
     (!f.campus || campusOf(s) === f.campus) &&
+    // Every class of the week has to start late, not just one.
+    (f.time !== "late" ||
+      (s.meetings.length > 0 && s.meetings.every((m) => m.start >= 3))) &&
     (!(f.day || f.time || f.timed) ||
       s.meetings.some(
         (m) =>
-          (!f.day || m.day === +f.day) && (!f.time || partOfDay(m) === f.time),
+          (!f.day || m.day === +f.day) &&
+          (!f.time || f.time === "late" || partOfDay(m) === f.time),
       ))
   );
 }

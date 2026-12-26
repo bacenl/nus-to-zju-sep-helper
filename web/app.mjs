@@ -519,6 +519,7 @@ const choices = {
         morning: "Morning (before 12:30)",
         afternoon: "Afternoon (13:25–17:50)",
         evening: "Evening (from 18:50)",
+        late: "Nothing before 10:00",
       })[v],
   ],
   credits: [
@@ -546,7 +547,7 @@ function buildFilters() {
       choices.department[1](a).localeCompare(choices.department[1](b)),
     ),
     day: ["0", "1", "2", "3", "4", "5", "6"],
-    time: ["morning", "afternoon", "evening"],
+    time: ["morning", "afternoon", "evening", "late"],
     credits: ["0-2", "2-3", "3-99"],
     term: distinct(courses.flatMap((c) => c.sections.map((s) => s.term))),
     type: distinct(
@@ -1412,10 +1413,18 @@ $("#build").onclick = () =>
     ideas: (pool) => {
       // Without a degree there is nothing to go on, and random courses don't help.
       if (!nearDepartments(profile.about).size) return [];
-      return search({ department: "near", timed: true })
-        .filter((c) => !pool.includes(c))
-        .sort((a, b) => !!wantedMatch(b) - !!wantedMatch(a))
-        .slice(0, 6);
+      return (
+        search({ department: "near", timed: true })
+          .filter((c) => !pool.includes(c))
+          .sort((a, b) => !!wantedMatch(b) - !!wantedMatch(a))
+          // Two from each department at most, so a double major sees both.
+          .filter(
+            (c, i, all) =>
+              all.slice(0, i).filter((x) => x.department === c.department)
+                .length < 2,
+          )
+          .slice(0, 6)
+      );
     },
     take: (code) => {
       const saved = !state.short.includes(code);

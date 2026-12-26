@@ -258,3 +258,11 @@ test("matches titles that differ only in word endings or level", () => {
   assert(same("Basic Pharmacology", "Fundamental Pharmacology"));
   assert(!same("Applied Statistics", "Law and State Power"));
 });
+test("filters out any class that starts before ten", () => {
+  const at = (...starts) => [
+    { meetings: starts.map((start) => ({ day: 0, start, end: start + 1 })) },
+  ];
+  assert(matches({ credit: 2 }, at(3, 6), { time: "late" }));
+  assert(!matches({ credit: 2 }, at(1, 6), { time: "late" }));
+  assert(!matches({ credit: 2 }, at(), { time: "late" }));
+});
