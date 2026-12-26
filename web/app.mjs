@@ -2780,8 +2780,15 @@ function renderOverview(all) {
     (code) =>
       done.length && assess(byCode.get(code), done) === "Missing prerequisites",
   );
+  // A course in the plan may cover one already, and only needs choosing.
+  const offer = missing
+    .map((code) => ({
+      code,
+      c: all.find((c) => candidates(c).some((m) => m.code === code)),
+    }))
+    .find((x) => x.c);
   const summary = goals.length
-    ? `<button id="priorities"><b>${goals.length - missing.length}/${goals.length} modules you want have a match</b><small>${lacking.length ? "Missing prerequisites · " + esc(lacking.join(", ")) : unchecked.length ? "Check prerequisites · " + esc(unchecked.join(", ")) : missing.length ? "Still missing · " + esc(missing.map((x) => x + (profile.must.includes(x) ? " ★" : "")).join(", ")) : "In this plan · NUS still has to approve"} ›</small></button>`
+    ? `<button id="priorities"><b>${goals.length - missing.length}/${goals.length} modules you want have a match</b><small>${offer ? `${esc(offer.c.title)} may cover ${esc(offer.code)}. Choose it` : lacking.length ? "Missing prerequisites · " + esc(lacking.join(", ")) : unchecked.length ? "Check prerequisites · " + esc(unchecked.join(", ")) : missing.length ? "Still missing · " + esc(missing.map((x) => x + (profile.must.includes(x) ? " ★" : "")).join(", ")) : "In this plan · NUS still has to approve"} ›</small></button>`
     : `<button id="priorities"><b>Which NUS modules do you want to map?</b><small>Add them to track what's covered ›</small></button>`;
   // The headline counts every course, so choosing a match never lowers it.
   const units =
@@ -2811,7 +2818,8 @@ function renderOverview(all) {
       `<button id="packBtn"><b>📄 Mapping pack</b><small>${packed ? packed + (packed > 1 ? " courses" : " course") + " ready to save as one PDF" : "Everything NUS asks for, in one PDF"} ›</small></button>`,
   );
   $("#packBtn").onclick = () => mappingPack(all);
-  $("#priorities").onclick = () => editProfile("goals");
+  $("#priorities").onclick = () =>
+    offer ? details(offer.c, 2) : editProfile("goals");
   $("#credits").onclick = () => creditDialog(all);
 }
 function creditDialog(all) {
