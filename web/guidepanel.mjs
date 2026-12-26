@@ -81,7 +81,7 @@ function questionsView() {
 function listQuestions() {
   const query = body.querySelector("#guideSearch").value;
   const found = findAnswers(data.guide, query);
-  const row = (item) => `<details name="guideQuestion">
+  const row = (item) => `<details name="guideQuestion" data-item="${item.id}">
 <summary>${esc(item.q)}</summary>
 ${item.a
   .split("\n\n")
@@ -181,6 +181,18 @@ document.addEventListener("click", (event) => {
   Object.assign(trip, JSON.parse(link.dataset.guideTrip));
   view = "buses";
   open.click();
+});
+// Other parts of the page can open one answer by its id.
+document.addEventListener("click", async (event) => {
+  const link = event.target.closest("[data-guide-ask]");
+  if (!link) return;
+  view = "questions";
+  topic = "";
+  await open.onclick();
+  const answer = body.querySelector(`[data-item="${link.dataset.guideAsk}"]`);
+  if (!answer) return;
+  answer.open = true;
+  answer.scrollIntoView({ block: "center" });
 });
 open.onclick = async () => {
   panel.showModal();

@@ -838,7 +838,6 @@ function render() {
       .join(""),
   );
   $('#views [data-view="week"]').textContent = "My plan (" + all.length + ")";
-  $("#planHelp").hidden = !!localStorage.getItem("hideSteps");
   $("#sample").textContent = demo ? "Back to my plan" : "See an example";
   $("#stats").textContent =
     all.length +
