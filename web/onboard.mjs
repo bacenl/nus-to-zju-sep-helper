@@ -47,8 +47,8 @@ const questions = {
     "We use these to check prerequisites. Include exempted and transferred modules. A few is fine, and you can add the rest later.",
   ],
   current: [
-    "What are you taking now?",
-    "Add this semester's modules, and any others you'll finish before you go.",
+    "What are you taking at NUS this semester?",
+    "Not the ZJU courses, those come later. Add any NUS modules you'll finish before you go, so we count them as passed.",
   ],
   goals: [
     "Which NUS modules do you want to replace?",

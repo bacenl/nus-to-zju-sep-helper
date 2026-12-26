@@ -2119,7 +2119,7 @@ function renderOverview(all) {
     (code) => assess(byCode.get(code), done) === "Missing prerequisites",
   );
   const summary = goals.length
-    ? `<button id="priorities"><b>${goals.length - missing.length}/${goals.length} modules you want have a match</b><small>${lacking.length ? "Missing prerequisites · " + esc(lacking.join(", ")) : unchecked.length ? "Check prerequisites · " + esc(unchecked.join(", ")) : missing.length ? "Still missing · " + esc(missing.map((x) => x + (profile.must.includes(x) ? " ★" : "")).join(", ")) : "All matched in this plan"} ›</small></button>`
+    ? `<button id="priorities"><b>${goals.length - missing.length}/${goals.length} modules you want have a match</b><small>${lacking.length ? "Missing prerequisites · " + esc(lacking.join(", ")) : unchecked.length ? "Check prerequisites · " + esc(unchecked.join(", ")) : missing.length ? "Still missing · " + esc(missing.map((x) => x + (profile.must.includes(x) ? " ★" : "")).join(", ")) : "In this plan · NUS still has to approve"} ›</small></button>`
     : `<button id="priorities"><b>Which NUS modules do you want to map?</b><small>Add them to track what's covered ›</small></button>`;
   html(
     "#overview",
