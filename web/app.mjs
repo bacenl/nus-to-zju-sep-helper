@@ -1026,12 +1026,23 @@ function render() {
     warnings.push(
       "This is an example with made-up times. Your own plan is unchanged.",
     );
-  for (let [i, c] of active.entries())
-    for (let b of active.slice(i + 1))
-      if (clash(section(c), section(b)))
+  // Both halves are checked, so a clash in the hidden one is not missed.
+  const during = (c, t) => ({
+    term: section(c).term.includes(t) ? t : "",
+    meetings: section(c).meetings.filter((m) =>
+      termOf(m, section(c)).includes(t),
+    ),
+  });
+  for (const [i, c] of all.entries())
+    for (const b of all.slice(i + 1)) {
+      const when = [...data.semester].filter((t) =>
+        clash(during(c, t), during(b, t)),
+      );
+      if (when.length)
         warnings.push(
-          c.title + " and " + b.title + " clash in " + terms[term] + ".",
+          `${c.title} and ${b.title} clash in ${when.map((t) => terms[t]).join(" and ")}.`,
         );
+    }
   if (!demo && unknown.length)
     warnings.push(
       `ZJU lists no time for ${unknown.map((c) => c.title).join(", ")}. We can't check ${unknown.length > 1 ? "them" : "it"} for clashes.`,
@@ -1049,10 +1060,11 @@ function render() {
     warnings.push(
       `Probably taught in Chinese: ${chinese.map((c) => c.title).join(", ")}. Ask the department before you count on ${chinese.length > 1 ? "them" : "it"}.`,
     );
-  const travel = trips(
-    active.map((c) => ({ course: c, section: section(c) })),
-    term,
-  ).map((t) => tripText(bus, t));
+  const picks = all.map((c) => ({ course: c, section: section(c) }));
+  const seen = new Set();
+  const travel = [...data.semester]
+    .flatMap((t) => trips(picks, t).map((x) => tripText(bus, x)))
+    .filter((t) => !seen.has(t.text) && seen.add(t.text));
   html(
     "#alerts",
     warnings.map((w) => "<p>" + esc(w) + "</p>").join("") +
