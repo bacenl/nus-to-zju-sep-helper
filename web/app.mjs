@@ -1513,6 +1513,12 @@ function print(title, content) {
 const mappingPack = (all) =>
   openPack({
     rules: mappingAnswer(profile.about),
+    use(c, code) {
+      state.maps[c.code] = [code];
+      delete state.legacy[c.code];
+      save();
+      mappingPack(all);
+    },
     show,
     hue,
     esc,

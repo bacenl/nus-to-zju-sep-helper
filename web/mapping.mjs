@@ -63,14 +63,15 @@ export function openPack(app) {
       module
         ? `<span>for ${esc(module.code)} ${esc(module.title || "")} · <button class="text" data-assoc="${c.i}">Change</button></span>
     <div class="tags">${check(!!text, text ? "Outline" : "No outline")}${check(weights(text).length > 0, weights(text).length ? "Assessment weights" : "No assessment weights")}${check(!!hours(c), hours(c) ? "Teaching hours" : "Hours unclear")}${module.ready ? check(true, "Prerequisites") : `<button class="warn" data-assoc="${c.i}">! Check prerequisites ›</button>`}</div>`
-        : `<button class="text" data-assoc="${c.i}">${possible ? `Possible match ${esc(possible.code)} · ${esc(possible.title)} ›` : "Choose the NUS module it could replace"}</button>`
+        : `<button class="text" data-assoc="${c.i}">${possible ? `Possible match ${esc(possible.code)} · ${esc(possible.title)} ›` : "Choose the NUS module it could replace"}</button>${possible ? `<button class="use" data-use="${c.i}" data-code="${esc(possible.code)}">Use ${esc(possible.code)}</button>` : ""}`
     }</div></li>`;
   });
   show(`<div id="pack"><h2>Mapping pack</h2>
   <p>One PDF with the details and full outline of every course you want NUS to map, backups too.</p>
   ${items.length ? `<ul>${rows.join("")}</ul>` : "<p>Add ZJU courses to this plan first.</p>"}
   ${chosen.length < items.length ? '<p>No NUS module fits a course? <button class="text" data-guide-ask="mapping-elective">It may still count as an elective</button></p>' : ""}
-  <div class="decision"><button class="primary" id="packPdf" ${chosen.length ? "" : "disabled"}>Save as PDF${chosen.length ? ` (${chosen.length})` : ""}</button><button id="packCopy" ${chosen.length ? "" : "disabled"}>Copy the details as text</button></div>
+  <div class="decision"><button class="primary" id="packPdf">Save as PDF${chosen.length ? ` (${chosen.length})` : ""}</button><button id="packCopy">Copy the details as text</button></div>
+  <p id="packNote" class="problem" role="alert" hidden></p>
   <h3>You still need</h3>
   <ul class="todo"><li>Your grades for the NUS prerequisites.</li><li>Anything extra your faculty asks for. <button class="text" data-guide-ask="${esc(app.rules)}">See the rules for you</button></li><li>To send it yourself in <a target="_blank" rel="noreferrer" href="https://myedurec.nus.edu.sg/">EduRec ↗</a>. Nothing is submitted from here.</li></ul><p>The pack holds what <a target="_blank" rel="noreferrer" href="https://www.comp.nus.edu.sg/programmes/ug/beyond/global/course-mappings/">Computing's public list ↗</a> asks for, the longest we found. Yours may differ.</p></div>`);
   const all = chosen.map(({ c, s, module, backup }) => ({
@@ -82,7 +83,25 @@ export function openPack(app) {
         : []),
     ],
   }));
+  // A greyed-out button would not say what is missing.
+  const nothing = () => {
+    if (chosen.length) return false;
+    const note = document.querySelector("#packNote");
+    note.hidden = false;
+    note.textContent = items.length
+      ? "Nothing saved yet. Choose an NUS module for at least one course above."
+      : "Nothing saved yet. Add a ZJU course to this plan first.";
+    return true;
+  };
+  document.querySelectorAll("#pack [data-use]").forEach((b) => {
+    b.onclick = () => {
+      app.use(items.find(({ c }) => c.i === +b.dataset.use).c, b.dataset.code);
+      const next = document.querySelector("#pack [data-use], #packPdf");
+      next.focus();
+    };
+  });
   document.querySelector("#packCopy").onclick = async (e) => {
+    if (nothing()) return;
     const text = all
       .map(({ pairs }) => pairs.map(([k, v]) => `${k}: ${v}`).join("\n"))
       .join("\n\n");
@@ -94,6 +113,7 @@ export function openPack(app) {
     }
   };
   document.querySelector("#packPdf").onclick = () =>
+    nothing() ||
     app.print(
       "Mapping pack",
       all

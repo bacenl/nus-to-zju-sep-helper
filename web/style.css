@@ -779,6 +779,10 @@ aside #results {
 #pack li div > span {
   display: block;
 }
+#pack .use {
+  margin-left: 10px;
+  margin-top: 6px;
+}
 #pack .tags {
   margin-top: 5px;
 }
