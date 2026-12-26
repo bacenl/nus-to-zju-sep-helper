@@ -680,7 +680,7 @@ const unmarked = (sections) =>
 // The teaching language of one class in words, or nothing worth saying.
 const spoken = (s) =>
   languages[Object.keys(languages).find((k) => s.teachingMode?.includes(k))] ||
-  (profile.about.chinese === "class" ? "" : "Probably in Chinese");
+  "Probably in Chinese";
 const littleChinese = () => ["none", "basic"].includes(profile.about.chinese);
 function languageTag(c) {
   const v = Object.keys(languages).find((k) =>
@@ -688,7 +688,7 @@ function languageTag(c) {
   );
   // ZJU leaves most classes unmarked, which students read as an oversight here.
   if (!v)
-    return !demo && c.sections.length && profile.about.chinese !== "class"
+    return !demo && c.sections.length
       ? '<span class="lang none" title="ZJU marks classes taught in English or bilingually. This one has no mark, so expect Chinese and check with the department.">Probably in Chinese</span>'
       : "";
   const all = c.sections.every((s) => s.teachingMode?.includes(v));
@@ -1216,7 +1216,7 @@ function render() {
       .map((c) => {
         const s = section(c),
           code = state.maps[c.code]?.[0];
-        return `<div class="pick c${hue(c)}"><button class="remove" data-toggle="${c.i}" aria-label="Remove ${esc(c.title)} from ${esc(planName())}">Remove</button><button class="link" data-open="${c.i}">${esc(c.title)}</button>${demo ? "" : `<button class="lock" data-hold="${esc(c.code)}" aria-pressed="${state.locked.includes(c.code)}" title="Keep this course in every plan we build">${state.locked.includes(c.code) ? "🔒 Must have" : "Must have?"}</button>`}<small>${s.meetings.length ? esc(when(s) + " · " + termName(s.term) + campus(s)) : `No time listed, can't check clashes · <button class="text" data-times="${c.i}">Add a time</button>`}</small><small>${esc(c.code)} · <button class="text" data-assoc="${c.i}">${code ? "For " + esc(code) + ", not approved yet" : bestMatch(c).m ? "Possible match " + esc(bestMatch(c).m.code) : "Find an NUS match"}</button></small>${audienceTag(s)}${demo ? "" : backupLine(c, all)}</div>`;
+        return `<div class="pick c${hue(c)}"><button class="remove" data-toggle="${c.i}" aria-label="Remove ${esc(c.title)} from ${esc(planName())}">Remove</button><button class="link" data-open="${c.i}">${esc(c.title)}</button>${demo ? "" : `<button class="lock" data-hold="${esc(c.code)}" aria-pressed="${state.locked.includes(c.code)}" title="Keep this course in every plan we build">${state.locked.includes(c.code) ? "🔒 Must have" : "Must have?"}</button>`}<small>${s.meetings.length ? esc(when(s) + " · " + termName(s.term) + campus(s)) : `No time listed, can't check clashes · <button class="text" data-times="${c.i}">Add a time</button>`}</small>${demo ? "" : `<small>${esc(spoken(s))}</small>`}<small>${esc(c.code)} · <button class="text" data-assoc="${c.i}">${code ? "For " + esc(code) + ", not approved yet" : bestMatch(c).m ? "Possible match " + esc(bestMatch(c).m.code) : "Find an NUS match"}</button></small>${audienceTag(s)}${demo ? "" : backupLine(c, all)}</div>`;
       })
       .join("") ||
       (localStorage.getItem("hideSteps")
