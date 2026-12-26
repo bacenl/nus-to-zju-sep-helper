@@ -41,6 +41,7 @@ They can only reach the local copy. Links to other sites fail, and the AI chat c
 | sufi | Nursing | 2 | None | Zijingang | Laptop |
 | theo | Physics | 2 | Little | Not told | Phone |
 | leah | Music | 2 | Simple | Not told | Laptop |
+| farid | Information Systems, keyboard only | 2 | None | Not told | Laptop, zoomed in |
 | wen | Accountancy, second visit | 3 | Basic | Zijingang | Laptop |
 
 Most open the app for the first time. A persona with `saved` and `opening` comes back to a plan made earlier.
