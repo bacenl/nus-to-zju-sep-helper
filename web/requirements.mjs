@@ -89,6 +89,14 @@ export function topic(title) {
   }
   return topics.get(title);
 }
+// Which part of a series a title names: 2 for "Quantum Mechanics II", else 0.
+export function partOf(title) {
+  const end = title.trim().match(/(?:^|\s)(I{1,3}|IV|V|[1-5])$|([Ⅰ-Ⅴ])$/);
+  if (!end) return 0;
+  const [, plain, one] = end;
+  if (one) return "ⅠⅡⅢⅣⅤ".indexOf(one) + 1;
+  return +plain || ["I", "II", "III", "IV", "V"].indexOf(plain) + 1;
+}
 // Said alone these could be about anything: Analysis Ⅱ is not Economic Analysis.
 const vague = new Set([...topic("analysis"), ...topic("conversation")]);
 export function related(c, m) {

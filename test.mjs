@@ -106,6 +106,7 @@ import {
   met,
   closest,
   related,
+  partOf,
 } from "./web/requirements.mjs";
 import { derive, merge } from "./ingest.mjs";
 import { verified } from "./outline.mjs";
@@ -356,4 +357,8 @@ test("a vague one-word title does not match a longer one", () => {
   const like = (a, b) => related({ zh: "", title: a }, { title: b });
   assert(!like("Analysis Ⅱ", "Introduction to Economic Analysis"));
   assert(like("Accounting", "Financial Accounting"));
+});
+test("reads the part of a series from a title", () => {
+  const titles = ["Quantum Mechanics II", "Robotics Ⅰ", "Calculus 3", "Optics"];
+  assert.deepEqual(titles.map(partOf), [2, 1, 3, 0]);
 });

@@ -7,6 +7,7 @@ import { onboarding, summary } from "./onboard.mjs";
 import { degreeCodes, mappingAnswer, nearDepartments } from "./degrees.mjs";
 import { pdfText, Unreadable } from "./pdf.mjs";
 import {
+  partOf,
   normalize,
   assess,
   ready,
@@ -252,15 +253,18 @@ function titlePool(c) {
   );
 }
 function candidates(c) {
+  const part = partOf(c.title);
+  const otherPart = (m) => +(part > 0 && partOf(m.title) !== part);
   if (!suggestions.has(c.code))
     suggestions.set(
       c.code,
-      // The titles with the fewest other words come first.
+      // The titles with the fewest other words come first, and part Ⅱ before part I.
       titlePool(c)
         .filter((m) => related(c, m) && mappable(m))
         .sort(
           (a, b) =>
             topic(a.title).size - topic(b.title).size ||
+            otherPart(a) - otherPart(b) ||
             a.code.localeCompare(b.code),
         )
         .slice(0, 20),
