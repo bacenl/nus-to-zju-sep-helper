@@ -465,14 +465,18 @@ function search({ text = "", scope = "all", ...f } = {}) {
           .match(/[^a-z0-9][a-z0-9]+/g)
           ?.some((x) => x.slice(1).startsWith(w)),
     );
-  const home = profile.about.campus;
+  const home = profile.about.campus,
+    close = nearDepartments(profile.about);
   const rankOf = new Map(
     found.map((c) => [
       c,
       (scope === "ready" && wantedMatch(c) ? 200 : 0) +
         (inTitle(c) ? (wholeWord(c) ? 100 : 50) : 0) +
         usefulness(c, sectionsOf(c), profile.about.chinese === "class") +
-        (home && sectionsOf(c).some((s) => campusOf(s) === home) ? 1.5 : 0),
+        (home && sectionsOf(c).some((s) => campusOf(s) === home) ? 1.5 : 0) +
+        // The student's own subject, then general courses anyone can follow.
+        (close.has(c.department) ? 3 : c.type === "通识" ? 1 : 0) -
+        (c.requires ? 2 : 0),
     ]),
   );
   // Equal courses take turns by department, so one faculty can't fill the page.
@@ -1488,18 +1492,16 @@ $("#build").onclick = () =>
     ideas: (pool) => {
       // Without a degree there is nothing to go on, and random courses don't help.
       if (!nearDepartments(profile.about).size) return [];
-      return (
-        search({ department: "near", timed: true })
-          .filter((c) => !pool.includes(c))
-          .sort((a, b) => !!wantedMatch(b) - !!wantedMatch(a))
-          // Two from each department at most, so a double major sees both.
-          .filter(
-            (c, i, all) =>
-              all.slice(0, i).filter((x) => x.department === c.department)
-                .length < 2,
-          )
-          .slice(0, 6)
+      const all = search({ department: "near", timed: true })
+        .filter((c) => !pool.includes(c))
+        .sort((a, b) => !!wantedMatch(b) - !!wantedMatch(a));
+      // Two from each department first, so a double major sees both.
+      const first = all.filter(
+        (c, i) =>
+          all.slice(0, i).filter((x) => x.department === c.department).length <
+          2,
       );
+      return [...new Set([...first, ...all])].slice(0, 6);
     },
     take: (code) => {
       const saved = !state.short.includes(code);

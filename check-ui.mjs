@@ -383,7 +383,7 @@ try {
     ),
   );
   await page.locator("#close").click();
-  await page.locator("#results [lang=zh]").first().click();
+  await page.locator('#results [data-open="0"]').click();
   assert(
     (await page.locator(".pane .outline").innerText()).includes("英文课程简介"),
   );
