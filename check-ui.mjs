@@ -174,6 +174,26 @@ try {
   const firstVisit = await (await browser.newContext()).newPage();
   firstVisit.setDefaultTimeout(5000);
   firstVisit.on("pageerror", (e) => err.push(e));
+  // A browser that refuses to store anything still works, and says so.
+  const strict = async (page) => {
+    page.setDefaultTimeout(5000);
+    page.on("pageerror", (e) => err.push(e));
+    await page.addInitScript(() => {
+      Storage.prototype.setItem = () => {
+        throw new DOMException("Full", "QuotaExceededError");
+      };
+    });
+    await page.route("http://planner.test/**", serve);
+    await page.goto("http://planner.test/");
+    await page.getByRole("button", { name: "Get started" }).click();
+    await page.getByRole("button", { name: "Year 2" }).click();
+    await page.locator("#close").click();
+    await page.locator("#results [data-toggle]").first().click();
+    assert.equal(await page.locator("#draft .pick").count(), 1);
+    await page.getByText("This browser isn't saving your work").waitFor();
+  };
+  const refusing = strict(await (await browser.newContext()).newPage());
+  refusing.catch(() => {});
   const asking = questions(firstVisit);
   asking.catch(() => {});
   await page.addInitScript(() => (localStorage.setup = "finished"));
@@ -433,7 +453,7 @@ try {
   await page.locator("#pdf").click();
   await page.emulateMedia({ media: "print" });
   await page.pdf({ path: "scratch/network.pdf", preferCSSPageSize: true });
-  await Promise.all([collecting, asking]);
+  await Promise.all([collecting, asking, refusing]);
   assert.deepEqual(err, []);
   console.log("UI, storage, mobile and print passed");
 } finally {

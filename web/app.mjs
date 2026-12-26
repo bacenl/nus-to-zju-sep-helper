@@ -1,3 +1,4 @@
+import { saving } from "./storage.mjs";
 import { limit, projection, range, roughly, roughTotal } from "./credits.mjs";
 import { openBuilder } from "./builder.mjs";
 import { backupsFor, openBackups } from "./backup.mjs";
@@ -600,7 +601,7 @@ function save() {
     localStorage.setItem("targets", goals.join(" "));
     localStorage.setItem("nusProfile", JSON.stringify(profile));
   } catch {
-    $("#status").textContent = "Browser storage full • changes unsaved";
+    saving.works = false;
   }
   render();
 }
@@ -1276,7 +1277,11 @@ function render() {
     if (!all.includes(c) && !state.plans.some((p) => Object.hasOwn(p, c.code)))
       hues.delete(c);
   $("main section").classList.toggle("noPicks", !all.length);
-  let warnings = [];
+  let warnings = saving.works
+    ? []
+    : [
+        "This browser isn't saving your work. Keep this tab open, and use Share to keep a copy of your plan.",
+      ];
   if (demo)
     warnings.push(
       "This is an example with made-up times. Your own plan is unchanged.",
