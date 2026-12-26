@@ -290,6 +290,14 @@ export function correct(words, vocabulary) {
 }
 export const vocabulary = (titles) =>
   new Set(titles.flatMap((t) => t.toLowerCase().match(/[a-z]{4,}/g) || []));
+// Does text hold a word in British or American spelling?
+export function holds(text, w) {
+  if (text.includes(w)) return true;
+  const loose = w
+    .replace(/ou?r/g, "ou?r")
+    .replace(/[sz](?=e|at|ing|$)/g, "[sz]");
+  return loose !== w && /^[a-z]{5,}$/.test(w) && new RegExp(loose).test(text);
+}
 export function findModules(list, query) {
   const q = query.trim().toLowerCase();
   if (!q) return [];
@@ -302,7 +310,7 @@ export function findModules(list, query) {
         title = m.title.toLowerCase();
       if (code === tight) return 9;
       if (code.startsWith(tight)) return 8;
-      if (!words.every((w) => title.includes(w) || code.includes(w))) return 0;
+      if (!words.every((w) => holds(title, w) || code.includes(w))) return 0;
       return (title.startsWith(words.join(" ")) ? 2 : 1) + (senior(m) ? 0 : 3);
     };
     return list

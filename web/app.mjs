@@ -36,6 +36,7 @@ import {
   understand,
   parseTime,
   termOf,
+  holds,
 } from "./core.mjs";
 import { audience, departments, types, headings, englishPart } from "./zju.mjs";
 const $ = (s) => document.querySelector(s),
@@ -453,7 +454,7 @@ function search({ text = "", scope = "all", ...f } = {}) {
         .join(" ")
         .toLowerCase();
       if (
-        !words.every((w) => hay.includes(w)) &&
+        !words.every((w) => holds(hay, w)) &&
         !(module && related(c, module)) &&
         !(part && candidates(c).some((m) => m.code.startsWith(part)))
       )
@@ -469,7 +470,7 @@ function search({ text = "", scope = "all", ...f } = {}) {
   // that contain the search, then courses an exchange student can likely use.
   const inTitle = (c) =>
     words.length > 0 &&
-    words.every((w) => (c.zh + " " + c.title).toLowerCase().includes(w));
+    words.every((w) => holds((c.zh + " " + c.title).toLowerCase(), w));
   // "media" should find Media Studies before Intermediate Accounting.
   const wholeWord = (c) =>
     words.every(

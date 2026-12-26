@@ -52,7 +52,9 @@ export const keywords = (s) =>
   );
 // Cut endings, so "robots" meets "robotics", but never down to a stub: "state"
 // and "statistics" are not alike.
-function stem(w) {
+function stem(word) {
+  // ZJU mostly writes American English and NUS British.
+  const w = word.replace(/our/g, "or").replace(/is(?=e|at|ing)/g, "iz");
   const root = w.replace(
     /(ically|ical|ics|ing|ment|ial|ies|es|al|ic|s|y|e)$/,
     "",

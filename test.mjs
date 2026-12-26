@@ -321,3 +321,10 @@ test("module codes belong to degrees we list", () => {
   assert.deepEqual(degreeCodes({ degrees: ["Psychology"] }), ["PL"]);
   assert.deepEqual(degreeCodes({}), []);
 });
+test("matches British and American spelling", () => {
+  const nus = { code: "MNO1706", title: "Organisational Behaviour" };
+  assert(related({ title: "Organizational Behavior", zh: "" }, nus));
+  assert.equal(findModules([nus], "organizational behavior").length, 1);
+  assert.equal(findModules([nus], "behaviour").length, 1);
+  assert.equal(findModules([nus], "labour").length, 0);
+});
