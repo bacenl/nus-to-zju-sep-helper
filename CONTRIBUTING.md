@@ -23,7 +23,18 @@ The app reads the year and semester from the course data. Plans are saved separa
 
 Collected data stays on your computer unless the maintainer decides to publish it. Never share the `course-data` folder itself, because it can hold your ZJU sign-in.
 
-## Before you open a pull request
+## Commits and branches
+
+Small, separate commits let the maintainer keep one feature and undo another.
+
+1. Start a branch from `main` for each piece of work, for example `git switch -c fix-exam-clash main`. If several people or agents share a computer, give each branch its own folder with `git worktree add`.
+2. Put one feature or fix in each commit, together with its tests and docs. Keep unrelated tidying separate.
+3. Start the message with what changes for the student, such as "Show exam clashes in the timetable". Add the reason below if it isn't obvious.
+4. Run the checks below before every commit. Every commit should work on its own.
+5. Add files by name and read `git diff --staged` before committing.
+6. To undo something on `main`, use `git revert`. To take one commit from another branch, use `git cherry-pick`. Don't rewrite history that others already have.
+
+## Checks before every commit
 
 ```powershell
 node check-private.mjs
@@ -35,7 +46,7 @@ node --test test.mjs "*.test.mjs"
 
 1. The first command looks for personal details, sign-ins and private files in everything git would publish. It can miss things, so also read your own changes.
 2. Run the browser checks in [AGENTS.md](AGENTS.md) that match what you changed.
-3. Keep each pull request to one change. Say what a student will notice and how you tested it.
+3. Keep each pull request to one change too. Say what a student will notice and how you tested it.
 4. Use GitHub's no-reply address for commits if you want your email kept private. It's under Settings, Emails on GitHub.
 
 ## Handing over
