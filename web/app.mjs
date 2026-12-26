@@ -26,7 +26,6 @@ import {
   classMatches,
   clash,
   completed,
-  rank,
   matches,
   fitting,
   readCodes,
@@ -164,6 +163,18 @@ function closerFirst(list) {
   const at = (m) => (own.has(m.code.match(/^[A-Z]+/)[0]) ? 0 : 1);
   return list.toSorted((a, b) => at(a) - at(b));
 }
+// Modules whose title a course mostly covers, not just one word of a longer one.
+const closeModules = (c) =>
+  candidates(c)
+    .filter((m) => {
+      const about = [...topic(m.title)],
+        its = topic(c.title);
+      return (
+        state.maps[c.code]?.includes(m.code) ||
+        about.filter((w) => its.has(w)).length >= 0.6 * about.length
+      );
+    })
+    .map((m) => m.code);
 let closestTo;
 // Weaker leads for the mapping window, when a title has no full match.
 function leads(c) {
@@ -190,9 +201,15 @@ function candidates(c) {
   if (!suggestions.has(c.code))
     suggestions.set(
       c.code,
-      rank(titlePool(c), c.title, "").filter(
-        (m) => related(c, m) && mappable(m),
-      ),
+      // The titles with the fewest other words come first.
+      titlePool(c)
+        .filter((m) => related(c, m) && mappable(m))
+        .sort(
+          (a, b) =>
+            topic(a.title).size - topic(b.title).size ||
+            a.code.localeCompare(b.code),
+        )
+        .slice(0, 20),
     );
   return [
     ...new Set([
@@ -1440,7 +1457,7 @@ function pickBackup(c) {
       others: others(c),
       courses: courses.filter((x) => x === c || !selected(x)),
       sectionsOf,
-      modules: (x) => candidates(x).map((m) => m.code),
+      modules: closeModules,
     }),
     choose: (x) => {
       if (x)
@@ -1498,7 +1515,7 @@ $("#build").onclick = () =>
             others: [s],
             courses: courses.filter((x) => x !== other),
             sectionsOf,
-            modules: (x) => candidates(x).map((m) => m.code),
+            modules: closeModules,
           }),
         )
         .filter(

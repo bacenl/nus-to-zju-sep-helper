@@ -38,6 +38,9 @@ test("offers other classes first, then similar courses that fit", () => {
   assert.deepEqual(run(), [
     ["Computer Networks", 1],
     ["Data Communications", 1],
+    ["Network Security", 0],
   ]);
-  assert.deepEqual(run({ others: [] }).at(-1), ["Wireless Networks", 0]);
+  const all = run({ others: [] }).map(([title]) => title);
+  assert(all.includes("Wireless Networks"));
+  assert(!all.includes("Tea Culture"));
 });
