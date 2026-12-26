@@ -607,6 +607,42 @@ function buildFilters() {
         restart();
       }),
   );
+  // Say how many courses each choice leaves, worked out when a list is opened.
+  document.querySelectorAll("[data-filter]").forEach((el) => {
+    const name = el.dataset.filter,
+      [any, label] = choices[name];
+    const count = () => {
+      const base = search({
+        text: $("#search").value,
+        scope,
+        ...filters,
+        [name]: "",
+      });
+      const near = nearDepartments(profile.about);
+      el.replaceChildren(
+        new Option(name === "department" ? "All departments" : any, ""),
+        ...options[name].flatMap((v) => {
+          const n = base.filter((c) =>
+            v === "near"
+              ? near.has(c.department)
+              : matches(c, sectionsOf(c), {
+                  ...filters,
+                  department: "",
+                  [name]: v,
+                }),
+          ).length;
+          // Dozens of empty departments only get in the way.
+          if (!n && name === "department" && filters[name] !== v) return [];
+          const option = new Option(`${label(v)} (${n})`, v);
+          option.disabled = !n && filters[name] !== v;
+          return option;
+        }),
+      );
+      el.value = filters[name];
+    };
+    el.addEventListener("pointerdown", count);
+    el.addEventListener("focus", count);
+  });
 }
 function restart() {
   shown = 40;
@@ -670,7 +706,11 @@ function list() {
     .querySelectorAll("[data-switch]")
     .forEach((b) => b.setAttribute("aria-pressed", filters[b.dataset.switch]));
   document.querySelectorAll("[data-filter]").forEach((el) => {
-    el.value = filters[el.dataset.filter];
+    const { filter } = el.dataset;
+    el.value = filters[filter];
+    // A closed list shows its choice without a count that may be out of date.
+    if (el.value && el.selectedOptions[0])
+      el.selectedOptions[0].textContent = choices[filter][1](el.value);
     el.classList.toggle("on", !!el.value);
   });
   const items = search({ text, scope, ...filters });
