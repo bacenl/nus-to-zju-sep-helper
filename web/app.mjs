@@ -1888,7 +1888,15 @@ $("#build").onclick = () =>
     },
     keep: (sections) => {
       modal.close();
-      addPlan(sections);
+      // Fill an empty plan instead of leaving it beside the new one.
+      if (Object.keys(state.picked).length) addPlan(sections);
+      else {
+        state.plans[state.active] = sections;
+        usePlan(state.active);
+      }
+      toast(
+        `Saved as ${planName()}. This is only a plan. You still enrol on ZJU's own site.`,
+      );
     },
   });
 $("#newPlan").onclick = () => addPlan({});
