@@ -48,11 +48,12 @@ How it works:
 2. Tokens are saved in `.crossing/chatgpt.json` in the user's home folder, outside the repo. The browser never receives them. Signing out revokes and deletes them.
 3. The browser sends the conversation to `/chatgpt/chat`, which relays it to the Responses API with `store: false`.
 4. The AI looks things up through the functions in `web/advisor.mjs`, which run in the browser. Only the matches go to OpenAI, never the whole catalogue.
-5. To change something, the AI shows a card with a button: a new plan, saved courses, completed modules, modules to map or a mapping. The card's text comes from the app's data. Nothing changes until the student presses the button, which calls `applyChange` in `web/app.mjs`. A new plan never replaces an existing one, and a mapping with unmet prerequisites has no button. The AI cannot enrol or submit anything.
+5. Answers about the app are cards, drawn by `web/cards.mjs`: courses, timetables as small week grids, questions with buttons, and profile changes. The AI picks which codes to show and writes a short title and reason. Times, campuses, credits and clashes on a card come from the app's data. A timetable with a clash is refused and goes back to the AI.
+6. Nothing changes until the student presses a button, which calls `applyChange` in `web/app.mjs`. A new plan never replaces an existing one, and a mapping with unmet prerequisites has no button. The AI cannot enrol or submit anything.
 
 ### What it can search
 
-Any mix of keywords, department, term, campus, teaching language, days, earliest start, latest finish, credits, ZJU prerequisites, similarity to an NUS title, and classes that fit around chosen ones. It can also build up to five timetables without clashes and flag exams that overlap.
+Any mix of keywords, department, term, campus, teaching language, days, earliest start, latest finish, credits, ZJU prerequisites, similarity to an NUS title, and classes that fit around chosen ones. It can also build up to five timetables without clashes and flag exams that overlap. Strict times and days are never broken. A preferred campus, free day, later start or fewer days only decides which timetables come first. The app works out free days and the campus of each day, for each term.
 
 - **Campus** is read from the room name.
 - **Teaching language** is ZJU's own mark. 全外文 means a foreign language, not always English. A blank mark means ZJU did not say.

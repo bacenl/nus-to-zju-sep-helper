@@ -108,19 +108,43 @@ const fake = createServer(async (req, res) => {
   }
   const last = input.input.at(-1);
   if (mode === "cards" && last.type === "message") {
-    const suggest = (id, kind, codes) =>
+    const call = (name, args) =>
       event({
         type: "response.output_item.done",
         item: {
           type: "function_call",
-          call_id: id,
-          name: "suggest_change",
-          arguments: JSON.stringify({ kind, codes }),
+          call_id: name + seen.chat.length + args.kind,
+          name,
+          arguments: JSON.stringify(args),
         },
       });
-    suggest("a", "completed", ["MA2001"]);
-    suggest("b", "new_plan", ["OPT2020M#1"]);
-    suggest("c", "mapping", ["OPT2020M", "CS2105"]);
+    if (input.input.at(-1).content === "Not sure")
+      call("ask_student", {
+        question: "Which campus?",
+        options: ["Zijingang", "Yuquan <b>"],
+      });
+    else {
+      event({ type: "response.output_text.delta", delta: "Here you go." });
+      call("show_courses", {
+        title: "Networks",
+        courses: [{ class: "OPT2020M#1", reason: "Close <img src=x> match" }],
+      });
+      call("show_timetables", {
+        options: ["Early", "Late"].map((name) => ({
+          name,
+          reason: "One class",
+          classes: ["OPT2020M#1"],
+        })),
+      });
+      call("suggest_change", {
+        kind: "completed",
+        codes: ["MA2001", "CS1010S"],
+      });
+      call("suggest_change", {
+        kind: "mapping",
+        codes: ["OPT2020M", "CS2105"],
+      });
+    }
   } else if (last.type === "message") {
     const call = (name, args) =>
       event({
@@ -365,8 +389,11 @@ try {
   mode = "cards";
   await page.locator("#assistQuestion").fill("Set it up for me");
   await page.locator("#assistAsk").click();
-  await page.locator(".assistMsg.card").nth(2).waitFor();
+  await page.locator(".aiCard").nth(3).waitFor();
   await idle();
+  // Cards with a sentence end the turn, so nothing more is sent.
+  assert.equal(seen.chat.at(-1).input.at(-1).content, "Set it up for me");
+  assert.equal(await page.locator(".aiCard img").count(), 0);
   const stored = () =>
     page.evaluate(() => ({
       done: localStorage.completed,
@@ -378,15 +405,36 @@ try {
     }));
   assert.equal((await stored()).done, "CS2040S");
   await page.screenshot({ path: "scratch/chat-cards.png" });
-  for (const name of ["Yes, add them", "Add as new plan", "Use this mapping"])
-    await page.getByRole("button", { name, exact: true }).click();
+  const press = (name) =>
+    page.locator(".aiCard").getByRole("button", { name, exact: true }).click();
+  await press("+ Add");
+  assert.deepEqual((await stored()).state.plans, [{ OPT2020M: 0 }]);
+  await page.locator(".aiCourse .added").click();
+  assert.deepEqual((await stored()).state.plans, [{}]);
+  await press("☆ Save");
+  await press("Late");
+  await page.locator(".aiWeek").first().scrollIntoViewIfNeeded();
+  await page.screenshot({ path: "scratch/chat-timetable.png" });
+  await press("Save as a new plan");
+  await page.locator(".aiRow input[value=CS1010S]").uncheck();
+  await press("Yes, add them");
+  await press("Use this mapping");
   await page.getByText("Mapping saved").waitFor();
   const { done, state } = await stored();
   assert.equal(done, "CS2040S MA2001");
-  assert.equal(state.plans.length, 2);
-  assert.deepEqual(state.plans[1], { OPT2020M: 0 });
+  assert.deepEqual(state.plans, [{}, { OPT2020M: 0 }]);
+  assert.equal(state.names[1], "Late");
+  assert(state.short.includes("OPT2020M"));
   assert.deepEqual(state.maps.OPT2020M, ["CS2105"]);
+  // A question from the AI is answered with one press.
+  await page.locator("#assistQuestion").fill("Not sure");
+  await page.locator("#assistAsk").click();
+  await page.getByRole("button", { name: "Yuquan <b>", exact: true }).waitFor();
+  await idle();
   mode = "ok";
+  await press("Yuquan <b>");
+  await page.locator(".assistMsg.user", { hasText: "Yuquan <b>" }).waitFor();
+  await idle();
   await page.locator("#assistQuestion").fill("And now?");
   await page.locator("#assistAsk").click();
   await page.locator(".assistMsg.ai [data-open]").nth(1).waitFor();

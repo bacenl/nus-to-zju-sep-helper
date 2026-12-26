@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { campuses, language, run, suggestion, tools } from "./web/advisor.mjs";
+import { campuses, language, run, tools, view, week } from "./web/advisor.mjs";
 const cls = (term, day, start, end, more = {}) => ({
   term,
   teacher: "",
@@ -110,8 +110,14 @@ test("timetables avoid clashes and report exams and unknown times", () => {
   const sets = some.timetables.map((t) =>
     t.classes.map((x) => x.choose.slice(0, 3)).join(),
   );
-  assert.equal(new Set(sets).size, sets.length);
+  // Every pair that can be timetabled is offered, each at most twice.
+  assert.equal(new Set(sets).size, 3);
+  assert(sets.every((x) => sets.filter((y) => y === x).length <= 2));
   assert.deepEqual(some.time_unknown, ["DDD1001M"]);
+  assert.deepEqual(
+    run(planner(), "find_timetables", { must_have: ["DDD1001M"] }).timetables,
+    [],
+  );
 });
 test("an unshared profile never reaches the AI", () => {
   assert(!tools(false).some((t) => t.name === "get_my_profile"));
@@ -119,34 +125,100 @@ test("an unshared profile never reaches the AI", () => {
     error: "Not available",
   });
   assert(!JSON.stringify(find({}, false)).includes("CS1010S"));
-  // The card shows the status. The AI's answer must not.
-  const reply = run(
-    planner(),
-    "suggest_change",
-    { kind: "mapping", codes: ["AAA1001M", "CS9999"] },
-    false,
-  );
-  assert.deepEqual(Object.keys(reply), ["shown"]);
 });
-test("suggestions show app data and respect prerequisites", () => {
+test("cards show app data and leave out what does not exist", () => {
   const p = planner();
-  const plan = suggestion(p, {
-    kind: "new_plan",
-    codes: ["aaa1001m#1", "BBB1001M#1", "NOPE1"],
+  const shown = view(p, "show_courses", {
+    title: "Try these",
+    courses: [
+      { class: "BBB1001M", reason: "x".repeat(300) },
+      { class: "DDD1001M#1", reason: "" },
+      { class: "NOPE1", reason: "" },
+    ],
   });
-  assert.deepEqual(plan.change, { plan: { AAA1001M: 0, BBB1001M: 0 } });
-  assert(plan.lines.at(-1).startsWith("Clash"));
-  assert(
-    suggestion(p, { kind: "mapping", codes: ["AAA1001M", "CS9999"] }).blocked,
+  assert.deepEqual(shown.missing, ["NOPE1"]);
+  const [beta, delta] = shown.items;
+  // Class 1 clashes with the plan, so the card offers class 2.
+  assert.equal(beta.index, 1);
+  assert.deepEqual(beta.clashes, []);
+  assert.equal(beta.reason.length, 140);
+  assert.equal(delta.timed, false);
+  assert(view(p, "show_courses", { courses: [] }).error);
+  assert.equal(view(p, "find_zju_courses", {}), null);
+});
+test("a timetable with a clash goes back to the AI, not the student", () => {
+  const p = planner();
+  const show = (classes) =>
+    view(p, "show_timetables", {
+      options: [{ name: "One", reason: "", classes }],
+    });
+  assert.match(show(["AAA1001M#1", "BBB1001M#1"]).error, /has a clash/);
+  assert.match(show(["AAA1001M#1", "NOPE1"]).error, /NOPE1 was not found/);
+  const [good] = show(["aaa1001m#1", "BBB1001M#2"]).options;
+  assert.deepEqual(good.change, {
+    plan: { AAA1001M: 0, BBB1001M: 1 },
+    name: "One",
+  });
+  assert.equal(good.credits, 4);
+});
+test("profile changes need real codes and respect prerequisites", () => {
+  const p = planner();
+  const suggest = (kind, codes) => view(p, "suggest_change", { kind, codes });
+  assert(suggest("mapping", ["AAA1001M", "CS9999"]).blocked);
+  assert(!suggest("mapping", ["AAA1001M", "CS1010S"]).blocked);
+  assert.deepEqual(suggest("completed", ["CS1010S", "XX0000"]).rows, [
+    ["CS1010S", "Programming"],
+  ]);
+  assert(suggest("completed", ["what"]).error);
+});
+test("weeks report free days and campus for each term", () => {
+  const p = planner();
+  const part = (code, i) => {
+    const c = p.courses.find((x) => x.code === code);
+    return { c, i, s: c.sections[i] };
+  };
+  const [spring, summer] = week(p, [part("AAA1001M", 0), part("BBB1001M", 1)]);
+  assert.deepEqual(spring.free_days, ["Tue", "Wed", "Thu", "Fri"]);
+  assert.equal(spring.campus_by_day.Mon, "Zijingang");
+  assert.equal(summer.campus_by_day.Mon, "Zijingang + Yuquan");
+});
+test("wishes decide the order, strict times decide what is allowed", () => {
+  const p = planner();
+  const first = (args) =>
+    run(p, "find_timetables", args).timetables[0]?.classes[0].choose;
+  assert.equal(
+    first({ must_have: ["AAA1001M"], prefer_free_days: ["Mon"] }),
+    "AAA1001M#2",
   );
-  assert(
-    !suggestion(p, { kind: "mapping", codes: ["AAA1001M", "CS1010S"] }).blocked,
+  assert.equal(
+    first({ must_have: ["AAA1001M"], prefer_start_after: "09:00" }),
+    "AAA1001M#1",
   );
+  assert.equal(
+    first({ must_have: ["BBB1001M"], prefer_campus: "Yuquan" }),
+    "BBB1001M#2",
+  );
+  assert.equal(
+    first({ must_have: ["CCC1001M|BBB1001M"], prefer_free_days: ["Mon"] }),
+    "CCC1001M#1",
+  );
+  const none = run(p, "find_timetables", {
+    must_have: ["AAA1001M", "CCC1001M"],
+    avoid_days: ["Fri"],
+  });
+  assert.equal(none.timetables.length, 0);
+  assert.deepEqual(none.no_class_at_allowed_times, ["CCC1001M"]);
+});
+test("an empty catalogue gives empty answers, not errors", () => {
+  const p = planner({ courses: [], plans: [{}] });
+  assert.equal(run(p, "catalogue_overview", {}).courses, 0);
+  assert.equal(run(p, "find_zju_courses", {}, true).matching, 0);
   assert.deepEqual(
-    suggestion(p, { kind: "completed", codes: ["CS1010S", "XX0000"] }).change,
-    { completed: ["CS1010S"] },
+    run(p, "find_timetables", { must_have: ["AAA1001M"] }).not_found,
+    ["AAA1001M"],
   );
-  assert.equal(suggestion(p, { kind: "completed", codes: ["what"] }), null);
+  assert(view(p, "show_courses", { courses: [{ class: "AAA1001M" }] }).error);
+  assert.deepEqual(run(p, "get_my_profile", {}, true).plans[0].classes, []);
 });
 test("every tool lists all its fields, as strict mode requires", () => {
   for (const { parameters: x } of tools(true))

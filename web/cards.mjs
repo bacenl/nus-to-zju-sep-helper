@@ -1,0 +1,291 @@
+// Cards for the AI chat. Each takes a view from advisor.mjs and returns an element.
+// All text goes in as text, never as HTML, because some of it is the AI's.
+import { clock, days, terms } from "./core.mjs";
+
+function el(tag, options = {}, ...children) {
+  const e = document.createElement(tag);
+  const { data, ...rest } = options;
+  Object.assign(e, rest);
+  Object.assign(e.dataset, data);
+  e.append(...children.filter(Boolean));
+  return e;
+}
+const chip = (text, tone = "") =>
+  el("span", { className: "aiChip " + tone, textContent: text });
+const button = (text, onclick, className = "") =>
+  el("button", { type: "button", textContent: text, onclick, className });
+const season = (term) => [...term].map((t) => terms[t] || t).join(" + ");
+const colour = (c) => " c" + (c.i % 6);
+const title = (c) =>
+  el(
+    "button",
+    { type: "button", className: "aiTitle", data: { open: c.i } },
+    c.title,
+    c.zh !== c.title && el("span", { lang: "zh", textContent: c.zh }),
+  );
+
+function courseCard(x, { change, planName }) {
+  const { c } = x;
+  const card = el("div", { className: "aiCourse" + colour(c) });
+  const add = button("", () => {
+    x.planned = !x.planned;
+    change(x.planned ? { add: { [c.code]: x.index } } : { remove: [c.code] });
+    draw();
+  });
+  const draw = () => {
+    add.textContent = x.planned ? "✓ In " + planName() : "+ Add";
+    add.className = x.planned ? "added" : "primary";
+    add.title = x.planned ? "Press to remove" : "Add to " + planName();
+  };
+  draw();
+  const save = button("☆ Save", () => {
+    change({ shortlist: [c.code] });
+    save.textContent = "★ Saved";
+    save.disabled = true;
+  });
+  card.append(
+    title(c),
+    el(
+      "div",
+      { className: "aiChips" },
+      chip(
+        x.timed
+          ? x.times.replace(/ \(period[^)]*?(, \w+ weeks only)?\)/g, "$1")
+          : "Time not listed",
+        x.timed ? "" : "warn",
+      ),
+      chip(season(x.term)),
+      ...x.campus.map((name) => chip(name, "place")),
+      x.language === "foreign" && chip("Foreign language", "good"),
+      x.language === "bilingual" && chip("Bilingual", "good"),
+      chip(c.credit + " credits"),
+      c.requires && chip("ZJU prerequisites", "warn"),
+      x.nus && chip("Maps to " + x.nus, "good"),
+      x.compare &&
+        x.timed &&
+        !x.planned &&
+        (x.clashes.length
+          ? chip("Clashes with " + x.clashes.join(", "), "bad")
+          : chip("✓ Fits your plan", "good")),
+    ),
+    x.reason ? el("p", { textContent: x.reason }) : "",
+    el(
+      "div",
+      { className: "aiActions" },
+      add,
+      save,
+      x.more > 0 &&
+        el("button", {
+          type: "button",
+          className: "text",
+          data: { times: c.i },
+          textContent:
+            x.more + (x.more === 1 ? " other class" : " other classes"),
+        }),
+    ),
+  );
+  return card;
+}
+function courses(view, tools) {
+  const box = el("div", { className: "aiCard" });
+  if (view.title) box.append(el("strong", { textContent: view.title }));
+  const cards = view.items.map((x) => courseCard(x, tools));
+  box.append(...cards.slice(0, 5));
+  if (cards.length > 5) {
+    const more = button("Show " + (cards.length - 5) + " more", () =>
+      more.replaceWith(...cards.slice(5)),
+    );
+    box.append(more);
+  }
+  return box;
+}
+
+function grid(parts, term) {
+  const box = el("div", { className: "aiWeek", role: "img" });
+  const now = parts.filter(({ s }) => s.term.includes(term));
+  const blocks = now.flatMap(({ c, s }) => s.meetings.map((m) => ({ c, m })));
+  const width = blocks.some(({ m }) => m.day > 4) ? 7 : 5;
+  box.style.setProperty("--n", width);
+  box.ariaLabel =
+    blocks
+      .map(({ c, m }) => `${c.title}, ${days[m.day]} ${clock(m)}`)
+      .join("; ") || "No classes";
+  days.slice(0, width).forEach((d, i) => {
+    const free = !blocks.some(({ m }) => m.day === i);
+    const head = el("b", { textContent: d, className: free ? "free" : "" });
+    head.style.gridColumn = i + 1;
+    box.append(head);
+    if (free) {
+      const off = el("i", { textContent: "Free" });
+      off.style.gridArea = `2 / ${i + 1} / span 13`;
+      box.append(off);
+    }
+  });
+  for (const { c, m } of blocks) {
+    // Odd and even week classes can share a slot, so give each half the width.
+    const b = el(
+      "button",
+      {
+        type: "button",
+        className: "aiBlock" + colour(c) + (m.weeks ? " " + m.weeks : ""),
+        title: `${c.title} · ${days[m.day]} ${clock(m)}${m.weeks ? " · " + m.weeks + " weeks" : ""}`,
+        data: { open: c.i },
+      },
+      el("span", { textContent: c.title }),
+      el("small", { textContent: clock(m).split("–")[0] }),
+    );
+    b.style.gridArea = `${m.start + 1} / ${m.day + 1} / span ${m.end - m.start + 1}`;
+    box.append(b);
+  }
+  return box;
+}
+function timetable(o, { change }) {
+  const box = el("div", { className: "aiOption" });
+  const place = el("div");
+  const show = (week) => {
+    const placeCount = {};
+    for (const x of Object.values(week.campus_by_day))
+      placeCount[x] = (placeCount[x] || 0) + 1;
+    place.replaceChildren(
+      grid(o.parts, week.term),
+      el(
+        "div",
+        { className: "aiChips" },
+        week.free_days.length > 0 &&
+          chip(week.free_days.join(", ") + " free", "good"),
+        ...Object.entries(placeCount).map(([name, n]) =>
+          chip(
+            (name === "unknown" ? "Campus not listed" : name) +
+              " · " +
+              n +
+              (n === 1 ? " day" : " days"),
+            name.includes("+") ? "warn" : "place",
+          ),
+        ),
+        chip(o.credits + " ZJU credits"),
+        ...o.exams.map((x) => chip("Exams clash: " + x, "bad")),
+      ),
+    );
+  };
+  const tabs = el("div", { className: "aiSeasons" });
+  o.weeks.forEach((week, i) => {
+    const tab = button(terms[week.term] || week.term, () => {
+      for (const t of tabs.children) t.setAttribute("aria-pressed", t === tab);
+      show(week);
+    });
+    tab.setAttribute("aria-pressed", i === 0);
+    tabs.append(tab);
+  });
+  show(o.weeks[0]);
+  const noTime = o.parts.filter(({ s }) => !s.meetings.length);
+  const use = button(
+    "Save as a new plan",
+    () => {
+      change(o.change);
+      use.textContent = "✓ Saved as a new plan";
+      use.disabled = true;
+    },
+    "primary",
+  );
+  box.append(
+    el(
+      "div",
+      { className: "aiHead" },
+      el("strong", { textContent: o.name }),
+      o.weeks.length > 1 ? tabs : "",
+    ),
+    o.reason ? el("p", { textContent: o.reason }) : "",
+    place,
+    noTime.length
+      ? el("p", {
+          className: "aiWarn",
+          textContent:
+            "Time not listed: " + noTime.map(({ c }) => c.title).join(", "),
+        })
+      : "",
+    use,
+  );
+  return box;
+}
+function timetables(view, tools) {
+  const box = el("div", { className: "aiCard" });
+  if (view.options.length === 1) {
+    box.append(timetable(view.options[0], tools));
+    return box;
+  }
+  const slot = el("div");
+  const tabs = el("div", { className: "aiTabs" });
+  view.options.forEach((o, i) => {
+    const element = timetable(o, tools);
+    const tab = button(o.name, () => {
+      for (const t of tabs.children) t.setAttribute("aria-pressed", t === tab);
+      slot.replaceChildren(element);
+    });
+    tab.setAttribute("aria-pressed", i === 0);
+    tabs.append(tab);
+    if (!i) slot.append(element);
+  });
+  box.append(tabs, slot);
+  return box;
+}
+
+function confirm(view, { change }) {
+  const box = el("div", { className: "aiCard" });
+  box.append(el("strong", { textContent: view.title }));
+  const boxes = view.rows.map(([code, name]) => {
+    const tick =
+      view.pick &&
+      el("input", { type: "checkbox", checked: true, value: code });
+    box.append(
+      el(
+        view.pick ? "label" : "div",
+        { className: "aiRow" },
+        tick || "",
+        el("b", { textContent: code }),
+        el("span", { textContent: name }),
+      ),
+    );
+    return tick;
+  });
+  if (view.note) box.append(el("p", { textContent: view.note }));
+  if (view.blocked) {
+    box.append(
+      el("button", {
+        type: "button",
+        data: { assoc: view.course.i },
+        textContent: "Check prerequisites",
+      }),
+    );
+    return box;
+  }
+  const go = button(
+    view.button,
+    () => {
+      const wanted =
+        view.pick && boxes.filter((x) => x.checked).map((x) => x.value);
+      if (view.pick && !wanted.length) return;
+      change(view.pick ? { [view.change]: wanted } : view.change);
+      boxes.forEach((x) => x && (x.disabled = true));
+      go.replaceWith(chip("✓ " + view.done, "good"));
+    },
+    "primary",
+  );
+  box.append(go);
+  return box;
+}
+
+function choices(view, { ask }) {
+  const box = el("div", { className: "aiCard" });
+  if (view.title) box.append(el("strong", { textContent: view.title }));
+  box.append(
+    el(
+      "div",
+      { className: "aiChoices" },
+      ...view.options.map((x) => button(x, () => ask(x))),
+    ),
+  );
+  return box;
+}
+
+const kinds = { courses, timetables, confirm, choices };
+export const card = (view, tools) => kinds[view.kind](view, tools);

@@ -300,7 +300,9 @@ function search({ text = "", scope = "all", ...f } = {}) {
     }
     if (f.fits && !openClasses(c).length) return false;
     if (f.wanted && !wantedMatch(c)) return false;
-    return scope !== "ready" || state.maps[c.code]?.length || suggested(c).length;
+    return (
+      scope !== "ready" || state.maps[c.code]?.length || suggested(c).length
+    );
   });
   // Modules the student asked for come first among possible matches.
   return scope === "ready"
@@ -332,15 +334,11 @@ const choices = {
       ({ "0-2": "Under 2", "2-3": "2 to 2.5", "3-99": "3 or more" })[v] +
       " ZJU credits",
   ],
-  term: [
-    "Any term",
-    (v) => (v.length > 1 ? "All of " : "Only ") + termName(v),
-  ],
+  term: ["Any term", (v) => (v.length > 1 ? "All of " : "Only ") + termName(v)],
   type: ["Any course type", kind],
   language: [
     "Any teaching language",
-    (v) =>
-      ({ 全外文: "Taught in a foreign language", 双语: "Bilingual" })[v],
+    (v) => ({ 全外文: "Taught in a foreign language", 双语: "Bilingual" })[v],
   ],
 };
 const switches = {
@@ -371,7 +369,9 @@ function buildFilters() {
     const [any, label] = choices[name];
     // One option filters nothing.
     if (options[name].length < (name === "language" ? 1 : 2)) return "";
-    return `<select data-filter="${name}" aria-label="${any}"><option value="">${name === "department" ? "All departments" : any}</option>${options[name]
+    return `<select data-filter="${name}" aria-label="${any}"><option value="">${name === "department" ? "All departments" : any}</option>${options[
+      name
+    ]
       .map((v) => {
         const own = name === "department" && departments[v] ? " " + v : "";
         return `<option value="${esc(v)}">${esc(label(v) + own)}</option>`;
@@ -421,7 +421,9 @@ function list() {
   const items = search({ text, scope, ...filters });
   const active = Object.keys(noFilters).filter((k) => filters[k]);
   const hidden = active.filter((k) =>
-    $("#moreFilters").querySelector(`[data-filter="${k}"],[data-switch="${k}"]`),
+    $("#moreFilters").querySelector(
+      `[data-filter="${k}"],[data-switch="${k}"]`,
+    ),
   ).length;
   $("#moreBtn").textContent = "More filters" + (hidden ? ` (${hidden})` : "");
   // Say what a time filter leaves out, since many classes have no listed time.
@@ -634,6 +636,9 @@ export const planner = () => ({
 // Changes suggested by the chat, applied only after the student presses a button.
 export function applyChange({
   plan,
+  name,
+  add = {},
+  remove = [],
   shortlist = [],
   completed: taken = [],
   targets = [],
@@ -650,9 +655,19 @@ export function applyChange({
     state.maps[mapping.zju] = [mapping.nus];
     delete state.legacy[mapping.zju];
   }
-  if (!plan) return save();
-  state.plans.push(plan);
-  usePlan(state.plans.length - 1);
+  Object.assign(state.picked, add);
+  for (const code of remove) delete state.picked[code];
+  // Turn to the season that shows what was just added.
+  const [first] = Object.keys(plan || add);
+  if (first) {
+    const { term: seasons } = section(
+      courses.find((c) => c.code === first),
+      (plan || add)[first],
+    );
+    if (!seasons.includes(term)) term = seasons[0];
+  }
+  if (plan) addPlan(plan, name);
+  else save();
 }
 const modal = $("dialog");
 // English first, then ZJU's full text unchanged with our English beside its headings.
@@ -764,7 +779,8 @@ function details(c, tab = 0) {
     $("#manual").onsubmit = (e) => {
       e.preventDefault();
       const [d, t, a, b] = Array.from(e.target.elements);
-      if (+a.value > +b.value) return alert("The end must come after the start.");
+      if (+a.value > +b.value)
+        return alert("The end must come after the start.");
       const prev = state.times[c.code];
       if (prev && prev.term !== t.value)
         return alert("Clear the times you added before changing the term.");
@@ -858,11 +874,11 @@ function usePlan(i) {
   state.picked = state.plans[i];
   save();
 }
-function addPlan(content) {
+function addPlan(content, name) {
   let n = state.plans.length + 1;
   while (state.names.includes("Plan " + n)) n++;
   state.plans.push(content);
-  state.names.push("Plan " + n);
+  state.names.push(name && !state.names.includes(name) ? name : "Plan " + n);
   usePlan(state.plans.length - 1);
 }
 $("#newPlan").onclick = () => addPlan({});
@@ -942,7 +958,8 @@ function mappingPanel(c) {
   function check() {
     const status = assess(focus, [...staged]);
     $("#progress").textContent =
-      statusText(status) + " · Check grades and faculty restrictions separately.";
+      statusText(status) +
+      " · Check grades and faculty restrictions separately.";
     $("#confirm").disabled = !ready(status);
     $("#saveNodes").disabled =
       staged.size === done.length && done.every((x) => staged.has(x));
@@ -1007,8 +1024,7 @@ function mappingPanel(c) {
             .forEach(
               (other) => (other.checked = staged.has(other.dataset.node)),
             );
-          $("#notice").textContent =
-            "Your ticks are not saved yet.";
+          $("#notice").textContent = "Your ticks are not saved yet.";
           check();
         }),
     );
@@ -1017,7 +1033,8 @@ function mappingPanel(c) {
       settle(done);
       save();
       check();
-      $("#notice").textContent = "Saved to My NUS modules. Your mapping is unchanged.";
+      $("#notice").textContent =
+        "Saved to My NUS modules. Your mapping is unchanged.";
     };
     $("#confirm").onclick = () => {
       if (ready(assess(m, [...staged]))) choose(m.code);

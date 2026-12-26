@@ -1,4 +1,5 @@
-import { rules, run, suggestion, tools } from "./advisor.mjs";
+import { rules, run, tools, view } from "./advisor.mjs";
+import { card } from "./cards.mjs";
 
 // The planner loads only when the chat needs it, so feedback works even when
 // the planner fails to start.
@@ -37,8 +38,7 @@ root.innerHTML = `
       <button class="primary" id="assistAsk">Ask</button>
     </form>
     <label class="assistShare"><input type="checkbox" id="assistShare" checked> Share my modules and plans with the AI</label>
-    <p class="assistNote">AI can be wrong. Check before you submit a mapping.</p>
-    <p class="assistNote">Using ChatGPT plan · <a href="https://chatgpt.com/settings/usage" target="_blank" rel="noreferrer">Manage usage</a> · <button type="button" class="link" data-assist="logout">Sign out</button></p>
+    <p class="assistNote">AI can be wrong, so check before you submit. Using ChatGPT plan · <a href="https://chatgpt.com/settings/usage" target="_blank" rel="noreferrer">Manage usage</a> · <button type="button" class="link" data-assist="logout">Sign out</button></p>
   </div>
 </div>`;
 document.body.append(root);
@@ -51,7 +51,7 @@ new MutationObserver(() => {
   const home = courseWindow.open ? courseWindow : document.body;
   if (root.parentNode !== home) home.append(root);
   // The chat sits beside a course on wide screens and would cover it on others.
-  if (courseWindow.open && innerWidth < 1200 && !$("Chat").hidden)
+  if (courseWindow.open && innerWidth < 1270 && !$("Chat").hidden)
     toggle("Chat", false);
 }).observe(courseWindow, { attributes: true, attributeFilter: ["open"] });
 
@@ -249,31 +249,35 @@ async function linkCodes(div) {
   );
 }
 
-// The AI only suggests. The change happens when the student presses the button.
-function showCard({ title, lines, button, done, blocked, change }) {
-  const card = bubble("card");
-  const add = (tag, value) => {
-    const e = document.createElement(tag);
-    e.textContent = value;
-    card.append(e);
-    return e;
-  };
-  add("strong", title);
-  lines.forEach((line) => add("p", line));
-  if (blocked)
-    return void add(
-      "small",
-      "Open the course and check the prerequisites before choosing this.",
-    );
-  const b = add("button", button);
-  b.type = "button";
-  b.className = "primary";
-  b.onclick = async () => {
-    b.disabled = true;
-    (await app()).applyChange(change);
-    b.replaceWith(done + ".");
-  };
-  $("Log").scrollTop = $("Log").scrollHeight;
+// What the chat is doing, in the student's words.
+const DOING = {
+  catalogue_overview: "Looking at the course list…",
+  find_zju_courses: "Searching ZJU courses…",
+  get_zju_course: "Reading course outlines…",
+  find_nus_modules: "Searching NUS modules…",
+  get_nus_module: "Checking NUS modules…",
+  find_timetables: "Building timetables…",
+  get_my_profile: "Checking your modules and plans…",
+};
+function thinking(div, label = "Thinking…") {
+  div.classList.add("busy");
+  div.textContent = label;
+}
+// The AI only suggests. Things change when the student presses a button.
+async function showCard(shown) {
+  const { planner: read, applyChange } = await app();
+  const div = card(shown, {
+    change: applyChange,
+    planName: () => {
+      const { names, active } = read();
+      return names?.[active] || "Plan " + (active + 1);
+    },
+    ask: (text) => {
+      if (!busy) ask(text);
+    },
+  });
+  $("Log").append(div);
+  return div;
 }
 
 async function ask(question) {
@@ -290,7 +294,8 @@ async function ask(question) {
   $("Ask").disabled = true;
   $("New").hidden = false;
   const asked = bubble("user", question);
-  const answer = bubble("ai", "Thinking…");
+  const answer = bubble("ai");
+  thinking(answer);
   const cards = [];
   let written = "";
   try {
@@ -307,26 +312,38 @@ async function ask(question) {
         signal: mine.signal,
       });
       if (!res.ok) throw failure((await res.json().catch(() => ({}))).error);
+      let said = false;
       const items = await readStream(res, (delta) => {
+        if (!said && written) written += "\n\n";
+        said = true;
         written += delta;
+        answer.classList.remove("busy");
         answer.textContent = written;
         $("Log").scrollTop = $("Log").scrollHeight;
       });
       turn.push(...items);
       const calls = items.filter((x) => x.type === "function_call");
       if (!calls.length) break;
-      if (written) written += "\n\n";
-      else answer.textContent = "Looking through the courses…";
+      if (!written)
+        thinking(answer, DOING[calls[0].name] || "Putting it together…");
+      let done = true;
       for (const call of calls) {
         let output;
         try {
           const args = JSON.parse(call.arguments || "{}"),
             p = await planner();
-          output = run(p, call.name, args, share);
-          if (call.name === "suggest_change" && !output.error)
-            cards.push(suggestion(p, args));
+          const shown = view(p, call.name, args);
+          if (!shown || shown.error) done = false;
+          if (shown && !shown.error) {
+            cards.push(shown);
+            output = {
+              shown: true,
+              ...(shown.missing?.length && { not_found: shown.missing }),
+            };
+          } else output = shown || run(p, call.name, args, share);
         } catch {
           output = { error: "Lookup failed" };
+          done = false;
         }
         turn.push({
           type: "function_call_output",
@@ -334,13 +351,18 @@ async function ask(question) {
           output: JSON.stringify(output),
         });
       }
+      // Cards need no further reply once there is a sentence or a question.
+      if (done && (said || cards.at(-1).kind === "choices")) break;
     }
     if (mine.signal.aborted) return;
     if (!written && !cards.length) throw failure("incomplete");
     history = turn;
+    answer.classList.remove("busy");
     if (written) await linkCodes(answer);
     else answer.remove();
-    cards.forEach(showCard);
+    for (const shown of cards) await showCard(shown);
+    // Start reading at the question, not at the end of the last card.
+    $("Log").scrollTop = asked.offsetTop - $("Log").offsetTop - 8;
   } catch (error) {
     if (mine.signal.aborted) return;
     asked.remove();
@@ -366,24 +388,21 @@ function newChat() {
   $("New").hidden = true;
   $("ChatError").textContent = "";
   $("Log").replaceChildren();
-  bubble(
-    "ai",
-    "Hi! Ask me anything about ZJU courses, or start with one of these.",
+  const start = card(
+    {
+      kind: "choices",
+      title: "What are you trying to do?",
+      options: [
+        "Build me a timetable with Fridays free",
+        "Find courses that could replace my NUS modules",
+        "Find something fun outside my major",
+        "Help me add the modules I've taken",
+      ],
+    },
+    { ask },
   );
-  const ideas = document.createElement("div");
-  ideas.className = "assistIdeas";
-  for (const idea of [
-    "What can I map with the modules I've taken?",
-    "Find classes in English that fit my timetable",
-    "What do I need for a mapping request?",
-  ]) {
-    const b = document.createElement("button");
-    b.type = "button";
-    b.textContent = idea;
-    b.onclick = () => ask(idea);
-    ideas.append(b);
-  }
-  $("Log").append(ideas);
+  start.classList.add("assistIdeas");
+  $("Log").append(start);
 }
 
 async function refresh() {
