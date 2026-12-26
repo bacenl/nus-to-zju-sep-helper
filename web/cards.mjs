@@ -24,6 +24,54 @@ const title = (c) =>
     c.zh !== c.title && el("span", { lang: "zh", textContent: c.zh }),
   );
 
+const languages = {
+  foreign: "Foreign language",
+  bilingual: "Bilingual",
+  "not stated": "Language not stated",
+};
+const facts = (x) =>
+  [
+    x.timed && x.times.replace(/ \(period[^)]*?(, \w+ weeks only)?\)/g, "$1"),
+    season(x.term),
+    ...x.campus,
+    x.c.credit + (x.c.credit === 1 ? " credit" : " credits"),
+    languages[x.language],
+  ]
+    .filter(Boolean)
+    .join(" · ");
+// Three at most, the most serious first.
+const badges = (x) =>
+  el(
+    "div",
+    { className: "aiChips" },
+    ...[
+      x.left === 0 && chip("Full when last checked", "bad"),
+      x.compare &&
+        x.clashes.length > 0 &&
+        chip("⚠ Clashes with " + x.clashes.join(", "), "bad"),
+      !x.timed && chip("Time not listed", "warn"),
+      x.c.requires && chip("Check ZJU prerequisites", "warn"),
+      x.audience && chip("For " + x.audience, "warn"),
+      x.left > 0 && x.left < 6 && chip(x.left + " places left", "warn"),
+      x.nus && chip("Maps to " + x.nus, "good"),
+      x.compare &&
+        x.timed &&
+        !x.planned &&
+        !x.clashes.length &&
+        chip("✓ Fits your plan", "good"),
+    ]
+      .filter(Boolean)
+      .slice(0, 3),
+  );
+// Things the student may want to say next.
+const followUps = (view, { ask }) =>
+  view.next.length > 0 &&
+  el(
+    "div",
+    { className: "aiActions aiNext" },
+    ...view.next.map((x) => button(x, () => ask(x))),
+  );
+
 function courseCard(x, { change, planName }) {
   const { c } = x;
   const card = el("div", { className: "aiCourse" + colour(c) });
@@ -48,33 +96,8 @@ function courseCard(x, { change, planName }) {
   });
   card.append(
     title(c),
-    el(
-      "div",
-      { className: "aiChips" },
-      chip(
-        x.timed
-          ? x.times.replace(/ \(period[^)]*?(, \w+ weeks only)?\)/g, "$1")
-          : "Time not listed",
-        x.timed ? "" : "warn",
-      ),
-      chip(season(x.term)),
-      ...x.campus.map((name) => chip(name, "place")),
-      x.language === "foreign" && chip("Foreign language", "good"),
-      x.language === "bilingual" && chip("Bilingual", "good"),
-      x.language === "not stated" && chip("Language not stated"),
-      x.audience && chip("For " + x.audience, "warn"),
-      chip(c.credit + (c.credit === 1 ? " credit" : " credits")),
-      x.left === 0 && chip("Full when last checked", "bad"),
-      x.left > 0 && x.left < 6 && chip(x.left + " places left", "warn"),
-      c.requires && chip("ZJU prerequisites", "warn"),
-      x.nus && chip("Maps to " + x.nus, "good"),
-      x.compare &&
-        x.timed &&
-        !x.planned &&
-        (x.clashes.length
-          ? chip("Clashes with " + x.clashes.join(", "), "bad")
-          : chip("✓ Fits your plan", "good")),
-    ),
+    el("p", { className: "aiFacts", textContent: facts(x) }),
+    badges(x),
     x.reason ? el("p", { textContent: x.reason }) : "",
     el(
       "div",
@@ -104,6 +127,7 @@ function courses(view, tools) {
     );
     box.append(more);
   }
+  box.append(followUps(view, tools) || "");
   return box;
 }
 
@@ -223,7 +247,7 @@ function timetable(o, { change }) {
 function timetables(view, tools) {
   const box = el("div", { className: "aiCard" });
   if (view.options.length === 1) {
-    box.append(timetable(view.options[0], tools));
+    box.append(timetable(view.options[0], tools), followUps(view, tools) || "");
     return box;
   }
   const slot = el("div");
@@ -238,7 +262,7 @@ function timetables(view, tools) {
     tabs.append(tab);
     if (!i) slot.append(element);
   });
-  box.append(tabs, slot);
+  box.append(tabs, slot, followUps(view, tools) || "");
   return box;
 }
 

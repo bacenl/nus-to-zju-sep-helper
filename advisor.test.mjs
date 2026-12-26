@@ -2,6 +2,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import {
+  assessment,
   campuses,
   language,
   placesLeft,
@@ -280,14 +281,18 @@ test("keywords match whole words and say where they were found", () => {
   assert.deepEqual(codes(r), ["BBB1001M", "CCC1001M"]);
   assert.deepEqual(r.courses[0].keywords_found_in.title, ["art"]);
   assert(find({ keywords: ["c++ (a"] }).matching === 0);
+  const other = find({ not_departments: ["Economics"] });
+  assert.equal(other.matching, 0);
   const none = find({ department: "Business" });
   assert.equal(none.no_such_department, "Business");
   assert.equal(none.departments.length, 1);
 });
 test("a short outline leaves out the weekly schedule", () => {
   const text =
-    "课程简介\nA\n（二）育人目标\nB\n三、课程要求\nC\n四、教学安排\nD\n五、参考教材\nE\n英文课程简介\nF\n英文教学大纲\nG";
-  assert.equal(shortOutline(text).replace(/[^A-G]/g, ""), "ACEF");
+    "课程简介\nA\n（二）育人目标\nB\n三、课程要求\nC\n（二）考试评分与建议\nH\n四、教学安排\nD\n五、参考教材\nE\n英文课程简介\nF\n英文教学大纲\nG";
+  assert.equal(shortOutline(text).replace(/[^A-H]/g, ""), "ACF");
+  assert.equal(assessment(text), "H");
+  assert.equal(assessment("no such part"), "");
 });
 test("full classes are marked and come last", () => {
   assert.equal(placesLeft({ places: "-9/48" }), 0);
@@ -301,6 +306,11 @@ test("full classes are marked and come last", () => {
     r.timetables.map((t) => t.classes[0].places_left),
     [3, 0],
   );
+  const open = run(p, "find_timetables", {
+    must_have: ["AAA1001M"],
+    skip_full: true,
+  });
+  assert.equal(open.timetables.length, 1);
   const [first] = view(p, "show_courses", {
     courses: [{ class: "AAA1001M#1" }],
   }).items;

@@ -69,7 +69,9 @@ export function toApp({ year, semester, date, courses }) {
       // The portal only says the box is filled in, and some say "none".
       requires:
         c.requires &&
-        !/^(无|没有|none|no)[。.]?$/i.test((c.details?.prerequisites || "").trim()),
+        !/^(无|没有|none|no)[。.]?$/i.test(
+          (c.details?.prerequisites || "").trim(),
+        ),
       prerequisites: c.details?.prerequisites || undefined,
       department: c.department,
       type: c.type,

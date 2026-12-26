@@ -209,6 +209,7 @@
   margin: 6px 0 0;
 }
 .aiCard button {
+  min-height: 36px;
   padding: 6px 12px;
   font-size: 13px;
 }
@@ -226,6 +227,7 @@
 .aiCard .aiTitle,
 .aiCard .aiTitle:hover {
   display: block;
+  min-height: 0;
   width: 100%;
   padding: 0;
   border: 0;
@@ -242,6 +244,19 @@
   font-size: 12px;
   font-weight: 500;
   color: #56657d;
+}
+.aiCard .aiFacts {
+  color: #56657d;
+  margin-top: 4px;
+}
+.aiNext button {
+  border-radius: 18px;
+  color: #174ccb;
+}
+@media (max-width: 767px) {
+  .aiCard button {
+    min-height: 44px;
+  }
 }
 .aiChips,
 .aiActions,
@@ -264,16 +279,16 @@
   font-size: 12px;
 }
 .aiChip.good {
-  background: #dcf5e8;
-  color: #0e5a3c;
+  background: #dff5ec;
+  color: #0f5f49;
 }
 .aiChip.warn {
-  background: #fff0d2;
-  color: #744500;
+  background: #fff0cc;
+  color: #7a4a00;
 }
 .aiChip.bad {
-  background: #fde3e1;
-  color: #97231a;
+  background: #fde4e1;
+  color: #9b2318;
 }
 .aiChip.place {
   background: #e9e4fd;
@@ -349,7 +364,7 @@
 .aiWeek {
   display: grid;
   grid-template-columns: repeat(var(--n), minmax(0, 1fr));
-  grid-template-rows: 22px repeat(5, 17px) repeat(5, 17px) repeat(3, 17px);
+  grid-template-rows: 22px repeat(13, 21px);
   gap: 1px 3px;
   margin-top: 8px;
 }
@@ -373,6 +388,7 @@
 }
 .aiCard .aiBlock {
   display: block;
+  min-height: 0;
   min-width: 0;
   padding: 3px 5px;
   border: 0;
@@ -382,6 +398,13 @@
   font-size: 11px;
   line-height: 1.2;
 }
+/* A thin line at each break between 45-minute periods. */
+.aiCard .aiBlock {
+  background-image: repeating-linear-gradient(
+    transparent 0 20px,
+    #ffffffb0 20px 22px
+  );
+}
 .aiBlock span {
   display: -webkit-box;
   overflow: hidden;
@@ -390,7 +413,7 @@
   -webkit-line-clamp: 2;
 }
 .aiBlock small {
-  font-size: 10px;
+  font-size: 11px;
   color: inherit;
 }
 .aiBlock.odd {

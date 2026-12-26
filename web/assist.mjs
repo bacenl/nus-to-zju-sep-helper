@@ -507,6 +507,11 @@ async function refresh() {
     $("Log").prepend(note);
   }
 }
+// Any other button with data-open-chat opens the panel too.
+document.addEventListener("click", (e) => {
+  if (e.target.closest("[data-open-chat]") && $("Chat").hidden)
+    $("ChatBtn").click();
+});
 $("ChatBtn").onclick = async () => {
   const open = $("Chat").hidden;
   toggle("Chat", open);

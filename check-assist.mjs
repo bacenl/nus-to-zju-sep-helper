@@ -162,6 +162,7 @@ const fake = createServer(async (req, res) => {
       event({ type: "response.output_text.delta", delta: "Here you go." });
       call("show_courses", {
         title: "Networks",
+        follow_ups: ["Show others"],
         courses: [{ class: "OPT2020M#1", reason: "Close <img src=x> match" }],
       });
       call("show_timetables", {
@@ -461,6 +462,7 @@ try {
   assert.equal(state.names[1], "Late");
   assert(state.short.includes("OPT2020M"));
   assert.deepEqual(state.maps.OPT2020M, ["CS2105"]);
+  await page.getByRole("button", { name: "Show others" }).waitFor();
   // A question from the AI is answered with one press.
   await page.locator("#assistShare").check();
   await page.locator("#assistQuestion").fill("Not sure");

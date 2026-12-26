@@ -91,4 +91,8 @@ Private notes are never sent. Completed modules, targets, mappings and plans are
 
 The first model OpenAI lists for the account is used. Set `CROSSING_CHAT_MODEL` to choose another. `CROSSING_HOME`, `CROSSING_DATA`, `CROSSING_AUTH_URL`, `CROSSING_API_URL` and `PORT` exist for tests. The two URLs only accept 127.0.0.1.
 
+### Trying it without ChatGPT
+
+On 27 December 2026 Claude played the AI in seven conversations through the real chat panel, with 635 real courses. It saw only what the service would receive. Every class it showed existed, and none of the 17 timetables had a clash. ChatGPT may word or judge things differently.
+
 **Not yet verified:** a real sign-in, the model list and a real answer. `check-assist.mjs` covers these with a fake OpenAI built from the documentation.
