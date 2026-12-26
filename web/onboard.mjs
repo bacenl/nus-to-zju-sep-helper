@@ -28,10 +28,10 @@ export const chinese = {
   basic: ["Basic", "I can chat and order food"],
   class: ["Good enough for class", "I can follow lessons and slides"],
 };
-const campuses = [
-  ...Object.entries(campusNames),
-  ["unsure", "I don't know yet"],
-];
+// Haining has its own classes, so the planner treats it as a place and not a campus filter.
+const places = { ...campusNames, haining: "Haining" };
+const notes = { haining: "International Campus, in another city" };
+const campuses = [...Object.entries(places), ["unsure", "I don't know yet"]];
 const questions = {
   year: ["What year are you in?", "So Ask AI and these questions suit you."],
   faculty: ["Which faculty are you in?", "Next we'll show its degrees."],
@@ -202,7 +202,9 @@ export function onboarding(app) {
         faculty: [...Object.keys(faculties), "Something else"].map((f) =>
           option(f, f === now, f),
         ),
-        campus: campuses.map(([id, name]) => option(id, id === now, name)),
+        campus: campuses.map(([id, name]) =>
+          option(id, id === now, name, notes[id]),
+        ),
         chinese: Object.entries(chinese).map(([id, [label, note]]) =>
           option(id, id === now, label, note),
         ),
@@ -229,14 +231,15 @@ export function onboarding(app) {
         ["faculty", "Faculty", a.faculty],
         ["degree", "Studying", a.degrees?.join(", ")],
         ["chinese", "Chinese", chinese[a.chinese]?.[0]],
-        ["campus", "Campus", campusNames[a.campus]],
+        ["campus", "Campus", places[a.campus]],
         ["done", "Passed", n("done")],
         ["goals", "Want to replace", n("goals")],
         ["current", "Taking now", n("current")],
       ];
-      const { near, english, best } = courses();
+      const { near, english, best, warning } = courses();
       return `<div class="setupHead"><h2>${near ? "You're ready to pick courses" : "All set"}</h2>
         <p>${near ? `${near.toLocaleString("en")} ZJU ${near > 1 ? "courses are" : "course is"} close to ${esc(a.degrees?.join(" or ") || a.faculty)}.${best.length ? " For example:" : ""}` : a.degrees?.length || a.faculty ? "This course list has nothing close to your degree yet, so we'll show every course." : "We'll show every course. Add your degree for closer suggestions."}</p></div>
+        ${warning ? `<p class="problem">${warning}</p>` : ""}
         ${best.length ? `<ul class="setupBest">${best.map((c) => `<li><b>${esc(c.title)}</b><small>${esc(c.note)}</small></li>`).join("")}</ul>` : ""}
         ${english == null || english === near ? "" : `<p>${english ? `Only ${english.toLocaleString("en")} ${english > 1 ? "are" : "is"}` : "None is"} marked as taught in English or bilingually, so look at general courses too.</p>`}
         <div class="setupStart">${near ? `<button class="primary" data-leave="near">See ${near > 1 ? `these ${near.toLocaleString("en")} courses` : "this course"}</button>` : ""}<button class="${near ? "" : "primary"}" data-leave="all">See all courses</button></div>

@@ -495,6 +495,11 @@ function classFor(c) {
 }
 // Classes of this course that do not clash with the rest of the current plan.
 const zjuCode = new Map(courses.map((c) => [c.code, c]));
+// Empty once a course list has classes there.
+const noHaining = () =>
+  courses.some((c) => c.sections.some((s) => /海宁/.test(s.room || "")))
+    ? ""
+    : 'This list has no Haining classes. Haining is another city, so ask your exchange coordinator for its course list. <button class="text" data-guide-ask="haining">Haining or Hangzhou?</button>';
 // A class on another campus that no bus we know of reaches in time.
 const journeys = new Map();
 function stranded(c, s, picks) {
@@ -1070,9 +1075,16 @@ function list() {
         : ""),
   );
   // The built-in list is tiny. Say so before a student looks for a department.
-  $("#partial").hidden = data !== pilot;
-  $("#partial").textContent =
-    `This is a small sample of ${courses.length} ZJU courses, so most departments are missing.`;
+  const missing =
+    profile.about.campus === "haining" || /hai\s?ning|海宁/i.test(text)
+      ? noHaining()
+      : "";
+  $("#partial").hidden = data !== pilot && !missing;
+  html(
+    "#partial",
+    missing ||
+      `This is a small sample of ${courses.length} ZJU courses, so most departments are missing.`,
+  );
   $("#count").textContent =
     items.length.toLocaleString("en") +
     (items.length === 1 ? " course" : " courses");
@@ -1328,6 +1340,11 @@ const setup = onboarding({
     const best = timed.sort((a, b) => !!wantedMatch(b) - !!wantedMatch(a));
     return {
       near: found.length,
+      // The guide opens after setup, so its button is left out here.
+      warning:
+        profile.about.campus === "haining"
+          ? noHaining().replace(/ <button.*/, "")
+          : "",
       english: littleChinese()
         ? found.filter((c) => !unmarked(sectionsOf(c))).length
         : null,
