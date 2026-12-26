@@ -531,6 +531,11 @@ aside #results {
 .steps .ticked::after {
   content: " ✓";
 }
+.noModule {
+  margin: 0;
+  padding: 12px 14px;
+  color: var(--muted);
+}
 #toast {
   position: fixed;
   left: 50%;

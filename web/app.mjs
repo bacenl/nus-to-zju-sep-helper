@@ -1657,7 +1657,7 @@ function editProfile(tab = "done", frame) {
     if (older.has(q.toUpperCase()))
       rows.unshift({ code: q.toUpperCase(), title: "Not offered this year" });
     at = Math.min(at, Math.max(0, rows.length - 1));
-    panel.hidden = !q || !rows.length;
+    panel.hidden = !q || (!rows.length && q.length < 3);
     box.setAttribute("aria-expanded", !panel.hidden);
     html(
       "#moduleMatches",
@@ -1666,9 +1666,10 @@ function editProfile(tab = "done", frame) {
           (m, i) =>
             `<button role="option" id="opt${i}" aria-selected="${i === at}" data-pickmod="${esc(m.code)}" class="${has(m.code) ? "on" : ""}"><strong>${esc(m.code)}</strong><span>${esc(m.title)}</span><small>${has(m.code) ? "✓ Added" : lists[tab].add}</small></button>`,
         )
-        .join(""),
+        .join("") ||
+        `<p class="noModule">No NUS module matches “${esc(q)}”. Check the spelling, or try a word from its title.</p>`,
     );
-    if (panel.hidden) box.removeAttribute("aria-activedescendant");
+    if (!rows.length) box.removeAttribute("aria-activedescendant");
     else box.setAttribute("aria-activedescendant", "opt" + at);
   }
   // Report every code we could not place, with one-press corrections.
