@@ -493,3 +493,16 @@ test("finds saved classes again in a newer course list", () => {
     [[{ A: 2 }], { A: { from: 1 } }],
   );
 });
+test("does not match a title whose words are scattered in a longer one", () => {
+  const like = (zju, nus) => related({ title: zju, zh: "" }, { title: nus });
+  assert(!like("Urban Design", "Concrete Design for Urban Infrastructure"));
+  assert(like("Economic Law", "Law and Economics"));
+  assert(like("Contract Law", "Law Of Contract"));
+  assert(like("Transport Planning", "Transportation Planning"));
+  const lead = closest([
+    { code: "CE1", title: "Concrete Design for Urban Infrastructure" },
+    { code: "CG1", title: "Transistor-level Digital Circuits" },
+  ]);
+  assert.equal(lead("Design of Reinforced Concrete")[0].code, "CE1");
+  assert.deepEqual(lead("Volleyball (Intermediate Level)"), []);
+});

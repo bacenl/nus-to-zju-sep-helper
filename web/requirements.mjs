@@ -182,6 +182,7 @@ const alike = {
   resource: "capit",
   resources: "capit",
   manager: "manag",
+  transportation: "transport",
 };
 const stems = (text) =>
   new Set(
@@ -221,10 +222,16 @@ export function partOf(title) {
 const vague = new Set(
   ["analysis", "conversation", "management"].flatMap((w) => [...topic(w)]),
 );
+// The words turn up in another order among several more, so the title is about
+// something else: Urban Design is not Concrete Design for Urban Infrastructure.
+const scattered = (a, b) =>
+  b.length >= a.length + 2 &&
+  a.some((w, i) => i > 0 && b.indexOf(w) < b.indexOf(a[i - 1]));
 export function related(c, m) {
   const a = topic(c.title),
     b = topic(m.title);
   if (a.size === 1 && b.size > 1 && vague.has([...a][0])) return false;
+  if (scattered([...a], [...b])) return false;
   return (
     (a.size > 0 &&
       [...a].every((x) => b.has(x)) &&
@@ -252,6 +259,11 @@ export function closest(modules) {
     const mine = own.length ? own : words;
     const all = mine.reduce((n, w) => n + weight(w), 0);
     if (!all) return [];
+    // A word in no NUS title, such as "reinforced", should not sink a module that
+    // shares two others.
+    const known = mine
+      .filter((w) => seen.has(w))
+      .reduce((n, w) => n + weight(w), 0);
     return index
       .map((x) => {
         const inTitle = mine.filter((w) => x.title.has(w));
@@ -264,7 +276,9 @@ export function closest(modules) {
         return {
           m: x.m,
           shared: inTitle.length,
-          score: score / all - extra * 0.04,
+          score:
+            score / (inTitle.length > 1 ? (all + known) / 2 : all) -
+            extra * 0.04,
         };
       })
       .filter((x) => x.shared && x.score >= 0.5)
