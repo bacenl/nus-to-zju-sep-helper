@@ -64,10 +64,18 @@
       </div>
       <div class="planBar">
         <div id="plan" class="tabs" role="group" aria-label="Plans"></div>
-        <button id="build">Build plans for me</button
-        ><button id="newPlan" class="text">+ New plan</button
-        ><button id="copy" class="text">Copy this plan</button
-        ><button id="editPlan" class="text">Rename or delete</button>
+        <button id="newPlan">
+          <svg viewBox="0 0 16 16" aria-hidden="true"><path d="M8 3v10M3 8h10" /></svg>New plan</button
+        ><button id="build" class="primary">Build plans for me</button>
+      </div>
+      <div class="planTools" role="group" aria-label="This plan">
+        <button id="copy">
+          <svg viewBox="0 0 16 16" aria-hidden="true"><path d="M6 6h7v7H6zM3 10V3h7" /></svg>Copy</button
+        ><button id="editPlan">
+          <svg viewBox="0 0 16 16" aria-hidden="true"><path d="M3 13l1-3 7-7 2 2-7 7z" /></svg>Rename</button
+        ><button id="dropPlan">
+          <svg viewBox="0 0 16 16" aria-hidden="true"><path d="M3 5h10M6 5V3h4v2M5 5l.6 8h4.8L11 5" /></svg>Delete
+        </button>
       </div>
       <div id="alerts" role="status"></div>
       <div class="line">

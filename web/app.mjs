@@ -509,7 +509,11 @@ function render() {
       )
       .join(""),
   );
-  for (const id of ["#build", "#copy", "#newPlan", "#editPlan"]) $(id).disabled = demo;
+  for (const id of ["#build", "#copy", "#newPlan", "#editPlan"])
+    $(id).disabled = demo;
+  $("#dropPlan").disabled = demo || state.plans.length < 2;
+  $("#dropPlan").title =
+    state.plans.length < 2 ? "This is your only plan" : "";
   $("#historyBtn").textContent =
     "My NUS modules" + (done.length ? " (" + done.length + ")" : "");
   const all = courses.filter(selected),
@@ -911,26 +915,29 @@ $("#build").onclick = () =>
 $("#newPlan").onclick = () => addPlan({});
 $("#copy").onclick = () => addPlan({ ...state.picked });
 $("#editPlan").onclick = () => {
-  show(`<h2>Edit ${esc(planName())}</h2><form id="planForm"><label>Name <input id="planName" maxlength="30" required value="${esc(planName())}"></label><button class="primary">Save name</button></form>
-  ${state.plans.length > 1 ? '<button id="deletePlan" class="danger">Delete this plan</button>' : ""}`);
+  show(
+    `<h2>Rename ${esc(planName())}</h2><form id="planForm"><label>Name <input id="planName" maxlength="30" required value="${esc(planName())}"></label><button class="primary">Save name</button></form>`,
+  );
+  $("#planName").select();
   $("#planForm").onsubmit = (e) => {
     e.preventDefault();
     state.names[state.active] = $("#planName").value.trim() || planName();
     save();
     modal.close();
   };
-  if ($("#deletePlan"))
-    $("#deletePlan").onclick = (e) => {
-      if (!e.target.dataset.sure) {
-        e.target.dataset.sure = "yes";
-        e.target.textContent = "Press again to delete. This can't be undone.";
-        return;
-      }
-      state.plans.splice(state.active, 1);
-      state.names.splice(state.active, 1);
-      usePlan(0);
-      modal.close();
-    };
+};
+$("#dropPlan").onclick = () => {
+  const size = Object.keys(state.picked).length;
+  show(
+    `<h2>Delete ${esc(planName())}?</h2><p>${size ? `It has ${size} ${size === 1 ? "course" : "courses"}. Your other plans keep theirs. ` : ""}This can't be undone.</p><div class="decision"><button id="deletePlan" class="danger">Delete</button><button id="keepPlan">Keep it</button></div>`,
+  );
+  $("#keepPlan").onclick = () => modal.close();
+  $("#deletePlan").onclick = () => {
+    state.plans.splice(state.active, 1);
+    state.names.splice(state.active, 1);
+    usePlan(0);
+    modal.close();
+  };
 };
 $("#historyBtn").onclick = () => editProfile();
 $("#close").onclick = () => modal.close();

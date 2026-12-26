@@ -233,9 +233,12 @@ try {
   await page.locator("#planName").fill("Backup");
   await page.locator("#planForm button").click();
   assert((await page.locator("#plan").innerText()).includes("Backup"));
-  await page.locator("#editPlan").click();
+  await page.locator("#dropPlan").click();
+  await page.locator("#keepPlan").click();
+  assert.equal(await page.locator("[data-plan]").count(), 2);
+  await page.locator("#dropPlan").click();
   await page.locator("#deletePlan").click();
-  await page.locator("#deletePlan").click();
+  assert(await page.locator("#dropPlan").isDisabled());
   assert.equal(await page.locator("[data-plan]").count(), 1);
   assert.equal(await page.locator(".block").count(), 1);
   await page.locator('[data-view="courses"]').click();

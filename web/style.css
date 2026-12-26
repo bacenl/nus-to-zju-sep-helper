@@ -389,9 +389,43 @@ aside #results {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: 8px 16px;
-  margin: 14px 0 18px;
+  gap: 8px;
+  margin: 14px 0 8px;
   font-size: 13px;
+}
+.planTools {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-bottom: 18px;
+}
+.planBar > button,
+.planTools button {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 38px;
+  font-size: 13px;
+}
+.planTools button {
+  min-height: 32px;
+  padding: 5px 11px;
+}
+.planTools #dropPlan:not(:disabled) {
+  color: #a3271b;
+}
+#build {
+  margin-left: auto;
+}
+.planBar svg,
+.planTools svg {
+  width: 15px;
+  height: 15px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.6;
+  stroke-linecap: round;
+  stroke-linejoin: round;
 }
 #plan button {
   padding: 8px 16px;
@@ -1126,8 +1160,13 @@ article #calc {
   .remove,
   .tabs button,
   .filterRow button,
+  .planBar > button,
+  .planTools button,
   .filterRow select {
     min-height: 44px;
+  }
+  #build {
+    margin-left: 0;
   }
   .star {
     width: 44px;
