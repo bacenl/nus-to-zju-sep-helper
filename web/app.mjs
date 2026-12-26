@@ -351,7 +351,8 @@ function mappingRow(c) {
         ? goals.includes(code)
           ? priority(code)
           : "Change"
-        : assess(byCode.get(code), done) === "Missing prerequisites"
+        : done.length &&
+            assess(byCode.get(code), done) === "Missing prerequisites"
           ? "Missing prerequisites"
           : "Check prerequisites",
       "mapped",
@@ -2180,7 +2181,7 @@ function mappingPanel(c) {
       results
         .map((m) => {
           const status = assess(m, done);
-          return `<div class="candidate"><button class="link" data-review="${esc(m.code)}">${esc(m.code + " · " + m.title)}</button><small>${code === m.code ? "Your choice" : goals.includes(m.code) ? "You want this · " + (related(c, m) ? priority(m.code) : "title doesn't look similar") : q ? (partTime(m) ? "For part-time degrees, ask if you can use it" : "Search result") : state.legacy[c.code]?.includes(m.code) ? "Previous candidate" : related(c, m) ? "Similar title" : "Loosely related, compare the outlines"} · ${statusText(status)}</small><div><button data-review="${esc(m.code)}">Check prerequisites</button>${status === "Already completed" && code !== m.code ? `<button data-unpass="${esc(m.code)}">I haven't passed this</button>` : ""}${status !== "Already completed" && code !== m.code ? '<button class="' + (ready(status) && related(c, m) ? "primary" : "") + '" data-pick="' + esc(m.code) + '">' + (code ? "Replace " + esc(code) : "Map to " + esc(m.code)) + "</button>" : ""}</div></div>`;
+          return `<div class="candidate"><button class="link" data-review="${esc(m.code)}">${esc(m.code + " · " + m.title)}</button><small>${code === m.code ? "Your choice" : goals.includes(m.code) ? "You want this · " + (related(c, m) ? priority(m.code) : "title doesn't look similar") : q ? (partTime(m) ? "For part-time degrees, ask if you can use it" : "Search result") : state.legacy[c.code]?.includes(m.code) ? "Previous candidate" : related(c, m) ? "Similar title" : "Loosely related, compare the outlines"} · ${fitNote(m)}</small><div><button data-review="${esc(m.code)}">Check prerequisites</button>${status === "Already completed" && code !== m.code ? `<button data-unpass="${esc(m.code)}">I haven't passed this</button>` : ""}${status !== "Already completed" && code !== m.code ? '<button class="' + (ready(status) && related(c, m) ? "primary" : "") + '" data-pick="' + esc(m.code) + '">' + (code ? "Replace " + esc(code) : "Map to " + esc(m.code)) + "</button>" : ""}</div></div>`;
         })
         .join("") ||
         (nus.courses.length
@@ -2541,7 +2542,8 @@ function renderOverview(all) {
       !ready(assess(byCode.get(code), done)),
   );
   const lacking = unchecked.filter(
-    (code) => assess(byCode.get(code), done) === "Missing prerequisites",
+    (code) =>
+      done.length && assess(byCode.get(code), done) === "Missing prerequisites",
   );
   const summary = goals.length
     ? `<button id="priorities"><b>${goals.length - missing.length}/${goals.length} modules you want have a match</b><small>${lacking.length ? "Missing prerequisites · " + esc(lacking.join(", ")) : unchecked.length ? "Check prerequisites · " + esc(unchecked.join(", ")) : missing.length ? "Still missing · " + esc(missing.map((x) => x + (profile.must.includes(x) ? " ★" : "")).join(", ")) : "In this plan · NUS still has to approve"} ›</small></button>`
