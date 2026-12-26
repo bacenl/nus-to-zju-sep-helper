@@ -79,7 +79,7 @@ export function openBuilder(app) {
       ),
     ].filter(Boolean);
     const content = `<div id="builder"><h2>Build plans for me</h2>
-    ${ideas.length ? `<h3>Ideas close to your degree</h3><p>Tap any you like. They go to Saved and into the plans below.</p><div class="chips">${ideas.map((c) => chip(`data-idea="${esc(c.code)}" title="${esc(app.when(c))}"`, all.includes(c), (all.includes(c) ? "✓ " : "+ ") + esc(c.title) + inChinese(c))).join("")}</div>` : ""}
+    ${ideas.length ? `<h3>Ideas close to your degree</h3><p>${all.length ? "Tap any you like. They go to Saved and into the plans below." : "Tap one you like and your first plan appears here."}</p><div class="chips">${ideas.map((c) => chip(`data-idea="${esc(c.code)}" title="${esc(app.when(c))}"`, all.includes(c), (all.includes(c) ? "✓ " : "+ ") + esc(c.title) + inChinese(c))).join("")}</div>` : ""}
     ${
       all.length
         ? `<h3>Must have</h3><p>Tap a course to lock it into every plan.</p>
