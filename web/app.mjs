@@ -9,6 +9,8 @@ import { pdfText, Unreadable } from "./pdf.mjs";
 import {
   partOf,
   normalize,
+  readRule,
+  begins,
   assess,
   ready,
   related,
@@ -62,7 +64,9 @@ const trees = await json("trees").catch(() => ({}));
 const bus = await json("bus").catch(() => null);
 const byCode = new Map(
   nus.courses.map((m) => {
-    m.rule = normalize(trees.year === nus.year ? trees.trees?.[m.code] : null);
+    m.rule =
+      normalize(trees.year === nus.year ? trees.trees?.[m.code] : null) ||
+      readRule(m.prerequisite, parseInt(nus.year));
     return [m.code, m];
   }),
 );
@@ -1839,6 +1843,22 @@ function mappingPanel(c) {
   let focus;
   function graph(node, trail = []) {
     if (!node) return "";
+    if (node.prefix) {
+      const codes = [
+        ...new Set(
+          [...staged, ...byCode.keys()].filter((x) => begins(x, node.prefix)),
+        ),
+      ];
+      // A few are easy to tick here. A long list goes in My NUS modules.
+      const shown =
+        codes.length > 8 ? codes.filter((x) => staged.has(x)) : codes;
+      return (
+        `<p class="anyOf">${node.min > 1 ? node.min + " modules" : "Any module"} starting with <b>${esc(node.prefix)}</b></p>` +
+        shown
+          .map((code) => graph({ ...node, prefix: "", code }, trail))
+          .join("")
+      );
+    }
     if (node.code) {
       const child = byCode.get(node.code);
       const expand =

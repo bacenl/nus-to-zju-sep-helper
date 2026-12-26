@@ -2,6 +2,9 @@ import { completed } from "./core.mjs";
 // Return null for unsupported rules. Missing text is not proof of eligibility.
 export function normalize(raw) {
   if (typeof raw === "string") {
+    // NUSMods writes "any course beginning with FIN2704" as FIN2704%.
+    const any = /^([A-Z]{2,6}\d{0,4}[A-Z]?)%(?::([A-Z][+-]?))?$/.exec(raw);
+    if (any) return { prefix: any[1], grade: any[2] };
     const m = /^([A-Z]{2,6}\d{4}[A-Z]{0,3})(?::([A-Z][+-]?))?$/.exec(raw);
     return m ? { code: m[1], grade: m[2] } : null;
   }
@@ -14,8 +17,103 @@ export function normalize(raw) {
   const children = list.map(normalize);
   return children.every(Boolean) ? { children, min } : null;
 }
+// Read the rule from NUS's own sentence, which follows a fixed wording. Every word
+// must be understood, or the answer is null and the student reads it instead.
+export function readRule(text, year) {
+  const start = /^\s*if undertaking an undergraduate degree then\s*/i;
+  if (!text || !start.test(text)) return null;
+  // NUS puts retired codes in quotes.
+  let rest = text.replace(start, "").replaceAll('"', "").trim();
+  const take = (pattern) => {
+    const m = new RegExp("^\\s*(?:" + pattern + ")", "i").exec(rest);
+    if (m) rest = rest.slice(m[0].length);
+    return m;
+  };
+  const fail = () => {
+    throw Error("unsupported");
+  };
+  const grade = () => take("at a grade of at least ([A-F][+-]?|CS)\\b")?.[1];
+  function course() {
+    const any = take(
+      "any courses?(?: \\(modules\\))? beginning with ([A-Z]{2,6}\\d{0,4}[A-Z]?)(?![A-Z0-9])",
+    );
+    if (any) return { prefix: any[1].toUpperCase() };
+    const one = take("([A-Z]{2,6}\\d{4}[A-Z]{0,3})(?![A-Z0-9])") || fail();
+    return { code: one[1].toUpperCase() };
+  }
+  function courses() {
+    const count = take("(\\d+|all) of\\b")?.[1].toLowerCase();
+    // Commas part the groups, slashes the choices within one.
+    const groups = [];
+    do {
+      const group = [course()];
+      while (take("/")) group.push(course());
+      const g = grade();
+      groups.push(group.map((x) => (g ? { ...x, grade: g } : x)));
+    } while (take(","));
+    const list =
+      groups.length === 1
+        ? groups[0]
+        : groups.map((g) => (g.length > 1 ? { children: g, min: 1 } : g[0]));
+    const min = count === "all" ? list.length : +(count || 1);
+    if (list.length === 1 && list[0].prefix && min > 0)
+      return { ...list[0], min };
+    // Several commas without a number say nothing about how many are needed.
+    if (min < 1 || min > list.length || (!count && groups.length > 1)) fail();
+    // One "any course beginning with" can be met several times over.
+    if (min > 1 && count !== "all" && list.some((x) => x.prefix)) fail();
+    return list.length === 1 ? list[0] : { children: list, min };
+  }
+  function term() {
+    if (take("\\(")) {
+      const inner = all();
+      take("\\)") || fail();
+      return inner;
+    }
+    const from = take(
+      "must be in one of the cohorts from (\\d{4}) inclusive",
+    )?.[1];
+    // Everyone still studying joined since then.
+    if (from) return +from <= year - 4 ? "always" : fail();
+    const since = take(
+      "if in one of the cohorts from (\\d{4}) inclusive then\\b",
+    )?.[1];
+    if (since) return +since <= year - 4 ? term() : fail();
+    take("must have completed\\b") || fail();
+    return courses();
+  }
+  function all() {
+    const list = [term()];
+    let word;
+    for (let m; (m = take("(and|or)\\b"));) {
+      const next = m[1].toLowerCase();
+      // "A and B or C" can be read two ways.
+      if (word && word !== next) fail();
+      word = next;
+      list.push(term());
+    }
+    if (word === "or" && list.includes("always")) return "always";
+    const real = list.filter((x) => x !== "always");
+    if (real.length < 2) return real[0] || "always";
+    return { children: real, min: word === "or" ? 1 : real.length };
+  }
+  try {
+    const rule = all();
+    return rest.trim() || rule === "always" ? null : rule;
+  } catch {
+    return null;
+  }
+}
+// ST means ST2334 but not STX1000.
+export const begins = (code, prefix) =>
+  code.startsWith(prefix) &&
+  (/\d/.test(prefix) || /^\d/.test(code.slice(prefix.length)));
 export function met(node, done) {
   if (!node) return false;
+  if (node.prefix)
+    return (
+      done.filter((code) => begins(code, node.prefix)).length >= (node.min || 1)
+    );
   if (node.code) return done.includes(node.code);
   return node.children.filter((child) => met(child, done)).length >= node.min;
 }

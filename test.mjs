@@ -102,6 +102,7 @@ import { readFileSync } from "node:fs";
 import { understand, vocabulary } from "./web/core.mjs";
 import {
   normalize,
+  readRule,
   assess,
   met,
   closest,
@@ -361,4 +362,43 @@ test("a vague one-word title does not match a longer one", () => {
 test("reads the part of a series from a title", () => {
   const titles = ["Quantum Mechanics II", "Robotics Ⅰ", "Calculus 3", "Optics"];
   assert.deepEqual(titles.map(partOf), [2, 1, 3, 0]);
+});
+test("reads a prerequisite from NUS's sentence, or gives up", () => {
+  const read = (s) =>
+    readRule("If undertaking an Undergraduate Degree THEN " + s, 2026);
+  const fin = read(
+    "( must have completed 1 of any Courses beginning with FIN2704 at a grade of at least D and must be in one of the cohorts from 2017 inclusive )",
+  );
+  assert(met(fin, ["FIN2704X"]));
+  assert(!met(fin, ["FIN2705"]));
+  const two = read(
+    "( must have completed 2 of MLE1001B, MLE2001A, MLE1002/MLE2104 at a grade of at least D)",
+  );
+  assert(!met(two, ["MLE1002", "MLE2104"]));
+  assert(met(two, ["MLE1002", "MLE2001A"]));
+  assert(
+    !met(
+      read("must have completed all of CS1010/CS1231 at a grade of at least D"),
+      ["CS1010"],
+    ),
+  );
+  const many = read(
+    "(if in one of the cohorts from 2021 inclusive THEN must have completed 2 of any Courses (Modules) beginning with GE4 at a grade of at least D)",
+  );
+  assert(!met(many, ["GE4220", "GE3204"]));
+  assert(met(many, ["GE4220", "GE4221"]));
+  for (const s of [
+    "( must have completed CS1010 AND the student must have achieved at least 80 units prior to enrolment)",
+    "must have completed CS1010 and must have completed CS1231 or must have completed MA1100",
+    "must be in one of the cohorts from 2025 inclusive and must have completed CS1010",
+    "( must have completed CS1010",
+  ])
+    assert.equal(read(s), null, s);
+  assert.equal(
+    readRule(
+      "If undertaking a Graduate Degree Coursework THEN must have completed CS5250",
+      2026,
+    ),
+    null,
+  );
 });
