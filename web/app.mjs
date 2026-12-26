@@ -598,6 +598,12 @@ const languageNote = {
     "ZJU marks a class as taught in a foreign language. This is usually English. Check with the department.",
   双语: "ZJU marks a class as taught in Chinese and a foreign language, usually English.",
 };
+// None of these classes is marked as taught in English or bilingually.
+const unmarked = (sections) =>
+  !sections.some((s) =>
+    Object.keys(languages).some((k) => s.teachingMode?.includes(k)),
+  );
+const littleChinese = () => ["none", "basic"].includes(profile.about.chinese);
 function languageTag(c) {
   const v = Object.keys(languages).find((k) =>
     c.sections.some((s) => s.teachingMode?.includes(k)),
@@ -997,6 +1003,11 @@ function render() {
           `ZJU may not let you take ${c.title}. The class is marked “${note.text}”.`,
         );
     }
+  const chinese = all.filter((c) => unmarked([section(c)]));
+  if (!demo && littleChinese() && chinese.length)
+    warnings.push(
+      `Probably taught in Chinese: ${chinese.map((c) => c.title).join(", ")}. Ask the department before you count on ${chinese.length > 1 ? "them" : "it"}.`,
+    );
   const travel = trips(
     active.map((c) => ({ course: c, section: section(c) })),
     term,
@@ -1133,6 +1144,9 @@ const setup = onboarding({
     const best = timed.sort((a, b) => !!wantedMatch(b) - !!wantedMatch(a));
     return {
       near: found.length,
+      english: littleChinese()
+        ? found.filter((c) => !unmarked(sectionsOf(c))).length
+        : null,
       best: best.slice(0, 3).map((c) => ({
         title: c.title,
         note: [
@@ -1588,9 +1602,7 @@ $("#build").onclick = () =>
     inChinese: (c, s) =>
       profile.about.chinese !== "class" &&
       c.sections.length > 0 &&
-      !(s ? [s] : c.sections).some((x) =>
-        Object.keys(languages).some((k) => x.teachingMode?.includes(k)),
-      ),
+      unmarked(s ? [s] : c.sections),
     pool: () =>
       courses.filter(
         (c) =>
