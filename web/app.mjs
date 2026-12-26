@@ -48,6 +48,7 @@ import {
   types,
   headings,
   englishPart,
+  forYear,
 } from "./zju.mjs";
 const $ = (s) => document.querySelector(s);
 // The button in a list that does what this one did before a redraw.
@@ -1850,7 +1851,11 @@ $("#build").onclick = () =>
     // general ones mixed in for a student who wants something different.
     ideas: (pool) => {
       const fresh = (department) =>
-        search({ department, timed: true }).filter((c) => !pool.includes(c));
+        search({ department, timed: true }).filter(
+          (c) =>
+            !pool.includes(c) &&
+            sectionsOf(c).some((s) => forYear(s.audience, profile.about.year)),
+        );
       const near = nearDepartments(profile.about).size ? fresh("near") : [];
       near.sort((a, b) => !!wantedMatch(b) - !!wantedMatch(a));
       // Two for each module the student wants and has no course for yet.

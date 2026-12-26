@@ -131,6 +131,20 @@ function yearsText(text) {
     ? `For Years ${which[0]} to ${which.at(-1)}`
     : `For Year ${which[0]} students`;
 }
+// False when a class names years of study and the student's isn't one of them.
+export function forYear(raw, year) {
+  const n = +/\d/.exec(year || "")?.[0];
+  const text = audience(raw)?.text || "";
+  if (!n) return true;
+  if (/^For first-year/.test(text)) return n === 1;
+  if (/^For younger years/.test(text)) return n <= 2;
+  if (/^For the middle years/.test(text)) return n === 2 || n === 3;
+  if (/^For older years/.test(text)) return n >= 3;
+  const [, from, rest] = /^For Years? (\d)(.*)/.exec(text) || [];
+  if (!from) return true;
+  if (/above/.test(rest)) return n >= +from;
+  return n >= +from && n <= +(/to (\d)/.exec(rest)?.[1] || from);
+}
 function readAudience(text) {
   const note = (level, english) => ({ level, text: english, zh: text });
   if (/非(国际学生|留学生)/.test(text))
