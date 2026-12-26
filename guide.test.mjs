@@ -124,6 +124,10 @@ test("search finds the question a student means", () => {
   assert.equal(first("Wi-Fi"), "wifi");
   assert.equal(first("airport"), "airport");
   assert.equal(first("sick"), "doctor");
+  assert.equal(first("food"), "food");
+  assert.equal(first("halal"), "halal");
+  assert.equal(first("I don't eat pork"), "halal");
+  assert.equal(first("vegetarian"), "vegetarian");
   assert.deepEqual(findAnswers(guide, "zzzz"), []);
   assert.equal(findAnswers(guide, " ").length, guide.questions.length);
 });

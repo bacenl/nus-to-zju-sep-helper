@@ -356,6 +356,54 @@
       ]
     },
     {
+      "id": "food",
+      "topic": "live",
+      "q": "Where can I get food on campus?",
+      "a": "Every Hangzhou campus has canteens. Lunch is usually 11:00–13:00 and dinner 16:30–18:30, and some places stay open later. Pay with your campus card.\n\nSome canteens close or move during holidays, so check the notice before a break.",
+      "sources": [
+        {
+          "title": "ZJU catering service: canteens (Chinese)",
+          "url": "https://zulg.zju.edu.cn/guide/food.htm"
+        },
+        {
+          "title": "ZJU dining halls (English, 2023)",
+          "url": "https://www.zju.edu.cn/english/DiningHalls/list.htm"
+        },
+        {
+          "title": "ZJU guidebook for exchange students, 2026",
+          "url": "https://iczu.zju.edu.cn/iczuen/2026/0303/c90357a3137038/page.htm"
+        }
+      ]
+    },
+    {
+      "id": "halal",
+      "topic": "live",
+      "q": "Is there halal food, or food without pork?",
+      "a": "Yes. Look for the Minzu Canteen (民族餐厅), which ZJU lists as serving halal food. On Zijingang it's on the 2nd floor of the main canteen building. On Yuquan it's next to Yishantang (怡膳堂), near Dormitory 12.\n\nZJU's 2023 English list also shows one on Xixi, but its current page doesn't. We found none listed on Huajiachi or Zhijiang. We couldn't find halal certificates, so ask at the canteen if you need one.\n\nTo say you don't eat pork: 我不吃猪肉 (wǒ bù chī zhūròu).",
+      "sources": [
+        {
+          "title": "ZJU dining halls (English, 2023)",
+          "url": "https://www.zju.edu.cn/english/DiningHalls/list.htm"
+        },
+        {
+          "title": "ZJU catering service: canteens (Chinese)",
+          "url": "https://zulg.zju.edu.cn/guide/food.htm"
+        }
+      ]
+    },
+    {
+      "id": "vegetarian",
+      "topic": "live",
+      "q": "Is there vegetarian food?",
+      "a": "We couldn't confirm a vegetarian canteen or counter that is open now. Some canteens are self-service, so you can choose dishes one by one. Ask first, because a vegetable dish can contain meat or lard.\n\nTo say you're vegetarian: 我吃素 (wǒ chī sù).",
+      "sources": [
+        {
+          "title": "ZJU catering service: canteens (Chinese)",
+          "url": "https://zulg.zju.edu.cn/guide/food.htm"
+        }
+      ]
+    },
+    {
       "id": "doctor",
       "topic": "live",
       "q": "Where do I go if I'm sick?",
