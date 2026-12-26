@@ -38,7 +38,7 @@ Open the NUS units counter under your selected courses. Enter the individual res
 ## Privacy
 
 - There is no Crossing account, tracking or advertising. Your answers to the first questions, modules, plans and notes are saved only in your browser.
-- The browser blocks the page from fetching or sending data to any site except the one it came from and NUSMods. A prerequisite lookup tells NUSMods which public module code you asked about.
+- The browser blocks the page from fetching or sending data to any site except the one it came from and NUSMods. Pressing **Check prerequisites** tells NUSMods which public module code you asked about.
 - Information leaves your computer in two other cases, both started by you. **Ask AI** sends your questions to OpenAI, with your year, faculty, degree, Chinese level, modules and plans while that box is ticked. **Send feedback** opens a public GitHub issue once a repository is set, and otherwise saves a file on your computer.
 - The local app listens only on your own computer and refuses requests from other websites. It never asks for your ZJU password. You type that into ZJU's own page when collecting courses.
 - Collected ZJU data, sign-ins and feedback are ignored by git. `node check-private.mjs` checks everything git would publish.

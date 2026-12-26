@@ -691,9 +691,9 @@ function render() {
     }
     const { c } = m;
     const long = m.end - m.start + 1;
-    const room = [
-      ...new Set((section(c).room || "").split(/[;；]\s*/)),
-    ].join("; ");
+    const room = [...new Set((section(c).room || "").split(/[;；]\s*/))].join(
+      "; ",
+    );
     // One shape per class, with a line across it at every break.
     const cells =
       Array.from(
@@ -1255,6 +1255,7 @@ render();
 function mappingPanel(c) {
   const staged = new Set(done);
   const saved = () => state.maps[c.code]?.[0];
+  const asked = new Set();
   let focus;
   function graph(node, trail = []) {
     if (!node) return "";
@@ -1306,7 +1307,7 @@ function mappingPanel(c) {
       `<button id="back">← Candidates</button><h3>${esc(m.code + " · " + m.title)}</h3>
   <p>${esc(m.description)}</p><p>${esc(m.units)} units · <a href="https://nusmods.com/courses/${encodeURIComponent(m.code)}" target="_blank" rel="noreferrer">NUSMods ↗</a></p>
   <h3>Prerequisites</h3><p>Tick courses you completed. Earlier requirements are for reference. Only the direct requirements count for this mapping.</p>
-  ${!m.rule && m.prerequisite ? '<button id="fetchTree">Look up prerequisite graph on NUSMods</button>' : ""}
+  ${!m.rule && m.prerequisite ? '<button id="fetchTree">Get tick boxes from NUSMods</button>' : ""}
   <div class="tree">${graph(m.rule, [m.code]) || esc(m.prerequisite || "No prerequisites listed.")}</div>
   ${m.rule ? "<details><summary>Full requirement text</summary>" + esc(m.prerequisite) + "</details>" : ""}
   <p>Preclusions · ${esc(m.preclusion || "None listed")}</p><p id="progress" role="status"></p>
@@ -1314,10 +1315,10 @@ function mappingPanel(c) {
   <p id="notice">Confirming a mapping does not save your ticks.</p>`,
     );
     const fetchTree = $("#fetchTree");
-    if (fetchTree)
+    if (fetchTree) {
       fetchTree.onclick = async () => {
         fetchTree.disabled = true;
-        fetchTree.textContent = "Checking NUSMods…";
+        fetchTree.textContent = "Getting tick boxes from NUSMods…";
         try {
           // The local server asks NUSMods for us. A hosted page has no server.
           const local = ["127.0.0.1", "localhost"].includes(location.hostname);
@@ -1332,7 +1333,8 @@ function mappingPanel(c) {
           const found = await response.json();
           m.rule = normalize(local ? found.tree : found.prereqTree);
           if (!m.rule) {
-            fetchTree.textContent = "Complex rule · Check the text below";
+            fetchTree.textContent =
+              "No tick boxes for this rule. Read it below.";
             return;
           }
           if (fetchTree.isConnected) {
@@ -1340,10 +1342,16 @@ function mappingPanel(c) {
             list();
           }
         } catch {
-          fetchTree.textContent = "Lookup failed · Retry";
+          fetchTree.textContent = "Couldn't reach NUSMods. Try again";
           fetchTree.disabled = false;
         }
       };
+      // They already asked to check. A second press only retries.
+      if (!asked.has(m.code)) {
+        asked.add(m.code);
+        fetchTree.click();
+      }
+    }
     $("#back").onclick = () => {
       focus = null;
       match();

@@ -67,7 +67,6 @@ try {
   await page.locator('#results [data-assoc="0"]').click();
   await page.locator("#query").fill("CS9999");
   await page.locator('[data-review="CS9999"]').first().click();
-  await page.locator("#fetchTree").click();
   await page.locator('[data-node="CS1010"]').waitFor();
   assert.deepEqual(outside, [
     "https://api.nusmods.com/v2/2026-2027/modules/CS9999.json",
