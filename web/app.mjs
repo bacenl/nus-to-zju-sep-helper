@@ -1316,15 +1316,12 @@ $("#build").onclick = () =>
         .map((x) => ({ ...x, from: c }));
     },
     ideas: (pool) => {
-      const near = nearDepartments(profile.about).size > 0;
-      const found = search({ department: near ? "near" : "", timed: true });
-      return {
-        near,
-        courses: found
-          .filter((c) => !pool.includes(c))
-          .sort((a, b) => !!wantedMatch(b) - !!wantedMatch(a))
-          .slice(0, 6),
-      };
+      // Without a degree there is nothing to go on, and random courses don't help.
+      if (!nearDepartments(profile.about).size) return [];
+      return search({ department: "near", timed: true })
+        .filter((c) => !pool.includes(c))
+        .sort((a, b) => !!wantedMatch(b) - !!wantedMatch(a))
+        .slice(0, 6);
     },
     take: (code) => {
       state.short.push(code);
