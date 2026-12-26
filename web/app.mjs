@@ -140,6 +140,8 @@ for (const m of nus.courses) {
 // belong to part-time degrees.
 const mappable = (m) =>
   /^[A-Z]{2,6}[1-4]/.test(m.code) &&
+  // CS3241R is a one-unit add-on to CS3241, not a module to replace.
+  !(/\dR$/.test(m.code) && Number(m.units) < 2) &&
   !/^T(CE|CN|CX|EE|IC|IE|MA|ME|SC|TG)\d/.test(m.code) &&
   !/\b(internship|thesis|dissertation|independent study|honours project|urops?|exchange)\b/i.test(
     m.title,
