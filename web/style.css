@@ -1592,3 +1592,7 @@ article #calc {
   background: #fff0cc;
   color: #7a4a00;
 }
+#alerts .trip {
+  background: var(--blue-soft);
+  color: var(--ink);
+}

@@ -1,6 +1,7 @@
 import { projection, limit } from "./credits.mjs";
 import { openBuilder } from "./builder.mjs";
 import { backupsFor, openBackups } from "./backup.mjs";
+import { campusNames, campusOf, tripText, trips } from "./travel.mjs";
 import { openPack } from "./mapping.mjs";
 import { onboarding, summary } from "./onboard.mjs";
 import { nearDepartments } from "./degrees.mjs";
@@ -44,6 +45,7 @@ const pilot = await json("pilot"),
   data = await json("local").catch(() => pilot);
 const nus = await json("nus").catch(() => ({ courses: [] }));
 const trees = await json("trees").catch(() => ({}));
+const bus = await json("bus").catch(() => null);
 const byCode = new Map(
   nus.courses.map((m) => {
     m.rule = normalize(trees.year === nus.year ? trees.trees?.[m.code] : null);
@@ -198,7 +200,7 @@ function card(c) {
   const free = filters.fits && !selected(c) ? openClasses(c)[0] : undefined;
   const more = c.sections.length - 1;
   const place = departments[c.department] || c.department;
-  return `<div class="course finderRow ${selected(c) ? "chosen" : ""}"><div class="info"><div class="meta"><b>${esc(c.code)}</b><span>${c.credit} ZJU credits</span>${languageTag(c)}${place ? "<span>" + esc(place) + "</span>" : ""}</div><button class="link" data-open="${c.i}"><span lang="zh">${esc(c.zh)}</span>${c.zh !== c.title ? "<span>" + esc(c.title) + "</span>" : ""}</button><small>${esc(when(section(c, free)))}${more > 0 ? " · " + more + (more > 1 ? " more classes" : " more class") : ""}${c.requires ? " <em>Has ZJU prerequisites</em>" : ""}</small></div>
+  return `<div class="course finderRow ${selected(c) ? "chosen" : ""}"><div class="info"><div class="meta"><b>${esc(c.code)}</b><span>${c.credit} ZJU credits</span>${languageTag(c)}${place ? "<span>" + esc(place) + "</span>" : ""}</div><button class="link" data-open="${c.i}"><span lang="zh">${esc(c.zh)}</span>${c.zh !== c.title ? "<span>" + esc(c.title) + "</span>" : ""}</button><small>${esc(when(section(c, free)) + campus(section(c, free)))}${more > 0 ? " · " + more + (more > 1 ? " more classes" : " more class") : ""}${c.requires ? " <em>Has ZJU prerequisites</em>" : ""}</small></div>
  <div class="actions"><button class="star" data-star="${c.i}" aria-pressed="${saved}" title="${saved ? "Remove from saved" : "Save for later"}" aria-label="${saved ? "Unsave" : "Save"} ${esc(c.title)}">${saved ? "★" : "☆"}</button>${toggle(c)}</div>
  ${mappingRow(c)}</div>`;
 }
@@ -234,6 +236,8 @@ function section(c, index = picked()[c.code] ?? 0) {
   );
 }
 const termName = (t) => [...t].map((k) => terms[k]).join(" + ");
+const campus = (s) =>
+  campusOf(s) ? " · " + campusNames[campusOf(s)] + " campus" : "";
 const when = (s) =>
   s.meetings
     .map(
@@ -673,7 +677,20 @@ function render() {
         warnings.push(
           c.title + " and " + b.title + " clash in " + terms[term] + ".",
         );
-  html("#alerts", warnings.map((w) => "<p>" + esc(w) + "</p>").join(""));
+  const travel = trips(
+    active.map((c) => ({ course: c, section: section(c) })),
+    term,
+  ).map((t) => tripText(bus, t));
+  html(
+    "#alerts",
+    warnings.map((w) => "<p>" + esc(w) + "</p>").join("") +
+      travel
+        .map(
+          (t) =>
+            `<p class="${t.ok ? "trip" : ""}">🚌 ${esc(t.text)} <button class="text" data-guide-trip="${esc(JSON.stringify(t.trip))}">See buses</button></p>`,
+        )
+        .join(""),
+  );
   // Odd and even weeks of one class share a block when they overlap.
   const blocks = [];
   for (const c of active)
@@ -755,7 +772,7 @@ function render() {
       .map((c) => {
         const s = section(c),
           code = state.maps[c.code]?.[0];
-        return `<div class="pick c${hue(c)}"><button class="link" data-open="${c.i}">${esc(c.title)}</button><button class="remove" data-toggle="${c.i}" aria-label="Remove ${esc(c.title)} from ${esc(planName())}">×</button>${demo ? "" : `<button class="lock" data-hold="${esc(c.code)}" aria-pressed="${state.locked.includes(c.code)}" title="Keep this course in every plan we build">${state.locked.includes(c.code) ? "🔒 Must have" : "Must have?"}</button>`}<small>${s.meetings.length ? esc(when(s) + " · " + termName(s.term)) : `Time not listed · <button class="text" data-times="${c.i}">Add a time</button>`}</small><small>${esc(c.code)} · <button class="text" data-assoc="${c.i}">${code ? "Maps to " + esc(code) : "Find an NUS match"}</button></small>${demo ? "" : backupLine(c, all)}</div>`;
+        return `<div class="pick c${hue(c)}"><button class="link" data-open="${c.i}">${esc(c.title)}</button><button class="remove" data-toggle="${c.i}" aria-label="Remove ${esc(c.title)} from ${esc(planName())}">×</button>${demo ? "" : `<button class="lock" data-hold="${esc(c.code)}" aria-pressed="${state.locked.includes(c.code)}" title="Keep this course in every plan we build">${state.locked.includes(c.code) ? "🔒 Must have" : "Must have?"}</button>`}<small>${s.meetings.length ? esc(when(s) + " · " + termName(s.term) + campus(s)) : `Time not listed · <button class="text" data-times="${c.i}">Add a time</button>`}</small><small>${esc(c.code)} · <button class="text" data-assoc="${c.i}">${code ? "Maps to " + esc(code) : "Find an NUS match"}</button></small>${demo ? "" : backupLine(c, all)}</div>`;
       })
       .join("") ||
       (localStorage.getItem("hideSteps")

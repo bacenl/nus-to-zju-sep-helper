@@ -174,9 +174,17 @@ function show(next = view) {
   panel.scrollTop = 0;
 }
 
+// A travel warning in the plan opens the buses for that trip.
+document.addEventListener("click", (event) => {
+  const link = event.target.closest("[data-guide-trip]");
+  if (!link) return;
+  Object.assign(trip, JSON.parse(link.dataset.guideTrip));
+  view = "buses";
+  open.click();
+});
 open.onclick = async () => {
   panel.showModal();
-  if (data) return;
+  if (data) return show();
   body.innerHTML = "<p role='status'>Loading…</p>";
   try {
     const [guide, bus] = await Promise.all([
