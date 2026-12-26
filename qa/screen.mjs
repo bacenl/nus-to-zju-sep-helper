@@ -67,6 +67,13 @@ async function start() {
     );
   });
   await context.addInitScript(() => (window.print = () => window.__print()));
+  // What the page copies is what the student pastes next.
+  await context.exposeBinding("__copy", (_, text) => (clipboard = text));
+  await context.addInitScript(() =>
+    Object.defineProperty(navigator, "clipboard", {
+      value: { writeText: (text) => window.__copy(text) },
+    }),
+  );
   // What an earlier visit left in the browser.
   if (persona.saved)
     await context.addInitScript((saved) => {
