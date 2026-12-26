@@ -2162,7 +2162,7 @@ function renderOverview(all) {
   html(
     "#overview",
     summary +
-      `<button id="credits"><b>${p.missing ? "About " + range(roughTotal(p)) : (p.estimated ? "Estimated · " : p.total ? "Entered · " : "") + p.total} / ${limit} NUS units</b><small>${!mapped ? "Courses count once you pick an NUS match" : p.missing ? "Rough guess, NUS decides" + (p.duplicates.length ? " · two courses map to the same module" : "") : p.over ? p.over + " over cap" : p.duplicates.length ? "Two courses map to the same module" : "Credit calculator"} ›</small></button>` +
+      `<button id="credits"><b>${!mapped && all.length ? "About " + range(roughTotal({ rows: p.rows.map((r) => ({ ...r, target: "any", value: r.manual ? r.value : null })) })) : p.missing ? "About " + range(roughTotal(p)) : (p.estimated ? "Estimated · " : p.total ? "Entered · " : "") + p.total} / ${limit} NUS units</b><small>${!mapped ? (all.length ? "Only if each gets an NUS match" : "Courses count once you pick an NUS match") : p.missing ? "Rough guess, NUS decides" + (p.duplicates.length ? " · two courses map to the same module" : "") : p.over ? p.over + " over cap" : p.duplicates.length ? "Two courses map to the same module" : "Credit calculator"} ›</small></button>` +
       `<button id="packBtn"><b>📄 Mapping pack</b><small>${mapped ? mapped + (mapped > 1 ? " courses" : " course") + " ready to save as one PDF" : "Everything NUS asks for, in one PDF"} ›</small></button>`,
   );
   $("#packBtn").onclick = () => mappingPack(all);
