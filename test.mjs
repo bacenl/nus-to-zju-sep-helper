@@ -89,7 +89,13 @@ test("completed modules and suggestions", () => {
 test("50 course search limit", () =>
   assert.equal(parseListing(row.repeat(50)).length, 50));
 import { readFileSync } from "node:fs";
-import { normalize, assess, met, closest } from "./web/requirements.mjs";
+import {
+  normalize,
+  assess,
+  met,
+  closest,
+  related,
+} from "./web/requirements.mjs";
 import { derive, merge } from "./ingest.mjs";
 import { verified } from "./outline.mjs";
 const { trees } = JSON.parse(readFileSync("web/trees.json"));
@@ -213,4 +219,9 @@ test("shows a rough range until units are entered", () => {
   const [a, b, c] = [3, 2, 4].map((credit, i) => ({ code: "x" + i, credit }));
   const p = projection([a, b, c], { x0: ["EC1"], x1: ["EC2"] }, { x1: 4 });
   assert.deepEqual(roughTotal(p), [8, 9]);
+});
+test("keeps buildings and computers apart", () => {
+  const c = { title: "Computer Architecture", zh: "" };
+  assert(related(c, { title: "Computer Architecture" }));
+  assert(!related(c, { title: "History & Theory of Architecture II" }));
 });

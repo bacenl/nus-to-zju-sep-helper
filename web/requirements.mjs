@@ -47,8 +47,7 @@ export const keywords = (s) =>
             "advanced",
             "intermediate",
             "international",
-            "computer",
-          ].includes(x),
+            ].includes(x),
       ) || [],
   );
 export function related(c, m) {
