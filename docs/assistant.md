@@ -93,6 +93,8 @@ The first model OpenAI lists for the account is used. Set `CROSSING_CHAT_MODEL` 
 
 ### Trying it without ChatGPT
 
-On 27 December 2026 Claude played the AI in seven conversations through the real chat panel, with 635 real courses. It saw only what the service would receive. Every class it showed existed, and none of the 17 timetables had a clash. ChatGPT may word or judge things differently.
+On 27 December 2026 Claude played the AI in 13 conversations through the real chat panel, first with 635 real courses and then with all 2,363. It saw only what the service would receive. Every class it showed existed, and none of the 25 timetables had a clash. ChatGPT may word or judge things differently.
+
+The chat never offers classes ZJU keeps for medical degree students, minors or students who are not international. For other named groups the card says who the class is for. Classes without a readable time are marked, because they can't be checked for clashes.
 
 **Not yet verified:** a real sign-in, the model list and a real answer. `check-assist.mjs` covers these with a fake OpenAI built from the documentation.

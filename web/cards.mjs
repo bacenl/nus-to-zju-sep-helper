@@ -31,7 +31,8 @@ const languages = {
 };
 const facts = (x) =>
   [
-    x.timed && x.times.replace(/ \(period[^)]*?(, \w+ weeks only)?\)/g, "$1"),
+    x.times !== "unknown" &&
+      x.times.replace(/ \(period[^)]*?(, \w+ weeks only)?\)/g, "$1"),
     season(x.term),
     ...x.campus,
     x.c.credit + (x.c.credit === 1 ? " credit" : " credits"),
@@ -49,7 +50,11 @@ const badges = (x) =>
       x.compare &&
         x.clashes.length > 0 &&
         chip("⚠ Clashes with " + x.clashes.join(", "), "bad"),
-      !x.timed && chip("Time not listed", "warn"),
+      !x.timed &&
+        chip(
+          x.times === "unknown" ? "Time not listed" : "Can't check for clashes",
+          "warn",
+        ),
       x.c.requires && chip("Check ZJU prerequisites", "warn"),
       x.audience && chip("For " + x.audience, "warn"),
       x.left > 0 && x.left < 6 && chip(x.left + " places left", "warn"),
