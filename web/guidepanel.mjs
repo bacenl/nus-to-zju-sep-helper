@@ -194,7 +194,9 @@ document.addEventListener("click", async (event) => {
   answer.open = true;
   answer.scrollIntoView({ block: "center" });
 });
+let openedAt = 0;
 open.onclick = async () => {
+  openedAt = Date.now();
   panel.showModal();
   if (data) return show();
   body.innerHTML = "<p role='status'>Loading…</p>";
@@ -212,7 +214,9 @@ open.onclick = async () => {
 };
 panel.querySelector("#guideClose").onclick = () => panel.close();
 panel.addEventListener("click", (event) => {
-  if (event.target === panel) return panel.close();
+  // The second half of a double-click lands beside the window it just opened.
+  if (event.target === panel)
+    return Date.now() - openedAt > 500 && panel.close();
   const button = event.target.closest("button");
   if (!button || !data) return;
   const press = (key) => {
