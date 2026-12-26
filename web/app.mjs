@@ -274,10 +274,9 @@ let closestTo;
 // Weaker leads for the mapping window, when a title has no full match.
 function leads(c) {
   closestTo ||= closest(nus.courses.filter(mappable));
-  return closerFirst(closestTo(c.title, 12).filter((m) => suits(c, m))).slice(
-    0,
-    5,
-  );
+  return closerFirst(
+    oneEach(closestTo(c.title, 20).filter((m) => suits(c, m))),
+  ).slice(0, 5);
 }
 // related() needs every keyword, so the rarest one already narrows the search.
 function titlePool(c) {
