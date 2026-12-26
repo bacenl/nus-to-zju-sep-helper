@@ -169,3 +169,22 @@ test("a dropped connection is waited out, a sign-out is not", async () => {
   await assert.rejects(broken("index"), /status 500/);
   assert.equal(errors, 4);
 });
+test("a prerequisite box that says none is not a prerequisite", () => {
+  const read = (prerequisites) =>
+    toApp({
+      year: "2031-2032",
+      semester: "2",
+      date: "2032-01-02T00:00:00Z",
+      courses: [
+        {
+          code: "AB1000M",
+          zh: "例",
+          requires: true,
+          classes: [],
+          details: { prerequisites },
+        },
+      ],
+    }).courses[0].requires;
+  assert.equal(read("无"), false);
+  assert.equal(read("微积分"), true);
+});
