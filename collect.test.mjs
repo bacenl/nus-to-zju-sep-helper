@@ -1,7 +1,15 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { toApp } from "./to-app.mjs";
-import { parseDetails, pickClass, plain, readTerm, sweep } from "./collect.mjs";
+import {
+  SignedOut,
+  parseDetails,
+  pickClass,
+  plain,
+  portal,
+  readTerm,
+  sweep,
+} from "./collect.mjs";
 
 // Behaves like the portal search: prefix filters and a hard 50-row cap.
 function fakeSearch(codes) {
@@ -136,4 +144,28 @@ test("conversion keeps class details and reads odd weeks", () => {
   assert.equal(a.places, "3/40");
   assert.deepEqual(b.meetings, [{ day: 0, start: 1, end: 2, weeks: "odd" }]);
   assert.equal(b.raw, "周一第1,2节{单周}");
+});
+test("a dropped connection is waited out, a sign-out is not", async () => {
+  let calls = 0;
+  const get = portal(
+    async () => {
+      if (++calls < 20) throw Error("offline");
+      return { status: 200, body: "ok" };
+    },
+    async () => {},
+  );
+  assert.equal(await get("index"), "ok");
+  assert.equal(calls, 20);
+  const out = portal(
+    async () => ({ status: 302, body: "" }),
+    async () => {},
+  );
+  await assert.rejects(out("index"), SignedOut);
+  let errors = 0;
+  const broken = portal(
+    async () => (errors++, { status: 500, body: "" }),
+    async () => {},
+  );
+  await assert.rejects(broken("index"), /status 500/);
+  assert.equal(errors, 4);
 });
