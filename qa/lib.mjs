@@ -97,7 +97,7 @@ export const schema = {
 };
 // Only what the app needs. Never private data, sessions or git history.
 const skip =
-  /^(\.git|\.claude|\.crossing|\.playwright-mcp|node_modules|scratch|data|modules\.json|\.env.*)$/;
+  /^(\.git|\.claude|\.crossing|\.playwright-mcp|node_modules|qa|scratch|data|course-data|modules\.json|\.env.*)$/;
 export function copy(from, to) {
   mkdirSync(to, { recursive: true });
   for (const f of readdirSync(from))
