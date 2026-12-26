@@ -400,7 +400,7 @@ function toast(message, undo) {
   // Behind an open window nothing can be pressed, so show it inside.
   (modal.open ? modal : document.body).append(box);
   clearTimeout(toastTimer);
-  toastTimer = setTimeout(() => box.remove(), undo ? 15000 : 7000);
+  toastTimer = setTimeout(() => box.remove(), undo ? 15000 : 12000);
 }
 // Every finder filter. The AI chat can call search() with the same names.
 const noFilters = {
@@ -418,7 +418,9 @@ const noFilters = {
   outline: false,
   wanted: false,
 };
-let filters = { ...noFilters },
+// A reload in the same tab keeps the search and filters.
+const looked = JSON.parse(sessionStorage.getItem("looked") || "{}");
+let filters = { ...noFilters, ...looked.filters },
   shown = 40;
 function search({ text = "", scope = "all", ...f } = {}) {
   const near = f.department === "near" && closeTo(profile.about);
@@ -712,6 +714,7 @@ function nothing(text, filtered) {
 }
 function list() {
   const text = $("#search").value;
+  sessionStorage.setItem("looked", JSON.stringify({ filters, text }));
   document
     .querySelectorAll("[data-scope]")
     .forEach((b) => b.setAttribute("aria-pressed", scope === b.dataset.scope));
@@ -1574,6 +1577,7 @@ $("#sample").onclick = () => {
 };
 
 $("#search").oninput = restart;
+$("#search").value = looked.text || "";
 buildFilters();
 render();
 function mappingPanel(c) {
