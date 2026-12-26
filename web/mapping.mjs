@@ -69,6 +69,7 @@ export function openPack(app) {
   show(`<div id="pack"><h2>Mapping pack</h2>
   <p>One PDF with the details and full outline of every course you want NUS to map.</p>
   ${items.length ? `<ul>${rows.join("")}</ul>` : "<p>Add ZJU courses to this plan first.</p>"}
+  ${chosen.length < items.length ? '<p>No NUS module fits a course? <button class="text" data-guide-ask="mapping-elective">It may still count as an elective</button></p>' : ""}
   <div class="decision"><button class="primary" id="packPdf" ${chosen.length ? "" : "disabled"}>Save as PDF${chosen.length ? ` (${chosen.length})` : ""}</button><button id="packCopy" ${chosen.length ? "" : "disabled"}>Copy the details as text</button></div>
   <h3>You still need</h3>
   <ul class="todo"><li>Your grades for the NUS prerequisites.</li><li>Anything extra your faculty asks for. <button class="text" data-guide-ask="${esc(app.rules)}">See the rules for you</button></li><li>To send it yourself in <a target="_blank" rel="noreferrer" href="https://myedurec.nus.edu.sg/">EduRec ↗</a>. Nothing is submitted from here.</li></ul><p>The pack holds what <a target="_blank" rel="noreferrer" href="https://www.comp.nus.edu.sg/programmes/ug/beyond/global/course-mappings/">Computing's public list ↗</a> asks for, the longest we found. Yours may differ.</p></div>`);

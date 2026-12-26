@@ -815,6 +815,26 @@
       ]
     },
     {
+      "id": "mapping-elective",
+      "topic": "nus",
+      "q": "Can a ZJU course count if no NUS module matches it?",
+      "a": "Often, yes. NUS departments have placeholder codes, called dummy courses, for this. Science says they usually count as unrestricted electives (UEs). Computing may give one for a UE or a programme elective.\n\nIn EduRec, ask for the dummy course of the NUS department closest to the subject. Music gives none, and Business says every course needs a real NUS code. We read the Business page only through a search engine. Other faculties may differ, so ask your exchange coordinator which electives your degree has room for.",
+      "sources": [
+        {
+          "title": "NUS Science: course mapping instructions, November 2025 (PDF)",
+          "url": "https://www.science.nus.edu.sg/wp-content/uploads/2025/11/Course-Mapping-Instructions-for-students_20251124.pdf"
+        },
+        {
+          "title": "NUS Computing: course mappings",
+          "url": "https://www.comp.nus.edu.sg/programmes/ug/beyond/global/course-mappings/"
+        },
+        {
+          "title": "NUS Business: exchange FAQ",
+          "url": "https://bba.nus.edu.sg/student-exchange-programme-faqs/"
+        }
+      ]
+    },
+    {
       "id": "mapping-science",
       "topic": "nus",
       "q": "How does mapping work for CHS Science students?",
@@ -918,7 +938,7 @@
       "id": "mapping-other",
       "topic": "nus",
       "q": "How does mapping work for Medicine, Nursing, Dentistry, Pharmacy or Music students?",
-      "a": "We found no public page with mapping rules for these. Nursing has an exchange page, but we found no mapping rules on it.\n\nAsk your faculty's undergraduate office who its exchange coordinator is. NUS's exchange page calls that person your first contact. We could read both pages only through a search engine.",
+      "a": "We found no public page with mapping rules for these. Nursing has an exchange page, but we found no mapping rules on it.\n\nAsk your faculty's undergraduate office who its exchange coordinator is, and which electives your degree has room for. NUS's exchange page calls that person your first contact. We could read both pages only through a search engine.",
       "sources": [
         {
           "title": "NUS Nursing: exchange page",

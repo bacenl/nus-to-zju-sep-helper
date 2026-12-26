@@ -1523,7 +1523,7 @@ function details(c, tab = 0) {
  <button class="primary" data-toggle="${c.i}">${selected(c) ? "Remove from" : "Add to"} ${esc(demo ? "example" : planName())}</button>
  </div><div class="mapping pane" hidden>
  <h3>Which NUS module could this replace?</h3><p>Pick one for your own planning. NUS makes the final decision. <button class="text" data-guide-ask="${mappingAnswer(profile.about)}">How mapping works for you</button></p>
- <div id="saved"></div><input id="query" type="search" placeholder="Find NUS modules by title or code" aria-label="Search NUS"><div id="matches"></div></div>`);
+ <div id="saved"></div><input id="query" type="search" placeholder="Find NUS modules by title or code" aria-label="Search NUS"><div id="matches"></div><p>Nothing fits? <button class="text" data-guide-ask="mapping-elective">It may still count as an elective</button></p></div>`);
   $("#notes").oninput = (e) => {
     state.notes[c.code] = e.target.value;
     save();
