@@ -252,3 +252,9 @@ test("turns a sentence into filters", () => {
   });
   assert.equal(understand("human physiology", titles), null);
 });
+test("matches titles that differ only in word endings or level", () => {
+  const same = (a, b) => related({ title: a, zh: "" }, { title: b });
+  assert(same("Database System", "Database Systems"));
+  assert(same("Basic Pharmacology", "Fundamental Pharmacology"));
+  assert(!same("Applied Statistics", "Law and State Power"));
+});

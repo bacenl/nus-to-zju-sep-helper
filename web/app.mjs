@@ -11,7 +11,7 @@ import {
   assess,
   ready,
   related,
-  keywords,
+  topic,
   closest,
 } from "./requirements.mjs";
 import {
@@ -123,7 +123,7 @@ function orderedTargets() {
 const suggestions = new Map();
 const postings = new Map();
 for (const m of nus.courses) {
-  for (const w of new Set(m.title.toLowerCase().match(/[a-z]{3,}/g) || [])) {
+  for (const w of topic(m.title)) {
     if (!postings.has(w)) postings.set(w, []);
     postings.get(w).push(m);
   }
@@ -144,9 +144,11 @@ function leads(c) {
 }
 // related() needs every keyword, so the rarest one already narrows the search.
 function titlePool(c) {
-  const words = [...keywords(c.title)];
-  if (/计算机网络/.test(c.zh)) words.splice(0, words.length, "networks");
-  if (/计算机视觉/.test(c.zh)) words.splice(0, words.length, "vision");
+  const words = [...topic(c.title)];
+  if (/计算机网络/.test(c.zh))
+    words.splice(0, words.length, ...topic("networks"));
+  if (/计算机视觉/.test(c.zh))
+    words.splice(0, words.length, ...topic("vision"));
   return (
     words
       .map((w) => postings.get(w) || [])

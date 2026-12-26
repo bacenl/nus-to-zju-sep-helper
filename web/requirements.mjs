@@ -47,21 +47,9 @@ export const keywords = (s) =>
             "advanced",
             "intermediate",
             "international",
-            ].includes(x),
+          ].includes(x),
       ) || [],
   );
-export function related(c, m) {
-  const a = keywords(c.title),
-    b = keywords(m.title);
-  return (
-    (a.size > 0 &&
-      [...a].every((x) => b.has(x)) &&
-      (!c.title.toLowerCase().includes("international") ||
-        /international/i.test(m.title))) ||
-    (/计算机网络/.test(c.zh) && /computer networks/i.test(m.title)) ||
-    (/计算机视觉/.test(c.zh) && /computer vision/i.test(m.title))
-  );
-}
 // Cut endings, so "robots" meets "robotics", but never down to a stub: "state"
 // and "statistics" are not alike.
 function stem(w) {
@@ -85,6 +73,32 @@ const stems = (text) =>
       return alike[root] || root;
     }),
   );
+// Words for the level or kind of a class, not its subject.
+const level = stems(
+  "applied basic course elementary experiment fundamentals general",
+);
+const topics = new Map();
+// What a title is about, for comparing a ZJU course with an NUS one.
+export function topic(title) {
+  if (!topics.has(title)) {
+    const all = [...stems(title)];
+    const subject = all.filter((w) => !level.has(w));
+    topics.set(title, new Set(subject.length ? subject : all));
+  }
+  return topics.get(title);
+}
+export function related(c, m) {
+  const a = topic(c.title),
+    b = topic(m.title);
+  return (
+    (a.size > 0 &&
+      [...a].every((x) => b.has(x)) &&
+      (!c.title.toLowerCase().includes("international") ||
+        /international/i.test(m.title))) ||
+    (/计算机网络/.test(c.zh) && /computer networks/i.test(m.title)) ||
+    (/计算机视觉/.test(c.zh) && /computer vision/i.test(m.title))
+  );
+}
 // The nearest modules when no title contains every keyword. Weak leads to look
 // at, so callers must never present them as a match.
 export function closest(modules) {
