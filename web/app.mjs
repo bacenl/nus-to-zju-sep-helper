@@ -447,10 +447,13 @@ function languageTag(c) {
   const v = Object.keys(languages).find((k) =>
     c.sections.some((s) => s.teachingMode?.includes(k)),
   );
+  // ZJU leaves most classes unmarked, which students read as an oversight here.
+  if (!v)
+    return !demo && c.sections.length && profile.about.chinese !== "class"
+      ? '<span class="lang none" title="ZJU marks classes taught in English or bilingually. This one has no mark, so expect Chinese and check with the department.">Probably in Chinese</span>'
+      : "";
   const all = c.sections.every((s) => s.teachingMode?.includes(v));
-  return v
-    ? `<span class="lang ${v === "双语" ? "both" : ""}" title="${languageNote[v]}">${all ? "" : "Some classes "}${v === "全外文" && c.department?.includes("外国语") ? "in a foreign language" : all ? languages[v] : languages[v].toLowerCase().replace("english", "English")}</span>`
-    : "";
+  return `<span class="lang ${v === "双语" ? "both" : ""}" title="${languageNote[v]}">${all ? "" : "Some classes "}${v === "全外文" && c.department?.includes("外国语") ? "in a foreign language" : all ? languages[v] : languages[v].toLowerCase().replace("english", "English")}</span>`;
 }
 const choices = {
   department: [

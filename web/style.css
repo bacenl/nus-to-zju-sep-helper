@@ -323,6 +323,10 @@ aside #results {
   color: #1c478f;
   background: #deebff;
 }
+.lang.none {
+  color: var(--muted);
+  background: #edf0f5;
+}
 .course .link {
   display: flex;
   flex-wrap: wrap;
