@@ -11,13 +11,13 @@ const lateStarts = [
 ];
 // Lunch is row 6 and dinner is row 12.
 const rowOf = (period) => period + (period > 5) + (period > 10);
-function miniWeek(picks, esc) {
+function miniWeek(picks, esc, hue) {
   const blocks = picks.flatMap(({ course, section }) =>
     section.meetings.map(
       (m) =>
         Array.from({ length: m.end - m.start + 1 }, (_, n) => {
           const period = m.start + n;
-          return `<i class="c${course.i % 6}" style="grid-column:${m.day + 1};grid-row:${rowOf(period)}" title="${esc(course.title)}"></i>`;
+          return `<i class="c${hue(course)}" style="grid-column:${m.day + 1};grid-row:${rowOf(period)}" title="${esc(course.title)}"></i>`;
         }).join(""),
     ),
   );
@@ -73,9 +73,9 @@ export function openBuilder(app) {
         const missed = wishes.free.filter((d) => !p.free.includes(d));
         const early = p.earliest != null && p.earliest < wishes.earliest;
         const names = (list) => list.map((d) => days[d]).join(", ");
-        return `<div class="planCard">${miniWeek(p.picks, esc)}
+        return `<div class="planCard">${miniWeek(p.picks, esc, app.hue)}
         <div class="tags">${p.free.length ? `<span class="good">${names(p.free)} free</span>` : ""}${missed.length ? `<span class="warn">${names(missed)} not free</span>` : ""}${p.earliest ? `<span class="${early ? "warn" : "good"}">Starts ${starts[p.earliest - 1]}</span>` : ""}${p.unknown.length ? `<span class="warn">${p.unknown.length} without a time</span>` : ""}</div>
-        <ul>${p.picks.map(({ course: c }) => `<li><i class="c${c.i % 6}"></i>${isLocked(c) ? "🔒 " : ""}${esc(c.title)}</li>`).join("")}</ul>
+        <ul>${p.picks.map(({ course: c }) => `<li><i class="c${app.hue(c)}"></i>${isLocked(c) ? "🔒 " : ""}${esc(c.title)}</li>`).join("")}</ul>
         <button class="primary" data-keep="${i}">Save as a new plan</button></div>`;
       })
       .join("")}</div>

@@ -27,7 +27,9 @@ export function weights(outline) {
   const rest = outline.slice(from);
   const end = rest
     .slice(4)
-    .search(/\n\s*(?:四、|五、|六、|教学安排|参考教材|英文课程简介|英文教学大纲)/);
+    .search(
+      /\n\s*(?:四、|五、|六、|教学安排|参考教材|英文课程简介|英文教学大纲)/,
+    );
   return (end < 0 ? rest : rest.slice(0, end + 4))
     .split("\n")
     .map((line) => line.trim())
@@ -57,7 +59,7 @@ export function openPack(app) {
     `<span class="${ok ? "good" : "warn"}">${ok ? "✓" : "!"} ${label}</span>`;
   const rows = items.map(({ c, module }) => {
     const text = app.outline(c);
-    return `<li><i class="c${c.i % 6}"></i><div><b>${esc(c.title)}</b>${
+    return `<li><i class="c${app.hue(c)}"></i><div><b>${esc(c.title)}</b>${
       module
         ? `<span>for ${esc(module.code)} ${esc(module.title || "")}</span>
     <div class="tags">${check(!!text, text ? "Outline" : "No outline")}${check(weights(text).length > 0, weights(text).length ? "Assessment weights" : "No assessment weights")}${check(!!hours(c), hours(c) ? "Teaching hours" : "Hours unclear")}${check(module.ready, module.ready ? "Prerequisites" : "Check prerequisites")}</div>`

@@ -831,8 +831,7 @@ aside #results {
 }
 .block i {
   grid-column: 1;
-  background: #ffffffb3;
-  border-block: 1px solid #1928441f;
+  background: #ffffff73;
 }
 .block span {
   position: relative;
@@ -857,33 +856,43 @@ aside #results {
 }
 .c0,
 .c0:hover {
-  background: #deebff;
-  color: #1c478f;
+  background: #bcd4ff;
+  color: #123a7d;
 }
 .c1,
 .c1:hover {
-  background: #d4f4eb;
-  color: #0e5a4b;
+  background: #ffd0a3;
+  color: #6e3208;
 }
 .c2,
 .c2:hover {
-  background: #f0e5ff;
-  color: #5e3597;
+  background: #a6e6d3;
+  color: #0b4a3d;
 }
 .c3,
 .c3:hover {
-  background: #ffead6;
-  color: #83400f;
+  background: #dcc6ff;
+  color: #4a2687;
 }
 .c4,
 .c4:hover {
-  background: #ffe2eb;
-  color: #8a2b4d;
+  background: #ffe08a;
+  color: #5c4300;
 }
 .c5,
 .c5:hover {
-  background: #d6f1fb;
-  color: #125a72;
+  background: #ffc2d4;
+  color: #7a1f41;
+}
+.c6,
+.c6:hover {
+  background: #aee3f5;
+  color: #0d4a5f;
+}
+.c7,
+.c7:hover {
+  background: #d3eb9c;
+  color: #37500a;
 }
 .blank {
   grid-column: 2/-1;

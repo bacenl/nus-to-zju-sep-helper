@@ -102,6 +102,8 @@ delete profile.planned;
 profile.must ??= [];
 profile.about ??= {};
 state.units ??= {};
+// Courses on screen together never share a colour while there are colours left.
+const hues = new Map();
 const priority = (code) =>
   profile.must.includes(code) ? "Must have" : "Nice to have";
 function orderedTargets() {
@@ -634,6 +636,9 @@ function render() {
     " ZJU credits" +
     (unknown.length ? "   ·   " + unknown.length + " without a time" : "");
   renderOverview(all);
+  for (const c of hues.keys())
+    if (!all.includes(c) && !state.plans.some((p) => Object.hasOwn(p, c.code)))
+      hues.delete(c);
   $("main section").classList.toggle("empty", !all.length);
   let warnings = [];
   if (demo)
@@ -647,9 +652,21 @@ function render() {
           c.title + " and " + b.title + " clash in " + terms[term] + ".",
         );
   html("#alerts", warnings.map((w) => "<p>" + esc(w) + "</p>").join(""));
-  const blocks = active.flatMap((c) =>
-    section(c).meetings.map((m) => ({ ...m, c })),
-  );
+  // Odd and even weeks of one class share a block when they overlap.
+  const blocks = [];
+  for (const c of active)
+    for (const m of section(c).meetings) {
+      const same = blocks.find(
+        (x) =>
+          x.c === c && x.day === m.day && x.start <= m.end && m.start <= x.end,
+      );
+      if (same) {
+        same.times.push(m);
+        same.start = Math.min(same.start, m.start);
+        same.end = Math.max(same.end, m.end);
+      } else
+        blocks.push({ day: m.day, start: m.start, end: m.end, times: [m], c });
+    }
   const width = blocks.some((m) => m.day > 4) ? 7 : 5;
   // Row 1 holds the day names. Period n is on row 2n, breaks are in between.
   let grid =
@@ -674,19 +691,22 @@ function render() {
     }
     const { c } = m;
     const long = m.end - m.start + 1;
-    const { room } = section(c);
-    const weeks = m.weeks === "odd" ? "Odd weeks" : m.weeks && "Even weeks";
+    const room = [
+      ...new Set((section(c).room || "").split(/[;；]\s*/)),
+    ].join("; ");
     // One shape per class, with a line across it at every break.
     const cells =
       Array.from(
         { length: long - 1 },
         (_, n) => `<i style="grid-row:${2 * n + 2}"></i>`,
       ).join("") +
-      `<span><b>${esc(c.title)}</b><small>${clock(m)}</small>${[weeks, room]
-        .filter(Boolean)
-        .map((x) => `<small>${esc(x)}</small>`)
-        .join("")}</span>`;
-    events += `<button data-open="${c.i}" title="${esc(c.code + " · " + c.title + " · " + clock(m))}" class="block c${c.i % 6}" style="grid-column:${m.day + 2};grid-row:${2 * m.start}/span ${2 * long - 1};width:calc(${100 / lanes.length}% - 6px);margin-left:calc(${(m.lane * 100) / lanes.length}% + 3px)">${cells}</button>`;
+      `<span><b>${esc(c.title)}</b>${m.times
+        .map(
+          (t) =>
+            `<small>${clock(t)}${t.weeks ? ` ${t.weeks} weeks` : ""}</small>`,
+        )
+        .join("")}<small>${esc(room)}</small></span>`;
+    events += `<button data-open="${c.i}" title="${esc(c.code + " · " + c.title + " · " + clock(m))}" class="block c${hue(c)}" style="grid-column:${m.day + 2};grid-row:${2 * m.start}/span ${2 * long - 1};width:calc(${100 / lanes.length}% - 6px);margin-left:calc(${(m.lane * 100) / lanes.length}% + 3px)">${cells}</button>`;
   });
   $("#grid").style.setProperty("--n", width);
   html(
@@ -713,7 +733,7 @@ function render() {
       .map((c) => {
         const s = section(c),
           code = state.maps[c.code]?.[0];
-        return `<div class="pick c${c.i % 6}"><button class="link" data-open="${c.i}">${esc(c.title)}</button><button class="remove" data-toggle="${c.i}" aria-label="Remove ${esc(c.title)} from ${esc(planName())}">×</button>${demo ? "" : `<button class="lock" data-hold="${esc(c.code)}" aria-pressed="${state.locked.includes(c.code)}" title="Keep this course in every plan we build">${state.locked.includes(c.code) ? "🔒 Must have" : "Must have?"}</button>`}<small>${s.meetings.length ? esc(when(s) + " · " + termName(s.term)) : `Time not listed · <button class="text" data-times="${c.i}">Add a time</button>`}</small><small>${esc(c.code)} · <button class="text" data-assoc="${c.i}">${code ? "Maps to " + esc(code) : "Find an NUS match"}</button></small>${demo ? "" : backupLine(c, all)}</div>`;
+        return `<div class="pick c${hue(c)}"><button class="link" data-open="${c.i}">${esc(c.title)}</button><button class="remove" data-toggle="${c.i}" aria-label="Remove ${esc(c.title)} from ${esc(planName())}">×</button>${demo ? "" : `<button class="lock" data-hold="${esc(c.code)}" aria-pressed="${state.locked.includes(c.code)}" title="Keep this course in every plan we build">${state.locked.includes(c.code) ? "🔒 Must have" : "Must have?"}</button>`}<small>${s.meetings.length ? esc(when(s) + " · " + termName(s.term)) : `Time not listed · <button class="text" data-times="${c.i}">Add a time</button>`}</small><small>${esc(c.code)} · <button class="text" data-assoc="${c.i}">${code ? "Maps to " + esc(code) : "Find an NUS match"}</button></small>${demo ? "" : backupLine(c, all)}</div>`;
       })
       .join("") ||
       (localStorage.getItem("hideSteps")
@@ -882,6 +902,7 @@ function print(title, content) {
 const mappingPack = (all) =>
   openPack({
     show,
+    hue,
     esc,
     outline,
     outlineHtml,
@@ -1167,6 +1188,7 @@ function hold(code) {
 $("#build").onclick = () =>
   openBuilder({
     show,
+    hue,
     esc,
     sectionsOf,
     pool: () =>
@@ -1667,6 +1689,17 @@ function editProfile(tab = "done", frame) {
     note("The NUS module list isn't loaded. Type full codes and press Enter.");
   draw();
   box.focus();
+}
+function hue(c) {
+  if (!hues.has(c)) {
+    const used = [...hues.values()];
+    const times = (n) => used.filter((x) => x === n).length;
+    hues.set(
+      c,
+      [0, 1, 2, 3, 4, 5, 6, 7].reduce((a, b) => (times(b) < times(a) ? b : a)),
+    );
+  }
+  return hues.get(c);
 }
 function renderOverview(all) {
   const p = projection(all, state.maps, state.units, state.ratio);
