@@ -91,7 +91,7 @@ for (const [key, arr] of Object.entries(state.maps)) {
 }
 let goals = completed(localStorage.getItem("targets") || ""),
   scope = "all";
-const profile = JSON.parse(localStorage.getItem("nusProfile") || "{}");
+let profile = JSON.parse(localStorage.getItem("nusProfile") || "{}");
 profile.current ??= [];
 // Older versions also kept modules for after the exchange.
 delete profile.planned;
@@ -261,6 +261,40 @@ function save() {
     $("#status").textContent = "Browser storage full • changes unsaved";
   }
   render();
+}
+// Runs a change that takes something away, then offers to put it back.
+function undoable(message, change) {
+  const before = JSON.stringify([state, done, goals, profile]);
+  change();
+  toast(message, () => {
+    let was;
+    [was, done, goals, profile] = JSON.parse(before);
+    was.picked = was.plans[was.active];
+    state = was;
+    save();
+    if ($("#moduleList")) editProfile(openList);
+  });
+}
+let toastTimer;
+function toast(message, undo) {
+  $("#toast")?.remove();
+  const box = document.createElement("div");
+  box.id = "toast";
+  box.setAttribute("role", "status");
+  box.append(message);
+  if (undo) {
+    const button = document.createElement("button");
+    button.textContent = "Undo";
+    button.onclick = () => {
+      box.remove();
+      undo();
+    };
+    box.append(button);
+  }
+  // Behind an open window nothing can be pressed, so show it inside.
+  (modal.open ? modal : document.body).append(box);
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => box.remove(), undo ? 15000 : 7000);
 }
 // Every finder filter. The AI chat can call search() with the same names.
 const noFilters = {
@@ -729,9 +763,30 @@ function outlineHtml(text) {
       : "") + lines.join("\n")
   );
 }
+// The browser's Back button closes an open window instead of leaving the page.
+function openWindow() {
+  if (modal.open) return;
+  modal.showModal();
+  if (!history.state?.window) history.pushState({ window: true }, "");
+}
+if (history.state?.window) history.replaceState(null, "");
+modal.addEventListener("close", () => {
+  if (!modal.open && history.state?.window) history.back();
+});
+addEventListener("popstate", () => modal.open && modal.close());
+// The second half of a double-click must not undo the first.
+document.addEventListener(
+  "click",
+  (e) => {
+    const once =
+      "[data-toggle],[data-star],[data-hold],[data-lock],[data-drop],[data-pickmod],[data-must],#newPlan,#copy,#deletePlan,#toast button";
+    if (e.detail > 1 && e.target.closest(once)) e.stopImmediatePropagation();
+  },
+  true,
+);
 function show(content) {
   html("article", content);
-  if (!modal.open) modal.showModal();
+  openWindow();
   modal.scrollTop = 0;
 }
 // Opens the browser's print window, where the student saves a PDF.
@@ -745,7 +800,7 @@ function print(title, content) {
     () => {
       document.title = name;
       $("#printout").replaceChildren();
-      modal.showModal();
+      openWindow();
     },
     { once: true },
   );
@@ -937,14 +992,26 @@ document.addEventListener("click", (e) => {
   }
   if (b.toggle != null) {
     let c = courses[b.toggle];
-    if (selected(c)) delete picked()[c.code];
+    modal.close();
+    const remove = () => {
+      delete picked()[c.code];
+      save();
+    };
+    if (demo && selected(c)) remove();
+    else if (selected(c))
+      undoable(`Removed ${c.title} from ${planName()}.`, remove);
     else {
       // Prefer a class that fits what is already in the plan.
       picked()[c.code] = demo ? 0 : (openClasses(c)[0] ?? 0);
       if (!section(c).term.includes(term)) term = section(c).term[0];
+      save();
+      if (!demo && !localStorage.getItem("toldPlanOnly")) {
+        localStorage.setItem("toldPlanOnly", "1");
+        toast(
+          `Added to ${planName()}. This is only a plan. You still enrol on ZJU's own site.`,
+        );
+      }
     }
-    modal.close();
-    save();
   }
 });
 function usePlan(i) {
@@ -1001,14 +1068,16 @@ $("#editPlan").onclick = () => {
 $("#dropPlan").onclick = () => {
   const size = Object.keys(state.picked).length;
   show(
-    `<h2>Delete ${esc(planName())}?</h2><p>${size ? `It has ${size} ${size === 1 ? "course" : "courses"}. Your other plans keep theirs. ` : ""}This can't be undone.</p><div class="decision"><button id="deletePlan" class="danger">Delete</button><button id="keepPlan">Keep it</button></div>`,
+    `<h2>Delete ${esc(planName())}?</h2><p>${size ? `It has ${size} ${size === 1 ? "course" : "courses"}. Your other plans keep theirs. ` : ""}</p><div class="decision"><button id="deletePlan" class="danger">Delete</button><button id="keepPlan">Keep it</button></div>`,
   );
   $("#keepPlan").onclick = () => modal.close();
   $("#deletePlan").onclick = () => {
-    state.plans.splice(state.active, 1);
-    state.names.splice(state.active, 1);
-    usePlan(0);
     modal.close();
+    undoable(`Deleted ${planName()}.`, () => {
+      state.plans.splice(state.active, 1);
+      state.names.splice(state.active, 1);
+      usePlan(0);
+    });
   };
 };
 $("#historyBtn").onclick = () => editProfile();
@@ -1222,9 +1291,11 @@ const lists = {
 };
 const aiAsk =
   "List the module code of every NUS module I passed in this transcript, one per line. Leave out modules I failed, withdrew from or am still taking. Write nothing else.";
+let openList = "done";
 function editProfile(tab = "done") {
   let rows = [],
     at = 0;
+  openList = tab;
   show(`<h2>My NUS modules</h2><p>Saved as you go, only in this browser.</p>
   <div class="tabs" id="lists"></div><p id="listHelp"></p>
   <input id="moduleSearch" type="search" role="combobox" aria-expanded="false" aria-controls="moduleMatches" autocomplete="off" aria-label="Search NUS modules" placeholder="Search NUS modules by name or code">
@@ -1379,7 +1450,7 @@ function editProfile(tab = "done") {
   async function openFile(file) {
     if (!file) return;
     // A transcript lists finished modules, whichever tab is open.
-    tab = "done";
+    tab = openList = "done";
     note("Reading " + file.name + "…");
     try {
       const pdf = /\.pdf$/i.test(file.name) || file.type === "application/pdf";
@@ -1418,7 +1489,7 @@ function editProfile(tab = "done") {
       b = target?.dataset;
     if (!b || !$("#lists")) return;
     if (b.list) {
-      tab = b.list;
+      tab = openList = b.list;
       note("");
       draw();
       $(`[data-list="${tab}"]`).focus();
@@ -1432,8 +1503,8 @@ function editProfile(tab = "done") {
       box.focus();
     }
     if (b.drop) {
-      drop(b.drop);
-      note(`Removed ${b.drop}.`);
+      note("");
+      undoable(`Removed ${b.drop}.`, () => drop(b.drop));
     }
     if (b.must) {
       profile.must = profile.must.includes(b.must)

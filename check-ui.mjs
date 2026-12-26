@@ -248,6 +248,14 @@ try {
   assert.equal(await page.locator(".finderRow").count(), 1);
   await page.locator('[data-view="week"]').click();
   await page.locator("#copy").click();
+  // A double-click counts once, and a removed course can be put back.
+  await page.locator("#draft .remove").first().dblclick();
+  await page.locator("#toast button").click();
+  assert.equal(await page.locator(".block").count(), 1);
+  await page.locator("#editPlan").click();
+  await page.goBack();
+  assert(!(await page.locator("dialog").first().isVisible()));
+  assert.equal(await page.locator(".block").count(), 1);
   await page.locator("#draft .remove").first().click();
   assert.equal(await page.locator(".block").count(), 0);
   await page.locator('[data-plan="0"]').click();
@@ -260,6 +268,11 @@ try {
   await page.locator("#dropPlan").click();
   await page.locator("#keepPlan").click();
   assert.equal(await page.locator("[data-plan]").count(), 2);
+  await page.locator("#dropPlan").click();
+  await page.locator("#deletePlan").click();
+  await page.locator("#toast button").click();
+  assert.equal(await page.locator("[data-plan]").count(), 2);
+  assert((await page.locator("#plan").innerText()).includes("Backup"));
   await page.locator("#dropPlan").click();
   await page.locator("#deletePlan").click();
   assert(await page.locator("#dropPlan").isDisabled());

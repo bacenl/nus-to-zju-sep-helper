@@ -531,6 +531,28 @@ aside #results {
 .steps .ticked::after {
   content: " ✓";
 }
+#toast {
+  position: fixed;
+  left: 50%;
+  bottom: 24px;
+  z-index: 40;
+  transform: translateX(-50%);
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  width: max-content;
+  max-width: min(92vw, 520px);
+  padding: 11px 16px;
+  color: white;
+  background: #17294a;
+  border-radius: 11px;
+  box-shadow: 0 8px 30px #0f1c4150;
+}
+#toast button {
+  flex: none;
+  padding: 5px 13px;
+  color: #17294a;
+}
 /* Build plans for me */
 #builder h3 {
   margin: 16px 0 4px;
