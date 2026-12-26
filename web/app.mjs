@@ -883,6 +883,13 @@ function buildFilters() {
     el.addEventListener("focus", count);
   });
 }
+// Phones show the course list or the plan, not both.
+function showView(name) {
+  document.body.dataset.view = name;
+  document
+    .querySelectorAll("[data-view]")
+    .forEach((x) => x.setAttribute("aria-pressed", x.dataset.view === name));
+}
 function restart() {
   shown = 40;
   list();
@@ -1689,14 +1696,7 @@ document.addEventListener("click", (e) => {
   if (b.profile) editProfile(b.profile);
   if (b.setup) setup.resume();
   if (b.times != null) details(courses[b.times], 1);
-  if (b.view) {
-    document.body.dataset.view = b.view;
-    document
-      .querySelectorAll("[data-view]")
-      .forEach((x) =>
-        x.setAttribute("aria-pressed", x.dataset.view === b.view),
-      );
-  }
+  if (b.view) showView(b.view);
   if (b.open != null) details(courses[b.open]);
   if (b.term) {
     term = b.term;
@@ -2255,7 +2255,7 @@ function editProfile(tab = "done", frame) {
         .get()
         .map((code) => {
           const must = profile.must.includes(code);
-          return `<li><span><strong>${esc(code)}</strong> ${esc(name(code))}</span>${tab === "goals" ? `<button data-must="${esc(code)}" aria-pressed="${must}">${must ? "★ Must have" : "☆ Must have"}</button>` : ""}<button class="remove" data-drop="${esc(code)}" aria-label="Remove ${esc(code)}">×</button></li>`;
+          return `<li><span><strong>${esc(code)}</strong> ${esc(name(code))}</span>${tab === "goals" && !frame && byCode.has(code) ? `<button data-find="${esc(code)}">Find ZJU courses</button>` : ""}${tab === "goals" ? `<button data-must="${esc(code)}" aria-pressed="${must}">${must ? "★ Must have" : "☆ Must have"}</button>` : ""}<button class="remove" data-drop="${esc(code)}" aria-label="Remove ${esc(code)}">×</button></li>`;
         })
         .join("") || "<li class=empty>Nothing here yet.</li>",
     );
@@ -2438,6 +2438,14 @@ function editProfile(tab = "done", frame) {
     if (b.drop) {
       note("");
       undoable(`Removed ${b.drop}.`, () => drop(b.drop));
+    }
+    if (b.find) {
+      modal.close();
+      filters = { ...noFilters };
+      scope = "all";
+      $("#search").value = b.find;
+      showView("courses");
+      return restart();
     }
     if (b.must) {
       profile.must = profile.must.includes(b.must)
