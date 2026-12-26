@@ -1721,7 +1721,7 @@ function settle(list) {
 const noModule = (q) =>
   `<p class="noModule">${
     /\p{Script=Han}/u.test(q)
-      ? "NUS lists its modules in English. Try a word such as “literature”, or a code such as CL2."
+      ? "We know no English for this. NUS lists its modules in English. Try a word such as “literature”, or a code such as CL2."
       : q
         ? `No NUS module matches “${esc(q)}”. Check the spelling, or try a word from its title.`
         : "Nothing similar found. Search for an NUS code or title."

@@ -1,4 +1,4 @@
-import { audience } from "./zju.mjs";
+import { audience, subjectWords } from "./zju.mjs";
 export const days = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"];
 export const terms = { 春: "Spring", 夏: "Summer", 秋: "Autumn", 冬: "Winter" };
 export function parseTime(raw) {
@@ -312,6 +312,24 @@ export function findModules(list, query) {
       .slice(0, 40)
       .map(([, m]) => m);
   };
+  if (/\p{Script=Han}/u.test(q)) {
+    // All the subject words first, then titles that share the most of them.
+    const parts = subjectWords(q);
+    const hits = (m) =>
+      parts.filter((w) => m.title.toLowerCase().includes(w)).length;
+    const most = Math.max(0, ...list.map(hits));
+    return most
+      ? list
+          .filter((m) => hits(m) === most)
+          .sort(
+            (a, b) =>
+              senior(a) - senior(b) ||
+              a.title.length - b.title.length ||
+              a.code.localeCompare(b.code),
+          )
+          .slice(0, 40)
+      : [];
+  }
   const words = q.split(/\s+/);
   const found = look(words);
   if (found.length) return found;

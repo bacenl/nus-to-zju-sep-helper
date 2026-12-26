@@ -302,3 +302,13 @@ test("says in English who a class is for", () => {
   for (const raw of ["", undefined, "全校学生", "全体本科生", "本科生、研究生"])
     assert.equal(level(raw), undefined, raw);
 });
+test("finds NUS modules by their Chinese name", () => {
+  const list = [
+    { code: "CL2111", title: "Chinese Grammar" },
+    { code: "CL2120", title: "History of Chinese Literature" },
+    { code: "EN2201", title: "Literature and Film" },
+  ];
+  assert.equal(findModules(list, "现代汉语语法")[0].code, "CL2111");
+  assert.equal(findModules(list, "中国文学史")[0].code, "CL2120");
+  assert.deepEqual(findModules(list, "你好"), []);
+});
