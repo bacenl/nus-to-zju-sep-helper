@@ -787,12 +787,29 @@ function nothing(text, filtered) {
     return `<div class="empty"><p>Search looks for words in course names, not whole sentences.</p>${sentence}</div>`;
   const better = correct(words, vocabulary(courses.map((c) => c.title)));
   const wider = text && filtered && search({ text }).length;
+  // Often one filter is in the way, so offer to drop just that one.
+  const single = Object.keys(noFilters)
+    .filter((k) => filters[k])
+    .map((k) => ({
+      k,
+      n: search({ text, scope, ...filters, [k]: noFilters[k] }).length,
+    }))
+    .filter((x) => x.n)
+    .sort((a, b) => b.n - a.n)
+    .slice(0, 3);
   return `<div class="empty"><p>No courses match${text ? ` “${esc(text.trim())}”` : ""}${filtered ? " with these filters" : ""}.</p>${
     better
       ? `<button data-try="${esc(better.join(" "))}">Search for “${esc(better.join(" "))}”</button>`
-      : wider || (filtered && !text)
-        ? `<button data-clear="all">Clear filters${wider ? ` to see ${wider}` : ""}</button>`
-        : "<p>Try a shorter word, or an NUS module code.</p>"
+      : single.length
+        ? single
+            .map(
+              ({ k, n }) =>
+                `<button data-clear="${k}">Remove “${esc(switches[k] || choices[k][1](filters[k]))}” to see ${n.toLocaleString("en")}</button>`,
+            )
+            .join(" ")
+        : wider || (filtered && !text)
+          ? `<button data-clear="all">Clear filters${wider ? ` to see ${wider}` : ""}</button>`
+          : "<p>Try a shorter word, or an NUS module code.</p>"
   }</div>`;
 }
 function list() {
