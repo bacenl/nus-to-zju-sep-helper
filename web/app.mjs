@@ -136,11 +136,28 @@ const mappable = (m) =>
   !/\b(internship|thesis|dissertation|independent study|honours project|urops?|exchange)\b/i.test(
     m.title,
   );
+// NUS law modules are for law students, though many titles look close.
+const forLaw = (c) =>
+  profile.about.faculty === "Law" || /法/.test(c.department || "");
+const suits = (c, m) => !/^L[CL]\d/.test(m.code) || forLaw(c);
+// Modules from subjects the student already takes come first.
+const mine = () =>
+  new Set(
+    [...done, ...profile.current, ...goals].map((x) => x.match(/^[A-Z]+/)[0]),
+  );
+function closerFirst(list) {
+  const own = mine();
+  const at = (m) => (own.has(m.code.match(/^[A-Z]+/)[0]) ? 0 : 1);
+  return list.toSorted((a, b) => at(a) - at(b));
+}
 let closestTo;
 // Weaker leads for the mapping window, when a title has no full match.
 function leads(c) {
   closestTo ||= closest(nus.courses.filter(mappable));
-  return closestTo(c.title);
+  return closerFirst(closestTo(c.title, 12).filter((m) => suits(c, m))).slice(
+    0,
+    5,
+  );
 }
 // related() needs every keyword, so the rarest one already narrows the search.
 function titlePool(c) {
@@ -169,7 +186,9 @@ function candidates(c) {
       ...orderedTargets().filter(
         (code) => byCode.has(code) && related(c, byCode.get(code)),
       ),
-      ...suggestions.get(c.code).map((m) => m.code),
+      ...closerFirst(suggestions.get(c.code).filter((m) => suits(c, m))).map(
+        (m) => m.code,
+      ),
     ]),
   ]
     .map((code) => byCode.get(code))
