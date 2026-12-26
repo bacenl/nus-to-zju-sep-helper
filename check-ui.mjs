@@ -124,8 +124,9 @@ try {
     await page.locator("#moduleSearch").fill("CS2040S");
     await page.locator("#moduleSearch").press("Enter");
     await page.getByRole("button", { name: "Next" }).click();
-    await stage("What are you taking at NUS this semester?");
+    await stage("Which NUS modules do you want to replace?");
     await page.getByRole("button", { name: "Skip for now" }).click();
+    await stage("What are you taking at NUS this semester?");
     await page.getByRole("button", { name: "Skip for now" }).click();
     await stage("Your answers");
     await page.locator('[data-edit="year"]').click();

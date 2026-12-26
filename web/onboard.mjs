@@ -11,8 +11,10 @@ export const steps = [
   "chinese",
   "campus",
   "done",
-  "current",
+  // Wanted modules come first. Asked the other way round, students typed what
+  // they want to take at ZJU into the list of modules they take now.
   "goals",
+  "current",
 ];
 export const years = [
   "Year 1",
@@ -48,7 +50,7 @@ const questions = {
   ],
   current: [
     "What are you taking at NUS this semester?",
-    "Not the ZJU courses, those come later. Add any NUS modules you'll finish before you go, so we count them as passed.",
+    "Add any other modules you'll finish before you go, so we count them as passed.",
   ],
   goals: [
     "Which NUS modules do you want to replace?",
