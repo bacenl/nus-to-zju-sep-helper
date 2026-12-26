@@ -196,7 +196,9 @@ export function partOf(title) {
   return +plain || ["I", "II", "III", "IV", "V"].indexOf(plain) + 1;
 }
 // Said alone these could be about anything: Analysis Ⅱ is not Economic Analysis.
-const vague = new Set([...topic("analysis"), ...topic("conversation")]);
+const vague = new Set(
+  ["analysis", "conversation", "management"].flatMap((w) => [...topic(w)]),
+);
 export function related(c, m) {
   const a = topic(c.title),
     b = topic(m.title);
