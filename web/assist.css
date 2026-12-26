@@ -203,3 +203,31 @@ dialog article {
     display: none !important;
   }
 }
+/* On a phone both buttons sit in the bottom bar, beside the two views. */
+@media (max-width: 767px) {
+  .assistOpen {
+    bottom: 8px;
+    width: calc(25% - 9px);
+    min-height: 44px;
+    padding: 2px 4px;
+    border-radius: 9px;
+    box-shadow: none;
+    font-size: 13px;
+    line-height: 1.2;
+  }
+  #assistFeedbackBtn {
+    left: calc(50% + 3px);
+  }
+  #assistChatBtn {
+    right: 6px;
+  }
+  .assistPanel {
+    bottom: 68px;
+    max-height: calc(100dvh - 80px);
+  }
+  #assistFeedback,
+  #assistChat {
+    inset-inline: 12px;
+    width: auto;
+  }
+}

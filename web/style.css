@@ -756,7 +756,9 @@ aside #results {
   grid-template-rows:
     36px
     var(--p) var(--short) var(--p) var(--long) var(--p) var(--short) var(--p)
-    var(--short) var(--p) var(--meal) var(--p) var(--short) var(--p) var(--short)
+    var(--short) var(--p) var(--meal) var(--p) var(--short) var(--p) var(
+      --short
+    )
     var(--p) var(--long) var(--p) var(--short) var(--p) var(--meal) var(--p)
     var(--short) var(--p) var(--short) var(--p);
 }
@@ -901,7 +903,8 @@ dialog {
   /* Fixed to the top, so a window that grows does not move under the cursor. */
   margin-top: 6vh;
   width: min(750px, 96vw);
-  max-height: 88dvh;
+  /* Leaves room for the feedback and AI buttons. */
+  max-height: calc(94dvh - 76px);
   color: inherit;
   border: 0;
   border-radius: 16px;
@@ -1288,6 +1291,56 @@ article #calc {
   }
   section {
     padding-bottom: 80px;
+  }
+}
+/* A phone: one bar at the bottom holds the views, feedback and AI. */
+@media (max-width: 767px) {
+  body {
+    padding-bottom: 70px;
+  }
+  #views {
+    position: fixed;
+    inset: auto 0 0;
+    z-index: 4;
+    height: 60px;
+    margin: 0;
+    padding: 6px 50% 6px 6px;
+    background: white;
+    border-top: 1px solid var(--rule);
+    border-radius: 0;
+  }
+  #views button {
+    flex: 1 1 0;
+    padding: 2px;
+    font-size: 13px;
+    line-height: 1.2;
+  }
+  #views [aria-pressed="true"] {
+    background: var(--blue-soft);
+    box-shadow: none;
+  }
+  /* The week comes straight after the plan buttons, then its courses. */
+  body[data-view="week"] section:not(.empty) {
+    display: flex;
+    flex-direction: column;
+  }
+  section:not(.empty) > :is(.courseHead, #draft) {
+    order: 1;
+  }
+  section:not(.empty) > :is(#overview, footer) {
+    order: 2;
+  }
+  section,
+  aside #results {
+    padding-bottom: 14px;
+  }
+  dialog {
+    width: 100vw;
+    max-width: none;
+    height: calc(100dvh - 60px);
+    max-height: none;
+    margin: 0;
+    border-radius: 0;
   }
 }
 @media (max-width: 660px) {

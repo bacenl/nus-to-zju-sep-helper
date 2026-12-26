@@ -634,6 +634,7 @@ function render() {
     " ZJU credits" +
     (unknown.length ? "   ·   " + unknown.length + " without a time" : "");
   renderOverview(all);
+  $("main section").classList.toggle("empty", !all.length);
   let warnings = [];
   if (demo)
     warnings.push(

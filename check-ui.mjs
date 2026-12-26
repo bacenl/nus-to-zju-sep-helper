@@ -71,7 +71,7 @@ try {
   collecting.catch(() => {}); // reported where it is awaited below
   const err = [];
   page.on("pageerror", (e) => err.push(e));
-  await page.route("http://planner.test/**", (route) => {
+  const serve = (route) => {
     const path =
       new URL(route.request().url()).pathname.slice(1) || "index.html";
     if (path === "local.json")
@@ -86,53 +86,76 @@ try {
             ? "text/html"
             : "application/json",
     });
-  });
+  };
+  await page.route("http://planner.test/**", serve);
+  const questions = async (page) => {
+    await page.route("http://planner.test/**", serve);
+    await page.goto("http://planner.test/");
+    // First-time questions: one at a time, kept over a reload, skippable, changeable.
+    const stage = (text) => page.getByRole("heading", { name: text }).waitFor();
+    const about = () =>
+      page.evaluate(() => JSON.parse(localStorage.nusProfile).about);
+    await page.getByRole("button", { name: "Get started" }).click();
+    await page.getByRole("button", { name: "Year 2" }).click();
+    await page.getByRole("button", { name: "Law", exact: true }).click();
+    await page.locator('[data-degree="Law"]').click();
+    // A wrong faculty takes its degrees with it. Other degrees can be typed.
+    await page.locator('[data-go="-1"]').click();
+    await page.getByRole("button", { name: "Computing", exact: true }).click();
+    assert.deepEqual((await about()).degrees, []);
+    await page.locator('[data-degree="Computer Science"]').click();
+    await page.locator("#degreeText").fill("economics");
+    await page.locator("#degreeText").press("Enter");
+    await page.reload();
+    await stage("What are you studying?");
+    assert.deepEqual((await about()).degrees, [
+      "Computer Science",
+      "Economics",
+    ]);
+    await page.locator('[data-go="1"]').click();
+    await page.getByRole("button", { name: "Basic" }).click();
+    await stage("Which NUS modules have you passed?");
+    // Closing halfway keeps the place without asking again on every visit.
+    await page.locator("#close").click();
+    await page.waitForFunction(() => !history.state?.window);
+    await page.reload();
+    await page.locator("[data-setup]").click();
+    await page.locator("#moduleSearch").fill("CS2040S");
+    await page.locator("#moduleSearch").press("Enter");
+    await page.getByRole("button", { name: "Next" }).click();
+    await stage("What are you taking now?");
+    await page.getByRole("button", { name: "Skip for now" }).click();
+    await page.getByRole("button", { name: "Skip for now" }).click();
+    await stage("Your answers");
+    await page.locator('[data-edit="year"]').click();
+    await page.getByRole("button", { name: "Year 3" }).click();
+    await stage("Your answers");
+    assert.equal((await about()).year, "Year 3");
+    await page.locator('[data-leave="near"]').click();
+    await page.waitForFunction(() => !history.state?.window);
+    assert(await page.locator('[data-clear="department"]').isVisible());
+    await page.reload();
+    assert(!(await page.locator("#setup").isVisible()));
+    // Nothing sits on top of anything at the bottom of a phone.
+    await page.setViewportSize({ width: 390, height: 800 });
+    const boxes = await page
+      .locator("#views button, .assistOpen")
+      .evaluateAll((all) =>
+        all
+          .map((b) => b.getBoundingClientRect())
+          .map((b) => [Math.round(b.left), Math.round(b.right), b.top > 730])
+          .sort((a, b) => a[0] - b[0]),
+      );
+    assert.equal(boxes.length, 4);
+    assert(boxes.every(([l, , low], i) => low && (!i || l >= boxes[i - 1][1])));
+  };
+  const firstVisit = await (await browser.newContext()).newPage();
+  firstVisit.setDefaultTimeout(5000);
+  firstVisit.on("pageerror", (e) => err.push(e));
+  const asking = questions(firstVisit);
+  asking.catch(() => {});
+  await page.addInitScript(() => (localStorage.setup = "finished"));
   await page.goto("http://planner.test/");
-  // First-time questions: one at a time, kept over a reload, skippable, changeable.
-  const stage = (text) => page.getByRole("heading", { name: text }).waitFor();
-  const about = () =>
-    page.evaluate(() => JSON.parse(localStorage.nusProfile).about);
-  await page.getByRole("button", { name: "Get started" }).click();
-  await page.getByRole("button", { name: "Year 2" }).click();
-  await page.getByRole("button", { name: "Law", exact: true }).click();
-  await page.locator('[data-degree="Law"]').click();
-  // A wrong faculty takes its degrees with it. Other degrees can be typed.
-  await page.locator('[data-go="-1"]').click();
-  await page.getByRole("button", { name: "Computing", exact: true }).click();
-  assert.deepEqual((await about()).degrees, []);
-  await page.locator('[data-degree="Computer Science"]').click();
-  await page.locator("#degreeText").fill("economics");
-  await page.locator("#degreeText").press("Enter");
-  await page.reload();
-  await stage("What are you studying?");
-  assert.deepEqual((await about()).degrees, ["Computer Science", "Economics"]);
-  await page.locator('[data-go="1"]').click();
-  await page.getByRole("button", { name: "Basic" }).click();
-  await stage("Which NUS modules have you passed?");
-  // Closing halfway keeps the place without asking again on every visit.
-  await page.locator("#close").click();
-  await page.reload();
-  await page.locator("[data-setup]").click();
-  await page.locator("#moduleSearch").fill("CS2040S");
-  await page.locator("#moduleSearch").press("Enter");
-  await page.getByRole("button", { name: "Next" }).click();
-  await stage("What are you taking now?");
-  await page.getByRole("button", { name: "Skip for now" }).click();
-  await page.getByRole("button", { name: "Skip for now" }).click();
-  await stage("Your answers");
-  await page.locator('[data-edit="year"]').click();
-  await page.getByRole("button", { name: "Year 3" }).click();
-  await stage("Your answers");
-  assert.equal((await about()).year, "Year 3");
-  await page.locator('[data-leave="near"]').click();
-  assert(await page.locator('[data-clear="department"]').isVisible());
-  await page.reload();
-  assert(!(await page.locator("#setup").isVisible()));
-  await page.evaluate(() => {
-    localStorage.clear();
-    localStorage.setup = "finished";
-  });
-  await page.reload();
   await page.locator('[data-steps="hide"]').click();
   assert.equal(await page.locator("#draft ol").count(), 0);
   await page.reload();
@@ -357,8 +380,8 @@ try {
   await page.locator("#pdf").click();
   await page.emulateMedia({ media: "print" });
   await page.pdf({ path: "scratch/network.pdf", preferCSSPageSize: true });
+  await Promise.all([collecting, asking]);
   assert.deepEqual(err, []);
-  await collecting;
   console.log("UI, storage, mobile and print passed");
 } finally {
   await browser.close();
