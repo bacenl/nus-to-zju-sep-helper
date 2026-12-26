@@ -1000,7 +1000,7 @@ TOOLS.push(
   ),
   tool(
     "search_guide",
-    "Search checked answers on visas, arrival, payment, phones, campuses, transport, class times, choosing courses, exams, housing and NUS mapping rules. Use one or two keywords. Without a match it lists every question.",
+    "Search checked answers on visas, arrival, payment, phones, campuses, transport, class times, choosing courses, exams, semester dates, food, housing and NUS mapping rules. Use one or two keywords. Without a match it lists every question.",
     { query: text },
   ),
   tool(
@@ -1024,7 +1024,7 @@ Turn wishes into conditions. "Must", "need" or "can't" is strict. "Most days", "
 Work out weeks with find_timetables, never yourself. Say only what its results show about free days and campuses. Spring and Summer weeks can differ, so check both.
 Language "foreign" means ZJU marked the class as taught in a foreign language, which is not always English. "not stated" means ZJU did not say, so never call it a Chinese or an English class. "bilingual" means a mix of Chinese and another language. Tell the student to check. "meant_for" says who the class is for. An exchange student may not be allowed into a class meant for another group. ZJU decides that.
 campus_changes lists days that need a trip between campuses. Never recommend a timetable where one is too_short without saying so.
-For visas, arrival, housing, rules or travel, use search_guide and show_guide or show_buses. If the guide has no answer, say so and name who to ask. Never answer those from memory. Never promise a seat on a spare bus.
+For visas, arrival, housing, rules or travel, use search_guide and show_guide or show_buses. An answer without matches_every_word may be about something else, so read it and use it only if it really answers the question. If the guide has no answer, say so and name who to ask. Never answer those from memory. Never promise a seat on a spare bus.
 A suggested mapping is only a title match. NUS decides mappings. NUS Computing asks for at least 70% content overlap, one-to-one mapping and prerequisites, and other faculties may differ. Compare outlines when both are available and say when you cannot.
 Always show, don't list. Use show_courses for courses, show_timetables for weeks, ask_student for a question, show_buses for buses, show_guide for practical answers and suggest_change for profile changes. The cards already show codes, times, campus, credits and clashes, so never repeat those in text. Call the card tools and write your one or two closing sentences in the same reply.
 When a student tells you what modules they have taken, even vaguely, find the codes and use suggest_change. You cannot enrol anyone or submit a mapping. If a request has nothing to do with the exchange, say in one sentence that you only help with that, without a card.
@@ -1079,20 +1079,23 @@ export function run(p, name, args, share) {
   if (name === "find_buses") return buses(p, args);
   if (name === "search_guide") {
     if (!p.guide) return { error: "The guide is not available" };
-    const query = String(args.query);
-    let found = findAnswers(p.guide, query).slice(0, 5);
-    // Nothing has every word, so take what has any of them.
-    if (!found.length)
-      found = [
-        ...new Set(
-          query
-            .split(/\s+/)
-            .filter((w) => w.length > 3)
-            .flatMap((w) => findAnswers(p.guide, w.replace(/(ment|ing)$/, ""))),
-        ),
-      ].slice(0, 5);
-    if (found.length)
-      return { answers: found.map(({ id, q, a }) => ({ id, q, a })) };
+    // "payment" should also find "paying".
+    const words = String(args.query)
+      .split(/[\s,/]+/)
+      .filter((w) => w.length > 2 || /[\u3400-\u9fff]/.test(w))
+      .map((w) => (w.length > 6 ? w.replace(/(ment|ing)$/, "") : w));
+    const found = findAnswers(p.guide, words.join(" ")).slice(0, 5);
+    // The search also returns near misses, which must not pass for an answer.
+    const every = words.map((w) => new Set(findAnswers(p.guide, w)));
+    if (words.length && found.length)
+      return {
+        answers: found.map((x) => ({
+          id: x.id,
+          q: x.q,
+          a: x.a,
+          matches_every_word: every.every((set) => set.has(x)),
+        })),
+      };
     return {
       no_match: true,
       questions: p.guide.questions.map(({ id, q }) => ({ id, q })),

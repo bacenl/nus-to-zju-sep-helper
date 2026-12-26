@@ -268,6 +268,10 @@ test("buses and guide answers come from the saved files", () => {
   const { answers } = run(p, "search_guide", { query: "visa" });
   assert(answers.some((x) => x.id === "visa"));
   assert(run(p, "search_guide", { query: "zzzz" }).questions.length > 5);
+  assert(answers.find((x) => x.id === "visa").matches_every_word);
+  const loose = run(p, "search_guide", { query: "visa skiing" }).answers;
+  assert(loose.length && loose.every((x) => !x.matches_every_word));
+  assert(run(p, "search_guide", { query: "" }).no_match);
   assert.equal(view(p, "show_guide", { ids: ["visa"] }).items.length, 1);
   assert(view(p, "show_guide", { ids: ["nope"] }).error);
   assert(view(planner(), "show_buses", trip).error);
