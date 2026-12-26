@@ -1,7 +1,7 @@
 import { limit, projection, range, roughly, roughTotal } from "./credits.mjs";
 import { openBuilder } from "./builder.mjs";
 import { backupsFor, openBackups } from "./backup.mjs";
-import { tripText, trips } from "./travel.mjs";
+import { busFor, tripText, trips } from "./travel.mjs";
 import { openPack } from "./mapping.mjs";
 import { onboarding, summary } from "./onboard.mjs";
 import { degreeCodes, mappingAnswer, nearDepartments } from "./degrees.mjs";
@@ -378,8 +378,15 @@ function clashNote(c, free) {
   if (demo || selected(c)) return "";
   const s = section(c, free);
   const hit = courses.filter((x) => selected(x) && clash(section(x), s));
-  return hit.length
-    ? `<small class="clashes">Clashes with ${hit.map((x) => esc(x.title)).join(", ")}</small>`
+  if (hit.length)
+    return `<small class="clashes">Clashes with ${hit.map((x) => esc(x.title)).join(", ")}</small>`;
+  const trip = stranded(
+    c,
+    s,
+    courses.filter(selected).map((x) => ({ course: x, section: section(x) })),
+  );
+  return trip
+    ? `<small class="clashes">No bus in time on ${days[trip.day]} for ${esc((trip.after === c ? trip.before : trip.after).title)}</small>`
     : "";
 }
 function card(c) {
@@ -485,13 +492,38 @@ function classFor(c) {
 }
 // Classes of this course that do not clash with the rest of the current plan.
 const zjuCode = new Map(courses.map((c) => [c.code, c]));
+// A class on another campus that no bus we know of reaches in time.
+const journeys = new Map();
+function stranded(c, s, picks) {
+  const from = campusOf(s);
+  const near = picks.filter((p) => {
+    const campus = campusOf(p.section);
+    return (
+      campus &&
+      campus !== from &&
+      p.section.meetings.some((a) => s.meetings.some((b) => a.day === b.day))
+    );
+  });
+  if (!bus || !from || !near.length) return null;
+  const others = picks.filter((p) => p.course !== c);
+  return trips([...others, { course: c, section: s }]).find((t) => {
+    if (t.after !== c && t.before !== c) return false;
+    const key = [t.day, t.from, t.to, t.leave, t.start].join();
+    if (!journeys.has(key)) journeys.set(key, !busFor(bus, t));
+    return journeys.get(key);
+  });
+}
 function openClasses(c, plan = state.picked) {
-  const taken = Object.keys(plan)
+  const picks = Object.keys(plan)
     .map((code) => zjuCode.get(code))
     .filter((x) => x && x !== c)
-    .map((x) => sectionsOf(x)[plan[x.code]])
-    .filter(Boolean);
-  return fitting(sectionsOf(c), taken);
+    .map((x) => ({ course: x, section: sectionsOf(x)[plan[x.code]] }))
+    .filter((x) => x.section);
+  const all = sectionsOf(c);
+  return fitting(
+    all,
+    picks.map((x) => x.section),
+  ).filter((i) => !stranded(c, all[i], picks));
 }
 function save() {
   try {
