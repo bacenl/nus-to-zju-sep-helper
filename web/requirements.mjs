@@ -117,9 +117,26 @@ export function met(node, done) {
   if (node.code) return done.includes(node.code);
   return node.children.filter((child) => met(child, done)).length >= node.min;
 }
+// NUS lists some modules in lettered versions, such as MKT1705A to MKT1705X. Same
+// number and title means one module. Each gets the codes of its other versions.
+export function linkVersions(modules) {
+  const groups = new Map();
+  for (const m of modules) {
+    const key =
+      m.code.replace(/[A-Z]+$/, "") +
+      " " +
+      m.title.toLowerCase().replace(/[^a-z0-9]/g, "");
+    groups.set(key, [...(groups.get(key) || []), m]);
+  }
+  for (const list of groups.values())
+    if (list.length > 1)
+      for (const m of list)
+        m.versions = list.map((x) => x.code).filter((code) => code !== m.code);
+}
 export function assess(m, done) {
   if (!m) return "Review required";
-  if (done.includes(m.code)) return "Already completed";
+  if ([m.code, ...(m.versions || [])].some((code) => done.includes(code)))
+    return "Already completed";
   if (completed(m.preclusion || "").some((code) => done.includes(code)))
     return "Check preclusion";
   if (m.rule) return met(m.rule, done) ? "Codes met" : "Missing prerequisites";

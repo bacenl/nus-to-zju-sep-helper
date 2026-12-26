@@ -13,6 +13,7 @@ import {
   readRule,
   begins,
   assess,
+  linkVersions,
   ready,
   related,
   topic,
@@ -102,6 +103,7 @@ const byCode = new Map(
     return [m.code, m];
   }),
 );
+linkVersions(nus.courses);
 // Older modules are missing from this year's list but still count as prerequisites.
 const older = new Set(
   nus.courses.flatMap((m) =>
@@ -2245,7 +2247,9 @@ function mappingPanel(c) {
             [
               ...oneEach(candidates(c)),
               // Also when the only similar one is already passed.
-              ...(suggestions.get(c.code).some((m) => !done.includes(m.code))
+              ...(suggestions
+                .get(c.code)
+                .some((m) => assess(m, done) !== "Already completed")
                 ? []
                 : leads(c)),
               ...targetCodes.map((code) => byCode.get(code)).filter(Boolean),
@@ -2273,7 +2277,8 @@ function mappingPanel(c) {
       (btn) =>
         (btn.onclick = () => {
           const wanted = btn.dataset.unpass;
-          done = done.filter((x) => x !== wanted);
+          const versions = byCode.get(wanted).versions || [];
+          done = done.filter((x) => x !== wanted && !versions.includes(x));
           goals = [...new Set([...goals, wanted])];
           save();
           match();

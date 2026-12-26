@@ -104,6 +104,7 @@ import {
   normalize,
   readRule,
   assess,
+  linkVersions,
   met,
   closest,
   related,
@@ -410,4 +411,16 @@ test("reads a prerequisite from NUS's sentence, or gives up", () => {
     ),
     null,
   );
+});
+
+test("lettered versions of one module count as passed together", () => {
+  const list = [
+    { code: "MKT1705A", title: "Principles of Marketing" },
+    { code: "MKT1705X", title: "Principles of Marketing" },
+    { code: "AR5951D", title: "Topics 4" },
+    { code: "AR5951E", title: "Topics 5" },
+  ];
+  linkVersions(list);
+  assert.equal(assess(list[0], ["MKT1705X"]), "Already completed");
+  assert.notEqual(assess(list[2], ["AR5951E"]), "Already completed");
 });
