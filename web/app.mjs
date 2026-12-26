@@ -460,7 +460,9 @@ let filters = { ...noFilters, ...looked.filters },
   shown = 40;
 function search({ text = "", scope = "all", ...f } = {}) {
   const near = f.department === "near" && closeTo(profile.about);
-  if (near) f.department = "";
+  // Not a department: general education, which has no degree behind it.
+  const general = f.department === "general";
+  if (near || general) f.department = "";
   const words = text.trim().toLowerCase().split(/\s+/).filter(Boolean);
   const module = byCode.get(text.trim().toUpperCase());
   // Part of a code, such as LSM3, finds every course that may match one of those.
@@ -469,6 +471,7 @@ function search({ text = "", scope = "all", ...f } = {}) {
   const found = courses.filter((c) => {
     if (scope === "short" && !state.short.includes(c.code)) return false;
     if (near && !near(c)) return false;
+    if (general && c.type !== "通识") return false;
     if (!matches(c, sectionsOf(c), f)) return false;
     if (f.outline && !outline(c)) return false;
     if (words.length) {
@@ -572,10 +575,12 @@ const choices = {
   department: [
     "Department",
     (v) =>
-      v === "near"
-        ? "Close to " +
-          (profile.about.degrees?.join(" or ") || profile.about.faculty)
-        : departments[v] || v,
+      v === "general"
+        ? "General courses, for any degree"
+        : v === "near"
+          ? "Close to " +
+            (profile.about.degrees?.join(" or ") || profile.about.faculty)
+          : departments[v] || v,
   ],
   day: ["Any day", (v) => days[v]],
   time: [
@@ -630,6 +635,12 @@ function buildFilters() {
   if (options.department.some((d) => near.has(d)))
     options.department.unshift("near");
   else if (filters.department === "near") filters.department = "";
+  if (courses.some((c) => c.type === "通识"))
+    options.department.splice(
+      options.department[0] === "near" ? 1 : 0,
+      0,
+      "general",
+    );
   const select = (name) => {
     const [any, label] = choices[name];
     // One option filters nothing.
@@ -677,13 +688,15 @@ function buildFilters() {
         new Option(name === "department" ? "All departments" : any, ""),
         ...options[name].flatMap((v) => {
           const n = base.filter((c) =>
-            v === "near"
-              ? near(c)
-              : matches(c, sectionsOf(c), {
-                  ...filters,
-                  department: "",
-                  [name]: v,
-                }),
+            v === "general"
+              ? c.type === "通识"
+              : v === "near"
+                ? near(c)
+                : matches(c, sectionsOf(c), {
+                    ...filters,
+                    department: "",
+                    [name]: v,
+                  }),
           ).length;
           // Dozens of empty departments only get in the way.
           if (!n && name === "department" && filters[name] !== v) return [];
