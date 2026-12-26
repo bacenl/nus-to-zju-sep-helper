@@ -333,7 +333,6 @@ function profile(p) {
     targets: p.goals,
     ...(p.profile && {
       taking_now: p.profile.current,
-      planned_at_nus: p.profile.planned,
       must_map: p.profile.must,
     }),
     shortlist: p.short,

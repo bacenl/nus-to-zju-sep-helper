@@ -90,7 +90,8 @@ let goals = completed(localStorage.getItem("targets") || ""),
   scope = "all";
 const profile = JSON.parse(localStorage.getItem("nusProfile") || "{}");
 profile.current ??= [];
-profile.planned ??= [];
+// Older versions also kept modules for after the exchange.
+delete profile.planned;
 profile.must ??= [];
 state.units ??= {};
 const priority = (code) =>
@@ -667,7 +668,6 @@ export function applyChange({
   demo = false;
   done = join(done, taken);
   profile.current = profile.current.filter((x) => !taken.includes(x));
-  profile.planned = profile.planned.filter((x) => !taken.includes(x));
   goals = join(goals, targets);
   state.short = join(state.short, shortlist);
   if (mapping) {
@@ -1131,9 +1131,8 @@ function mappingPanel(c) {
 // A module has one study status, so adding it to one list takes it off the others.
 function settle(list) {
   if (list !== done) done = done.filter((x) => !list.includes(x));
-  for (const name of ["current", "planned"])
-    if (list !== profile[name])
-      profile[name] = profile[name].filter((x) => !list.includes(x));
+  if (list !== profile.current)
+    profile.current = profile.current.filter((x) => !list.includes(x));
 }
 const lists = {
   done: {
@@ -1143,8 +1142,8 @@ const lists = {
     set: (codes) => settle((done = codes)),
   },
   current: {
-    label: "Taking now",
-    help: "Not counted as prerequisites until you move them to Completed.",
+    label: "Before I go",
+    help: "Taking now, or finishing before your exchange. Move them to Completed once you pass.",
     get: () => profile.current,
     set: (codes) => settle((profile.current = codes)),
   },
@@ -1156,12 +1155,6 @@ const lists = {
       goals = codes;
       profile.must = profile.must.filter((x) => goals.includes(x));
     },
-  },
-  planned: {
-    label: "Later at NUS",
-    help: "Modules you will take at NUS after your exchange.",
-    get: () => profile.planned,
-    set: (codes) => settle((profile.planned = codes)),
   },
 };
 function editProfile(tab = "done") {

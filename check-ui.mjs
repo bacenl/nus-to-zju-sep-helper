@@ -106,9 +106,6 @@ try {
   assert.equal(await page.locator("#moduleList li").count(), 3);
   assert.equal(await page.locator("#bulkText").inputValue(), "");
   assert(!(await stored("JSON.stringify(localStorage)")).includes("A+"));
-  await page.locator('[data-list="planned"]').click();
-  await find.fill("CS3230");
-  await find.press("Enter");
   await page.locator('[data-list="goals"]').click();
   await find.fill("CS4243 CS2105");
   await find.press("Enter");
