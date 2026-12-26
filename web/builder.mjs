@@ -43,12 +43,14 @@ export function openBuilder(app) {
     extra,
     pool().filter((c) => app.inPlan(c) && !isLocked(c)).length,
   );
+  // Courses that can never meet the wishes, once the student sets them aside.
+  let aside = new Set();
   let offered = 6,
     folded = pool().length >= 4;
   function draw(focus) {
     const all = pool();
     const must = all.filter(isLocked),
-      maybe = all.filter((c) => !isLocked(c));
+      maybe = all.filter((c) => !isLocked(c) && !aside.has(c));
     extra = Math.max(0, Math.min(extra, maybe.length));
     const attempt = () =>
       build(
@@ -92,7 +94,12 @@ export function openBuilder(app) {
             : fewer
               ? `No week fits ${asked} of these courses. These have ${must.length + extra}.`
               : "";
-    const never = against(all, sectionsOf, wishes);
+    const never = against([...must, ...maybe], sectionsOf, wishes);
+    const misfits = new Set(
+      [...never.early, ...never.late, ...never.days.flatMap((x) => x.courses)]
+        // A locked course stays, because the student asked for it.
+        .filter((c) => !isLocked(c)),
+    );
     const list = (courses) =>
       courses.map((c) => `<b>${esc(c.title)}</b>`).join(", ");
     const reasons = [
@@ -132,7 +139,7 @@ export function openBuilder(app) {
     </div>`
         : ""
     }
-    <div role="status">${problem ? `<p class="problem">${problem}</p>` : ""}${reasons.length ? `<p class="problem">${reasons.join("<br>")}</p>` : ""}</div>
+    <div role="status">${problem ? `<p class="problem">${problem}</p>` : ""}${reasons.length ? `<p class="problem">${reasons.join("<br>")}${misfits.size ? ` <button class="text" data-aside>Leave ${misfits.size > 1 ? "them" : "it"} out</button>` : ""}</p>` : ""}${aside.size ? `<p>Left out: ${list([...aside])}. <button class="text" data-back>Put ${aside.size > 1 ? "them" : "it"} back</button></p>` : ""}</div>
     ${swaps.length ? `<div class="chips">${swaps.map(({ from, course: c, why }, i) => chip(`data-instead="${i}" title="${esc(why)}"`, false, `${esc(c.title)} <small>instead of ${esc(from.title)}</small>`)).join("")}</div>` : ""}
     <div class="planCards">${plans
       .map((p, i) => {
@@ -165,6 +172,15 @@ export function openBuilder(app) {
         offered += 6;
         return draw(`[data-idea="${first}"]`);
       }
+      if ("aside" in b) {
+        aside = new Set([...aside, ...misfits]);
+        return draw("[data-back]");
+      }
+      if ("back" in b) {
+        extra += aside.size;
+        aside = new Set();
+        return draw("[data-extra]");
+      }
       if (b.keep) return keep(plans[b.keep].sections);
       if (b.idea) {
         const course = ideas.find((c) => c.code === b.idea);
@@ -178,8 +194,10 @@ export function openBuilder(app) {
         const { from, course } = swaps[b.instead];
         lock(from.code);
         lock(course.code);
-      } else if (b.lock) lock(b.lock);
-      else if (b.extra) extra += +b.extra;
+      } else if (b.lock) {
+        lock(b.lock);
+        aside = new Set([...aside].filter((c) => c.code !== b.lock));
+      } else if (b.extra) extra += +b.extra;
       else if (b.free)
         wishes.free = wishes.free.includes(+b.free)
           ? wishes.free.filter((d) => d !== +b.free)
@@ -187,6 +205,11 @@ export function openBuilder(app) {
       else if ("evenings" in b) wishes.noEvenings = !wishes.noEvenings;
       else if (b.start) wishes.earliest = +b.start;
       else return;
+      // Other wishes may suit the courses set aside before.
+      if (aside.size && (b.free || b.start || "evenings" in b)) {
+        extra += aside.size;
+        aside = new Set();
+      }
       const [name, value] = Object.entries(b)[0];
       draw(`[data-${name}="${value}"]`);
     };
