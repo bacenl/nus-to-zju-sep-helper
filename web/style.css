@@ -852,8 +852,10 @@ aside #results {
 
 /* Dialogs */
 dialog {
+  /* Fixed to the top, so a window that grows does not move under the cursor. */
+  margin-top: 6vh;
   width: min(750px, 96vw);
-  max-height: 90dvh;
+  max-height: 88dvh;
   color: inherit;
   border: 0;
   border-radius: 16px;

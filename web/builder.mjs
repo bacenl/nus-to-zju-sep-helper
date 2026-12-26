@@ -55,7 +55,7 @@ export function openBuilder(app) {
           : !plans.length
             ? "These can't all fit in one week. Unlock a course or add fewer."
             : "";
-    show(`<div id="builder"><h2>Build plans for me</h2>
+    const content = `<div id="builder"><h2>Build plans for me</h2>
     ${
       all.length
         ? `<h3>Must have</h3><p>Tap a course to lock it into every plan.</p>
@@ -79,7 +79,11 @@ export function openBuilder(app) {
         <button class="primary" data-keep="${i}">Save as a new plan</button></div>`;
       })
       .join("")}</div>
-    ${complete ? "" : "<p>There are too many combinations to check them all. Lock more courses for better results.</p>"}</div>`);
+    ${complete ? "" : "<p>There are too many combinations to check them all. Lock more courses for better results.</p>"}</div>`;
+    // Redraw in place, so the window does not jump under the cursor.
+    const open = document.querySelector("#builder");
+    if (open) open.outerHTML = content;
+    else show(content);
     if (focus) document.querySelector(`#builder ${focus}`)?.focus();
     document.querySelector("#builder").onclick = (e) => {
       const b = e.target.closest("button")?.dataset;
