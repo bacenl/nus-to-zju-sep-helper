@@ -1495,8 +1495,8 @@ function mappingPanel(c) {
       : [
           ...new Map(
             [
-              ...targetCodes.map((code) => byCode.get(code)).filter(Boolean),
               ...candidates(c),
+              ...targetCodes.map((code) => byCode.get(code)).filter(Boolean),
             ].map((m) => [m.code, m]),
           ).values(),
         ];
@@ -1505,7 +1505,7 @@ function mappingPanel(c) {
       results
         .map((m) => {
           const status = assess(m, done);
-          return `<div class="candidate"><button class="link" data-review="${esc(m.code)}">${esc(m.code + " · " + m.title)}</button><small>${code === m.code ? "Your choice" : goals.includes(m.code) ? "You want this · " + priority(m.code) : q ? "Search result" : state.legacy[c.code]?.includes(m.code) ? "Previous candidate" : "Similar title"} · ${statusText(status)}</small><div><button data-review="${esc(m.code)}">Check prerequisites</button>${status !== "Already completed" && code !== m.code ? '<button class="' + (ready(status) ? "primary" : "") + '" data-pick="' + esc(m.code) + '">' + (code ? "Replace " + esc(code) : "Map to " + esc(m.code)) + "</button>" : ""}</div></div>`;
+          return `<div class="candidate"><button class="link" data-review="${esc(m.code)}">${esc(m.code + " · " + m.title)}</button><small>${code === m.code ? "Your choice" : goals.includes(m.code) ? "You want this · " + (related(c, m) ? priority(m.code) : "title doesn't look similar") : q ? "Search result" : state.legacy[c.code]?.includes(m.code) ? "Previous candidate" : "Similar title"} · ${statusText(status)}</small><div><button data-review="${esc(m.code)}">Check prerequisites</button>${status !== "Already completed" && code !== m.code ? '<button class="' + (ready(status) && related(c, m) ? "primary" : "") + '" data-pick="' + esc(m.code) + '">' + (code ? "Replace " + esc(code) : "Map to " + esc(m.code)) + "</button>" : ""}</div></div>`;
         })
         .join("") ||
         (nus.courses.length
