@@ -431,11 +431,135 @@
       "id": "mapping",
       "topic": "nus",
       "q": "How do I get a mapping approved?",
-      "a": "Submit it in EduRec with the ZJU syllabus, teaching hours and assessment weights. Computing asks for at least 70% overlap and one ZJU course for each NUS course, and takes at least 4 weeks.\n\nThese are School of Computing rules. Other faculties may differ.",
+      "a": "Submit it in EduRec with the ZJU syllabus, teaching hours and assessment. The NUS department that teaches the course you want to map to decides, even if it isn't in your faculty. Your own faculty handles the credit transfer afterwards.\n\nEach faculty adds its own rules. Search for yours here, such as Science, FASS, CDE, Business, Law or Computing.",
+      "sources": [
+        {
+          "title": "NUS Science: course mapping instructions, November 2025 (PDF)",
+          "url": "https://www.science.nus.edu.sg/wp-content/uploads/2025/11/Course-Mapping-Instructions-for-students_20251124.pdf"
+        },
+        {
+          "title": "NUS CDE: course mapping guide, January 2026 (PDF)",
+          "url": "https://cde.nus.edu.sg/wp-content/uploads/2026/02/Course-Mapping-Guide.pdf"
+        },
+        {
+          "title": "NUS Computing: course mappings",
+          "url": "https://www.comp.nus.edu.sg/programmes/ug/beyond/global/course-mappings/"
+        }
+      ]
+    },
+    {
+      "id": "mapping-science",
+      "topic": "nus",
+      "q": "How does mapping work for CHS Science students?",
+      "a": "Expect to need at least 70% similar content, similar hours and a pass in the NUS prerequisite. Results take about 2 to 3 weeks. Most CHS common courses are hard or impossible to map, so plan to take those at NUS.\n\nAsk the exchange coordinator of the department that teaches the NUS course. Science lists them on its exchange page.",
+      "sources": [
+        {
+          "title": "NUS Science: course mapping instructions, November 2025 (PDF)",
+          "url": "https://www.science.nus.edu.sg/wp-content/uploads/2025/11/Course-Mapping-Instructions-for-students_20251124.pdf"
+        },
+        {
+          "title": "NUS Science: exchange FAQ, August 2026 (PDF)",
+          "url": "https://www.science.nus.edu.sg/wp-content/uploads/2026/09/faqs-20260902.pdf"
+        },
+        {
+          "title": "NUS Science: exchange page and contacts",
+          "url": "https://www.science.nus.edu.sg/undergraduates/study-abroad-programmes/outgoing/student-exchange-programme-sep/"
+        }
+      ]
+    },
+    {
+      "id": "mapping-fass",
+      "topic": "nus",
+      "q": "How does mapping work for CHS Arts and Social Sciences (FASS) students?",
+      "a": "The department decides by content. If ZJU's course fits a subject but matches no NUS course, it can map to a general code for that subject. Only some CHS courses can be mapped, and online-only courses can't.\n\nAsk the FASS study abroad team about unit transfer, not your major department.",
+      "sources": [
+        {
+          "title": "NUS FASS: mapping and unit transfer policies, December 2025 (PDF)",
+          "url": "https://fass.nus.edu.sg/wp-content/uploads/2025/12/Mapping-and-Unit-Transfer-policies-stdguide.pdf"
+        },
+        {
+          "title": "NUS FASS: exchange page and contacts",
+          "url": "https://fass.nus.edu.sg/student-exchange-programme-sep/"
+        }
+      ]
+    },
+    {
+      "id": "mapping-cde",
+      "topic": "nus",
+      "q": "How does mapping work for Design and Engineering (CDE) students?",
+      "a": "Check the pre-approved list in EduRec first, then submit one ZJU course for each NUS course. You can have up to 20 requests. Results are final, and accreditation rules can block some courses.\n\nAsk your department's exchange coordinator about your study plan. If a request is still waiting after 2 months, write to CDE's exchange office. Its address is in the guide.",
+      "sources": [
+        {
+          "title": "NUS CDE: course mapping guide, January 2026 (PDF)",
+          "url": "https://cde.nus.edu.sg/wp-content/uploads/2026/02/Course-Mapping-Guide.pdf"
+        },
+        {
+          "title": "NUS CDE: course mapping page",
+          "url": "https://cde.nus.edu.sg/course-mapping/exchange-ay2627onwards/"
+        }
+      ]
+    },
+    {
+      "id": "mapping-business",
+      "topic": "nus",
+      "q": "How does mapping work for Business students?",
+      "a": "Check the pre-approved list in EduRec first. If your course isn't there, send its outline to the Business exchange coordinators, then submit it in EduRec. The FAQ gives 2 to 4 weeks for a result and accepts requests only at set times, so check those early.\n\nAsk the exchange coordinators named in the FAQ. We could read this page only through a search engine, so open it and confirm before you rely on it.",
+      "sources": [
+        {
+          "title": "NUS Business: exchange FAQ",
+          "url": "https://bba.nus.edu.sg/student-exchange-programme-faqs/"
+        }
+      ]
+    },
+    {
+      "id": "mapping-law",
+      "topic": "nus",
+      "q": "How does mapping work for Law students?",
+      "a": "Get every course approved in EduRec before the exchange semester starts. Compulsory law courses can't be taken on exchange, and there is a limit on non-law courses.\n\nAsk the Law faculty's global programmes office. We could read this page only through a search engine, so open it and confirm before you rely on it.",
+      "sources": [
+        {
+          "title": "NUS Law: exchange procedures",
+          "url": "https://law.nus.edu.sg/global-programmes/outgoing/exchange-procedures-course-requirements/"
+        }
+      ]
+    },
+    {
+      "id": "mapping-computing",
+      "topic": "nus",
+      "q": "How does mapping work for Computing students?",
+      "a": "Computing asks for at least 70% overlap, the NUS prerequisites and one ZJU course for each NUS course. Allow at least 4 weeks. Decisions are final.\n\nAsk the School of Computing through its mapping page.",
       "sources": [
         {
           "title": "NUS Computing: course mappings",
           "url": "https://www.comp.nus.edu.sg/programmes/ug/beyond/global/course-mappings/"
+        }
+      ]
+    },
+    {
+      "id": "mapping-nusc",
+      "topic": "nus",
+      "q": "How does mapping work for NUS College students?",
+      "a": "You can replace up to two Making Connections courses in a semester abroad. Finish these requests at least two months before you leave. For your major, follow your home faculty's rules too.\n\nAsk NUS College about its own courses, and your home faculty about unit limits.",
+      "sources": [
+        {
+          "title": "NUS College: exchange academic matters, November 2025 (PDF)",
+          "url": "https://nuscollege.nus.edu.sg/wp-content/uploads/2025/11/SEP-Academic-Matters_Nov-2025.pdf"
+        }
+      ]
+    },
+    {
+      "id": "mapping-other",
+      "topic": "nus",
+      "q": "How does mapping work for Medicine, Nursing, Dentistry, Pharmacy or Music students?",
+      "a": "We found no public page with mapping rules for these. Nursing has an exchange page, but we found no mapping rules on it.\n\nAsk your faculty's undergraduate office who its exchange coordinator is. NUS's exchange page calls that person your first contact. We could read both pages only through a search engine.",
+      "sources": [
+        {
+          "title": "NUS Nursing: exchange page",
+          "url": "https://medicine.nus.edu.sg/nursing/our-people/our-students/student-exchange-programme/"
+        },
+        {
+          "title": "NUS Global Relations Office: outgoing exchange",
+          "url": "https://www.nus.edu.sg/gro/global-programmes/student-exchange/outgoing-exchangers"
         }
       ]
     },
@@ -455,7 +579,7 @@
       "id": "passfail",
       "topic": "nus",
       "q": "Can I map a pass/fail or online course?",
-      "a": "Not at Computing. Every course you transfer must be graded. Other faculties may differ.",
+      "a": "Not at Computing, where every course you transfer must be graded. FASS doesn't accept online-only courses, and NUS College doesn't transfer pass/fail ones. Ask your faculty if it isn't listed here.",
       "sources": [
         {
           "title": "NUS Computing: course mappings",
@@ -464,6 +588,14 @@
         {
           "title": "NUS Computing: credit transfer",
           "url": "https://www.comp.nus.edu.sg/programmes/ug/beyond/global/credit-transfer/"
+        },
+        {
+          "title": "NUS FASS: mapping and unit transfer policies, December 2025 (PDF)",
+          "url": "https://fass.nus.edu.sg/wp-content/uploads/2025/12/Mapping-and-Unit-Transfer-policies-stdguide.pdf"
+        },
+        {
+          "title": "NUS College: exchange academic matters, November 2025 (PDF)",
+          "url": "https://nuscollege.nus.edu.sg/wp-content/uploads/2025/11/SEP-Academic-Matters_Nov-2025.pdf"
         }
       ]
     },

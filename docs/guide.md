@@ -9,6 +9,10 @@
 3. Change `checked` in each file to the day you finished.
 4. Run `node --test guide.test.mjs`, then open the guide and read it once.
 
+Most NUS faculty sites show scripts a blank page, so check those links in a browser. The Business, Law, Nursing and Global Relations Office answers were written from search engine copies in December 2026 and need that check first.
+
+Keep each question's `id` the same when you reword it, because other parts of the app link to it.
+
 Leave out anything you can't confirm on an official page. Link to a source instead of copying it. Don't add names, phone numbers or email addresses.
 
 ## `web/bus.json`
