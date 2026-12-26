@@ -530,6 +530,7 @@ function render() {
       .join(""),
   );
   $('#views [data-view="week"]').textContent = "My plan (" + all.length + ")";
+  $("#planHelp").hidden = !!localStorage.getItem("hideSteps");
   $("#sample").textContent = demo ? "Back to my plan" : "See an example";
   $("#stats").textContent =
     all.length +
@@ -618,7 +619,9 @@ function render() {
         return `<div class="pick c${c.i % 6}"><button class="link" data-open="${c.i}">${esc(c.title)}</button><button class="remove" data-toggle="${c.i}" aria-label="Remove ${esc(c.title)} from ${esc(planName())}">×</button>${demo ? "" : `<button class="lock" data-hold="${esc(c.code)}" aria-pressed="${state.locked.includes(c.code)}" title="Keep this course in every plan we build">${state.locked.includes(c.code) ? "🔒 Must have" : "Must have?"}</button>`}<small>${s.meetings.length ? esc(when(s) + " · " + termName(s.term)) : `Time not listed · <button class="text" data-times="${c.i}">Add a time</button>`}</small><small>${esc(c.code)} · <button class="text" data-assoc="${c.i}">${code ? "Maps to " + esc(code) : "Find an NUS match"}</button></small></div>`;
       })
       .join("") ||
-      `<ol class="steps"><li class="${done.length ? "ticked" : ""}"><button class="text" data-profile="done">Add your NUS modules</button> so we can check prerequisites.</li><li>Press <b>+ Add</b> on ZJU courses you like.</li><li>Check here for clashes and NUS units.</li></ol>`,
+      (localStorage.getItem("hideSteps")
+        ? '<p class="steps short">No courses yet. Press <b>+ Add</b> on one you like. <button class="text" data-steps="show">How this works</button></p>'
+        : `<div class="steps"><button class="remove" data-steps="hide" aria-label="Hide these steps">×</button><ol><li class="${done.length ? "ticked" : ""}"><button class="text" data-profile="done">Add your NUS modules</button> so we can check prerequisites.</li><li>Press <b>+ Add</b> on ZJU courses you like.</li><li>Check here for clashes and NUS units.</li></ol></div>`),
   );
   $("#source").textContent =
     "ZJU • " +
@@ -848,6 +851,12 @@ document.addEventListener("click", (e) => {
   }
   if (b.plan) usePlan(+b.plan);
   if (b.hold) hold(b.hold);
+  if (b.steps) {
+    if (b.steps === "hide") localStorage.setItem("hideSteps", "1");
+    else localStorage.removeItem("hideSteps");
+    render();
+    $("[data-steps]").focus();
+  }
   if (b.profile) editProfile(b.profile);
   if (b.times != null) details(courses[b.times], 1);
   if (b.view) {

@@ -498,11 +498,21 @@ aside #results {
 }
 .steps {
   grid-column: 1/-1;
+  position: relative;
   margin: 0;
-  padding: 14px 14px 14px 36px;
+  padding: 14px;
   background: var(--panel);
   border-radius: 10px;
   line-height: 2;
+}
+.steps ol {
+  margin: 0;
+  padding: 0 40px 0 22px;
+}
+.steps .remove {
+  position: absolute;
+  top: 6px;
+  right: 6px;
 }
 .steps .ticked {
   color: #0f6b4f;

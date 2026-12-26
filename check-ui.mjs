@@ -81,6 +81,11 @@ try {
     });
   });
   await page.goto("http://planner.test/");
+  await page.locator('[data-steps="hide"]').click();
+  assert.equal(await page.locator("#draft ol").count(), 0);
+  await page.reload();
+  await page.locator('[data-steps="show"]').click();
+  assert.equal(await page.locator("#draft ol").count(), 1);
   await page.locator("#historyBtn").click();
   const find = page.locator("#moduleSearch");
   const stored = (code) => page.evaluate(code);
