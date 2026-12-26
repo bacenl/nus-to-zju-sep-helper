@@ -144,12 +144,9 @@ const suits = (c, m) => !/^L[CL]\d/.test(m.code) || forLaw(c);
 // Modules from subjects the student already takes come first.
 const mine = () =>
   new Set(
-    [
-      ...done,
-      ...profile.current,
-      ...goals,
-      ...degreeCodes(profile.about),
-    ].map((x) => x.match(/^[A-Z]+/)[0]),
+    [...done, ...profile.current, ...goals, ...degreeCodes(profile.about)].map(
+      (x) => x.match(/^[A-Z]+/)[0],
+    ),
   );
 // Close to the student's degree: taught by a close department, or named like one
 // of the degree's own NUS modules, such as Social Psychology in Management.

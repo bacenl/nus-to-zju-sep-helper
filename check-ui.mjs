@@ -135,6 +135,12 @@ try {
     await page.locator('[data-leave="near"]').click();
     await page.waitForFunction(() => !history.state?.window);
     assert(await page.locator('[data-clear="department"]').isVisible());
+    // Back closes the guide and stays on the page.
+    await page.locator("#guideBtn").click();
+    await page.locator("#guide[open]").waitFor();
+    await page.goBack();
+    await page.locator("#guide").waitFor({ state: "hidden" });
+    assert(await page.locator("#search").isVisible());
     await page.reload();
     assert(!(await page.locator("#setup").isVisible()));
     // Build plans offers courses when nothing is picked yet.
