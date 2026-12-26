@@ -110,3 +110,12 @@ test("prefers one course for each NUS module", () => {
   const { plans } = run({ must: [], maybe, extra: 2 }, { module });
   assert.equal(codes(plans.at(-1)), "A,B");
 });
+test("a week without a rushed trip comes first", () => {
+  const a = c("A", s("春", 0, 1, 2), s("春", 1, 1, 2));
+  const travel = ([p]) => (p.index === 0 ? 12 : 0);
+  const { plans } = run({ must: [a] }, { travel });
+  assert.deepEqual(
+    plans.map((p) => p.sections.A),
+    [1, 0],
+  );
+});

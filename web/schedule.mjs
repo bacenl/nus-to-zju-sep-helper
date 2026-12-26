@@ -83,7 +83,7 @@ function score(picks, { free = [], earliest = 1, module = () => null }) {
 // blocked names pairs of must-haves whose classes always clash.
 export function build(
   { must, maybe = [], extra = 0, sectionsOf },
-  { limit = 4, maxSteps = 60000, ...wishes } = {},
+  { limit = 4, maxSteps = 60000, travel = () => 0, ...wishes } = {},
 ) {
   const lists = must
     .map((c) => options(c, sectionsOf(c)))
@@ -124,6 +124,10 @@ export function build(
   };
   if (!blocked.length && lists.length + count) add(0, count, []);
   found.sort((a, b) => a.score - b.score);
+  // Looking up buses is slow, so only the best plans are judged on travel.
+  const best = found.splice(0, 200);
+  for (const f of best) f.score += travel(f.picks);
+  found.unshift(...best.sort((a, b) => a.score - b.score));
   // Show plans that feel different first: other courses, or other days.
   const seen = new Set(),
     first = [],

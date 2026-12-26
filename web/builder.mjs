@@ -1,7 +1,6 @@
 // The "Build plans for me" window. app.mjs passes in its state and helpers.
 import { against, build, repeats } from "./schedule.mjs";
 import { days, starts } from "./core.mjs";
-import { trips } from "./travel.mjs";
 
 const wishes = { free: [], earliest: 1 };
 let extra = 1;
@@ -46,7 +45,12 @@ export function openBuilder(app) {
     extra = Math.max(0, Math.min(extra, maybe.length));
     const { plans, blocked, complete } = build(
       { must, maybe, extra, sectionsOf },
-      { ...wishes, module: app.module },
+      {
+        ...wishes,
+        module: app.module,
+        travel: (picks) =>
+          app.trips(picks).reduce((n, t) => n + (t.ok ? 2 : 12), 0),
+      },
     );
     // Two must-haves can clash in every class. Offer something similar for each.
     const swaps = blocked
@@ -97,11 +101,13 @@ export function openBuilder(app) {
       .map((p, i) => {
         const missed = wishes.free.filter((d) => !p.free.includes(d));
         const early = p.earliest != null && p.earliest < wishes.earliest;
-        const moves = trips(p.picks).length;
+        const all = app.trips(p.picks),
+          moves = all.length,
+          stuck = [...new Set(all.filter((t) => !t.ok).map((t) => t.trip.day))];
         const same = repeats(p.picks, app.module);
         const names = (list) => list.map((d) => days[d]).join(", ");
         return `<div class="planCard">${miniWeek(p.picks, esc, app.hue)}
-        <div class="tags">${p.free.length ? `<span class="good">${names(p.free)} free</span>` : ""}${missed.length ? `<span class="warn">${names(missed)} not free</span>` : ""}${p.earliest ? `<span class="${early ? "warn" : "good"}">Starts ${starts[p.earliest - 1]}</span>` : ""}${p.unknown.length ? `<span class="warn">${p.unknown.length} without a time</span>` : ""}${p.closed.length ? `<span class="warn">${p.closed.length} may not be open to you</span>` : ""}${same ? `<span class="warn">${same + 1} for one NUS module</span>` : ""}${moves ? `<span class="warn">🚌 Changes campus ${moves > 1 ? moves + " times" : "once"}</span>` : ""}</div>
+        <div class="tags">${p.free.length ? `<span class="good">${names(p.free)} free</span>` : ""}${missed.length ? `<span class="warn">${names(missed)} not free</span>` : ""}${p.earliest ? `<span class="${early ? "warn" : "good"}">Starts ${starts[p.earliest - 1]}</span>` : ""}${p.unknown.length ? `<span class="warn">${p.unknown.length} without a time</span>` : ""}${p.closed.length ? `<span class="warn">${p.closed.length} may not be open to you</span>` : ""}${same ? `<span class="warn">${same + 1} for one NUS module</span>` : ""}${stuck.length ? `<span class="warn">🚌 Tight between campuses on ${names(stuck)}</span>` : moves ? `<span>🚌 Changes campus ${moves > 1 ? moves + " times" : "once"}</span>` : ""}</div>
         <ul>${p.picks.map(({ course: c, section: s }) => `<li><i class="c${app.hue(c)}"></i>${isLocked(c) ? "🔒 " : ""}${esc(c.title)}${inChinese(c, s)}</li>`).join("")}</ul>
         <button class="primary" data-keep="${i}">Save as a new plan</button></div>`;
       })
