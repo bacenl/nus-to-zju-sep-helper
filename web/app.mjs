@@ -606,7 +606,7 @@ function render() {
     courses.length +
     " courses • " +
     courses.filter((c) => c.sections.length).length +
-    " with section data. English titles are working translations. Clock times come from student-made calendars, not an official ZJU page. Check times, enrolment and exams in ZJU.";
+    " with section data. English titles are working translations. Clock times come from ZJU's 2026–27 school calendar. Check times, enrolment and exams in ZJU.";
 }
 // Read-only view for the chat panel. Private notes stay out.
 export const planner = () => ({
