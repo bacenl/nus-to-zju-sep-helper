@@ -1014,6 +1014,10 @@ function nothing(text, filtered) {
         : wider || (filtered && !text)
           ? `<button data-clear="all">Clear filters${wider ? ` to see ${wider}` : ""}</button>`
           : "<p>Try a shorter word, or an NUS module code.</p>"
+  }${
+    scope === "ready" && !text
+      ? `<p>A course with no NUS match may still <button class="text" data-guide-ask="mapping-elective">count as an elective</button>. <button class="text" data-guide-ask="${mappingAnswer(profile.about)}">See the rules for you</button></p>`
+      : ""
   }</div>`;
 }
 function list() {
