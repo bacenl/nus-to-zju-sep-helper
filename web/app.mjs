@@ -1823,8 +1823,15 @@ function renderOverview(all) {
     (code) => !all.some((c) => state.maps[c.code]?.includes(code)),
   );
   const mapped = all.filter((c) => state.maps[c.code]?.length).length;
+  // A wanted module is not really covered until its prerequisites are met.
+  const unchecked = goals.filter(
+    (code) =>
+      !missing.includes(code) &&
+      byCode.has(code) &&
+      !ready(assess(byCode.get(code), done)),
+  );
   const summary = goals.length
-    ? `<button id="priorities"><b>${goals.length - missing.length}/${goals.length} modules you want are covered</b><small>${missing.length ? "Still missing · " + esc(missing.map((x) => x + (profile.must.includes(x) ? " ★" : "")).join(", ")) : "All matched in this plan"} ›</small></button>`
+    ? `<button id="priorities"><b>${goals.length - missing.length}/${goals.length} modules you want have a match</b><small>${unchecked.length ? "Check prerequisites · " + esc(unchecked.join(", ")) : missing.length ? "Still missing · " + esc(missing.map((x) => x + (profile.must.includes(x) ? " ★" : "")).join(", ")) : "All matched in this plan"} ›</small></button>`
     : `<button id="priorities"><b>Which NUS modules do you want to map?</b><small>Add them to track what's covered ›</small></button>`;
   html(
     "#overview",
