@@ -1705,19 +1705,25 @@ $("#build").onclick = () =>
         .slice(0, 2)
         .map((x) => ({ ...x, from: c }));
     },
+    // A few pages of courses to choose from, close to the degree first, with some
+    // general ones mixed in for a student who wants something different.
     ideas: (pool) => {
-      // Without a degree there is nothing to go on, and random courses don't help.
-      if (!nearDepartments(profile.about).size) return [];
-      const all = search({ department: "near", timed: true })
-        .filter((c) => !pool.includes(c))
-        .sort((a, b) => !!wantedMatch(b) - !!wantedMatch(a));
+      const fresh = (department) =>
+        search({ department, timed: true }).filter((c) => !pool.includes(c));
+      const near = nearDepartments(profile.about).size ? fresh("near") : [];
+      near.sort((a, b) => !!wantedMatch(b) - !!wantedMatch(a));
       // Two from each department first, so a double major sees both.
-      const first = all.filter(
+      const early = near.filter(
         (c, i) =>
-          all.slice(0, i).filter((x) => x.department === c.department).length <
+          near.slice(0, i).filter((x) => x.department === c.department).length <
           2,
       );
-      return [...new Set([...first, ...all])].slice(0, 6);
+      const close = [...new Set([...early, ...near])];
+      const general = fresh("general").filter((c) => !close.includes(c));
+      const pages = [];
+      for (let i = 0; i < 6; i++)
+        pages.push(...close.splice(0, 4), ...general.splice(0, 2));
+      return pages;
     },
     take: (code) => {
       const saved = !state.short.includes(code);

@@ -35,9 +35,11 @@ export function openBuilder(app) {
     app.inChinese(c, s) ? " <small>Probably in Chinese</small>" : "";
   const chip = (attr, on, label) =>
     `<button ${attr} aria-pressed="${on}">${label}</button>`;
-  // With little to work with, offer courses instead of an empty window. The list
-  // stays put while the window is open, so nothing moves under the cursor.
-  const ideas = pool().length < 4 ? app.ideas(pool()) : [];
+  // Offer courses instead of an empty window. The list stays put while the window
+  // is open, so nothing moves under the cursor. More of them appear on request.
+  const ideas = app.ideas(pool());
+  let offered = 6,
+    folded = pool().length >= 4;
   function draw(focus) {
     const all = pool();
     const must = all.filter(isLocked),
@@ -83,7 +85,22 @@ export function openBuilder(app) {
       ),
     ].filter(Boolean);
     const content = `<div id="builder"><h2>Build plans for me</h2>
-    ${ideas.length ? `<h3>Ideas close to your degree</h3><p>${all.length ? "Tap any you like. They go to Saved and into the plans below." : "Tap one you like and your first plan appears here."}</p><div class="chips">${ideas.map((c) => chip(`data-idea="${esc(c.code)}" title="${esc(app.when(c))}"`, all.includes(c), (all.includes(c) ? "✓ " : "+ ") + esc(c.title) + inChinese(c))).join("")}</div>` : ""}
+    ${
+      ideas.length
+        ? `<details id="ideas" ${folded ? "" : "open"}><summary><h3>Ideas for you</h3></summary><p>${all.length ? "Tap any you like. They go to Saved and into the plans below." : "Tap one you like and your first plan appears here."}</p><div class="chips">${ideas
+            .slice(0, offered)
+            .map((c) =>
+              chip(
+                `data-idea="${esc(c.code)}" title="${esc(app.when(c))}"`,
+                all.includes(c),
+                (all.includes(c) ? "✓ " : "+ ") + esc(c.title) + inChinese(c),
+              ),
+            )
+            .join(
+              "",
+            )}${offered < ideas.length ? '<button class="text" data-more>More ideas</button>' : ""}</div></details>`
+        : ""
+    }
     ${
       all.length
         ? `<h3>Must have</h3><p>Tap a course to lock it into every plan.</p>
@@ -118,9 +135,16 @@ export function openBuilder(app) {
     if (open) open.outerHTML = content;
     else show(content);
     if (focus) document.querySelector(`#builder ${focus}`)?.focus();
+    const fold = document.querySelector("#ideas");
+    if (fold) fold.ontoggle = () => (folded = !fold.open);
     document.querySelector("#builder").onclick = (e) => {
       const b = e.target.closest("button")?.dataset;
       if (!b) return;
+      if ("more" in b) {
+        const first = ideas[offered].code;
+        offered += 6;
+        return draw(`[data-idea="${first}"]`);
+      }
       if (b.keep) return keep(plans[b.keep].sections);
       if (b.idea) {
         const course = ideas.find((c) => c.code === b.idea);
