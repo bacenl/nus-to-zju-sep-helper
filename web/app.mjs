@@ -1851,13 +1851,23 @@ $("#build").onclick = () =>
         search({ department, timed: true }).filter((c) => !pool.includes(c));
       const near = nearDepartments(profile.about).size ? fresh("near") : [];
       near.sort((a, b) => !!wantedMatch(b) - !!wantedMatch(a));
+      // Two for each module the student wants and has no course for yet.
+      const asked = orderedTargets()
+        .filter((code) => byCode.has(code))
+        .flatMap((code) => {
+          const list = zjuFor(byCode.get(code));
+          if (list.some((c) => pool.includes(c))) return [];
+          return list
+            .filter((c) => sectionsOf(c).some((s) => s.meetings.length))
+            .slice(0, 2);
+        });
       // Two from each department first, so a double major sees both.
       const early = near.filter(
         (c, i) =>
           near.slice(0, i).filter((x) => x.department === c.department).length <
           2,
       );
-      const close = [...new Set([...early, ...near])];
+      const close = [...new Set([...asked, ...early, ...near])];
       const general = fresh("general").filter((c) => !close.includes(c));
       const pages = [];
       for (let i = 0; i < 6; i++)
