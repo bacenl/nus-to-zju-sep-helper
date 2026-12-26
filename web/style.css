@@ -1307,6 +1307,9 @@ article #calc {
   body {
     padding-bottom: 70px;
   }
+  #toast {
+    bottom: 78px;
+  }
   #views {
     position: fixed;
     inset: auto 0 0;

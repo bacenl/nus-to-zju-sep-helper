@@ -931,8 +931,10 @@ function outlineHtml(text) {
   );
 }
 // The browser's Back button closes an open window instead of leaving the page.
+let openedAt = 0;
 function openWindow() {
   if (modal.open) return;
+  openedAt = Date.now();
   modal.showModal();
   if (!history.state?.window) history.pushState({ window: true }, "");
 }
@@ -950,7 +952,13 @@ document.addEventListener(
   (e) => {
     const once =
       "[data-answer],[data-go],[data-degree],[data-toggle],[data-swap],[data-star],[data-hold],[data-lock],[data-drop],[data-pickmod],[data-must],#newPlan,#copy,#deletePlan,#toast button";
-    if (e.detail > 1 && e.target.closest(once)) e.stopImmediatePropagation();
+    // Nor press whatever the window it opened has put under the cursor.
+    const justOpened =
+      e.target.closest("dialog") && Date.now() - openedAt < 500;
+    if (e.detail > 1 && (justOpened || e.target.closest(once))) {
+      e.preventDefault();
+      e.stopImmediatePropagation();
+    }
   },
   true,
 );
