@@ -299,6 +299,9 @@ test("says in English who a class is for", () => {
     "需会游泳",
   ])
     assert.equal(level(raw), "know", raw);
+  assert.equal(audience("全校1-3年级本科生").text, "For Years 1 to 3");
+  assert.equal(audience("二年级及以上").text, "For Year 2 and above");
+  assert.equal(audience("大一学生").text, "For Year 1 students");
   for (const raw of ["", undefined, "全校学生", "全体本科生", "本科生、研究生"])
     assert.equal(level(raw), undefined, raw);
 });

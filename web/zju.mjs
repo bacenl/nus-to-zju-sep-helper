@@ -112,6 +112,25 @@ export function audience(raw) {
   if (!audiences.has(text)) audiences.set(text, readAudience(text));
   return audiences.get(text);
 }
+function yearsText(text) {
+  const from = /^(?:面向)?(20\d\d)级(及以后)?/.exec(text);
+  if (from)
+    return `For students who started in ${from[1]}${from[2] ? " or later" : ""}`;
+  if (/新生/.test(text)) return "For first-year students";
+  if (/低年级/.test(text)) return "For younger years, usually 1 and 2";
+  if (/中年级/.test(text)) return "For the middle years, usually 2 and 3";
+  if (/高年级/.test(text)) return "For older years, usually 3 and 4";
+  const span = /(\d)-(\d)年级/.exec(text);
+  const named = [...text.matchAll(/[一二三四]/g)].map(
+    ([n]) => "一二三四".indexOf(n) + 1,
+  );
+  const which = span ? [span[1], span[2]] : named;
+  if (!which.length) return "For certain years of study";
+  if (/以[上后]/.test(text)) return `For Year ${which[0]} and above`;
+  return which.length > 1
+    ? `For Years ${which[0]} to ${which.at(-1)}`
+    : `For Year ${which[0]} students`;
+}
 function readAudience(text) {
   const note = (level, english) => ({ level, text: english, zh: text });
   if (/非(国际学生|留学生)/.test(text))
@@ -138,8 +157,7 @@ function readAudience(text) {
     return note("know", "Not meant for some ZJU majors");
   const rest = text.replace(generic, "");
   if (!rest) return null;
-  if (!rest.replace(years, ""))
-    return note("know", "For certain years of study");
+  if (!rest.replace(years, "")) return note("know", yearsText(text));
   return note("ask", "For certain ZJU majors or classes");
 }
 // Chinese subject words and the start of the English ones NUS uses in titles,
