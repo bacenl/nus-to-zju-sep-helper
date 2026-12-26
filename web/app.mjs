@@ -1207,28 +1207,19 @@ function outlineHtml(text) {
       : "") + lines.join("\n")
   );
 }
-// The browser's Back button closes an open window instead of leaving the page.
 let openedAt = 0;
 function openWindow() {
   if (modal.open) return;
   openedAt = Date.now();
   modal.showModal();
   if ($("#toast")) modal.append($("#toast"));
-  if (!history.state?.window) history.pushState({ window: true }, "");
 }
-if (history.state?.window) history.replaceState(null, "");
 modal.addEventListener("close", () => {
   if (modal.open) return;
   if ($("#toast")) document.body.append($("#toast"));
-  if (history.state?.window) history.back();
   setup.closed();
   render();
 });
-addEventListener(
-  "popstate",
-  // The guide can open on top, and Back closes only that one.
-  () => modal.open && !$("#guide[open]") && modal.close(),
-);
 // The second half of a double-click must not undo the first.
 document.addEventListener(
   "click",

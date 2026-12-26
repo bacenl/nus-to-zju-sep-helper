@@ -302,6 +302,12 @@ try {
   await page.locator("#build").dblclick();
   await page.locator(".planCard").first().waitFor();
   await page.locator("#close").click();
+  // Back closes the feedback panel instead of leaving the page.
+  await page.locator("#assistFeedbackBtn").click();
+  await page.waitForFunction(() => history.state?.window);
+  await page.goBack();
+  await page.locator("#assistFeedback").waitFor({ state: "hidden" });
+  assert(await page.locator("#build").isVisible());
   // A backup keeps the rest of the week free of clashes and can be swapped in.
   await page.locator("[data-backups]").first().click();
   assert(await page.locator("#backups").isVisible());
