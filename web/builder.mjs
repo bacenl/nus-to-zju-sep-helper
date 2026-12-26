@@ -9,11 +9,16 @@ const lateStarts = [
   [3, "After " + starts[2]],
   [6, "Afternoons only"],
 ];
+// Lunch is row 6 and dinner is row 12.
+const rowOf = (period) => period + (period > 5) + (period > 10);
 function miniWeek(picks, esc) {
   const blocks = picks.flatMap(({ course, section }) =>
     section.meetings.map(
       (m) =>
-        `<i class="c${course.i % 6}" style="grid-column:${m.day + 1};grid-row:${m.start}/span ${m.end - m.start + 1}" title="${esc(course.title)}"></i>`,
+        Array.from({ length: m.end - m.start + 1 }, (_, n) => {
+          const period = m.start + n;
+          return `<i class="c${course.i % 6}" style="grid-column:${m.day + 1};grid-row:${rowOf(period)}" title="${esc(course.title)}"></i>`;
+        }).join(""),
     ),
   );
   const wide = picks.some((p) => p.section.meetings.some((m) => m.day > 4));
@@ -21,7 +26,7 @@ function miniWeek(picks, esc) {
   return `<div class="miniWeek" style="--n:${n}"><div>${days
     .slice(0, n)
     .map((d) => `<b>${d}</b>`)
-    .join("")}</div><div>${blocks.join("")}</div></div>`;
+    .join("")}</div><div><u title="Lunch" style="grid-row:6"></u><u title="Dinner" style="grid-row:12"></u>${blocks.join("")}</div></div>`;
 }
 export function openBuilder(app) {
   const { show, esc, pool, isLocked, lock, sectionsOf, keep } = app;

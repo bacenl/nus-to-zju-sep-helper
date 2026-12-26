@@ -155,3 +155,13 @@ test("privacy check reports private files and text without repeating them", () =
   assert.equal(problems(".claude/settings.local.json", "").length, 1);
   assert.deepEqual(problems("a.md", "ECON3028M (01102081) 2026-2027"), []);
 });
+test("the week shows 13 periods of 45 minutes with lunch and dinner", async () => {
+  const { dayRows } = await import("./web/core.mjs");
+  assert.equal(dayRows.filter((r) => r.period).length, 13);
+  assert.equal(dayRows[0].time, "08:00–08:45");
+  assert.deepEqual(dayRows[1], { gap: 5, name: "", time: "08:45–08:50" });
+  assert.deepEqual(
+    dayRows.filter((r) => r.name).map((r) => r.name + " " + r.time),
+    ["Lunch 12:25–13:25", "Dinner 17:50–18:50"],
+  );
+});

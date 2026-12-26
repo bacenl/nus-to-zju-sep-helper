@@ -12,6 +12,7 @@ import {
   terms,
   starts,
   clock,
+  dayRows,
   clash,
   completed,
   rank,
@@ -549,16 +550,18 @@ function render() {
     section(c).meetings.map((m) => ({ ...m, c })),
   );
   const width = blocks.some((m) => m.day > 4) ? 7 : 5;
+  // Row 1 holds the day names. Period n is on row 2n, breaks are in between.
   let grid =
-    "<small>Period</small>" +
+    '<small class="at">Period</small>' +
     days
       .slice(0, width)
       .map((d) => "<strong>" + d + "</strong>")
       .join("");
-  for (let i = 1; i <= 13; i++)
-    grid +=
-      `<small><span>${starts[i - 1]}</span>${i}</small>` +
-      "<i></i>".repeat(width);
+  for (const row of dayRows)
+    grid += row.period
+      ? `<small class="at"><b>${row.period}</b>${row.time}</small>` +
+        "<i></i>".repeat(width)
+      : `<div class="gap ${row.name.toLowerCase()}">${row.name && `<b>${row.name}</b> ${row.time}`}</div>`;
   let events = "";
   blocks.forEach((m) => {
     const group = blocks.filter((x) => x.day === m.day),
@@ -569,7 +572,19 @@ function render() {
       lanes[x.lane] = x.end;
     }
     const { c } = m;
-    events += `<button data-open="${c.i}" title="${esc(c.title + " · " + clock(m))}" class="block ${lanes.length > 1 || m.end === m.start ? "compact" : ""} c${c.i % 6}" style="grid-column:${m.day + 2};grid-row:${m.start + 1}/span ${m.end - m.start + 1};width:calc(${100 / lanes.length}% - 5px);margin-left:calc(${(m.lane * 100) / lanes.length}% + 2px)"><b>${esc(c.code)}</b><span>${esc(c.title)}</span><small>${m.weeks ? (m.weeks === "odd" ? "Odd weeks " : "Even weeks ") : ""}${esc(section(c).room)}</small></button>`;
+    const long = m.end - m.start + 1;
+    const cells = Array.from({ length: long }, (_, n) => {
+      const room = `${m.weeks ? (m.weeks === "odd" ? "Odd weeks " : "Even weeks ") : ""}${esc(section(c).room)}`;
+      const time = clock({ start: m.start + n, end: m.start + n });
+      const text =
+        n === 0
+          ? `<b>${esc(c.title)}</b>${long === 1 ? `<small>${room}</small>` : ""}`
+          : n === 1 && room
+            ? `<small>${room}</small>`
+            : `<small>${time}</small>`;
+      return `<span class="c${c.i % 6}" style="grid-row:${2 * n + 1}">${text}</span>`;
+    }).join("");
+    events += `<button data-open="${c.i}" title="${esc(c.code + " · " + c.title + " · " + clock(m))}" class="block" style="grid-column:${m.day + 2};grid-row:${2 * m.start}/span ${2 * long - 1};width:calc(${100 / lanes.length}% - 6px);margin-left:calc(${(m.lane * 100) / lanes.length}% + 3px)">${cells}</button>`;
   });
   $("#grid").style.setProperty("--n", width);
   html(

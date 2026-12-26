@@ -122,6 +122,19 @@ export function clock({ start, end }) {
   const last = h * 60 + m + 45;
   return `${starts[start - 1]}–${String(Math.floor(last / 60)).padStart(2, "0")}:${String(last % 60).padStart(2, "0")}`;
 }
+// Minutes between one period and the next. Neighbouring periods are not joined.
+const minutes = (t) => t.split(":").reduce((h, m) => h * 60 + +m, 0);
+const gapAfter = (i) => minutes(starts[i]) - minutes(starts[i - 1]) - 45;
+// Every row of a timetable: periods, the breaks between them, lunch and dinner.
+export const dayRows = starts.flatMap((_, n) => {
+  const period = n + 1,
+    row = { period, time: clock({ start: period, end: period }) };
+  if (period === starts.length) return [row];
+  const long = gapAfter(period);
+  const [from, to] = [row.time.split("–")[1], starts[period]];
+  const name = long < 45 ? "" : minutes(from) < 15 * 60 ? "Lunch" : "Dinner";
+  return [row, { gap: long, name, time: `${from}–${to}` }];
+});
 export const partOfDay = (m) =>
   m.start <= 5 ? "morning" : m.start <= 10 ? "afternoon" : "evening";
 // Does a course pass the finder's filters? Sections are its classes with known details.
