@@ -972,7 +972,7 @@ function render() {
       )
       .join(""),
   );
-  for (const id of ["#build", "#copy", "#newPlan", "#editPlan"])
+  for (const id of ["#build", "#copy", "#share", "#newPlan", "#editPlan"])
     $(id).disabled = demo;
   $("#dropPlan").disabled = demo || state.plans.length < 2;
   $("#dropPlan").title = state.plans.length < 2 ? "This is your only plan" : "";
@@ -1726,6 +1726,33 @@ $("#build").onclick = () =>
   });
 $("#newPlan").onclick = () => addPlan({});
 $("#copy").onclick = () => addPlan({ ...state.picked });
+// The week as plain text for a chat. Notes and grades stay out of it.
+function planText() {
+  const all = courses.filter(selected);
+  return [
+    `${planName()} · ZJU ${data.year}, ${termName(data.semester)}`,
+    ...all.map((c) => {
+      const s = section(c),
+        code = state.maps[c.code]?.[0];
+      return `• ${c.title} (${c.zh}, ${c.code})\n  ${when(s)} · ${termName(s.term)}${campus(s)}${code ? `\n  For ${code}, not approved yet` : ""}`;
+    }),
+  ].join("\n");
+}
+$("#share").onclick = async () => {
+  const text = planText();
+  // Phones have their own share sheet.
+  if (navigator.share && matchMedia("(pointer: coarse)").matches)
+    return navigator.share({ text }).catch(() => {});
+  try {
+    await navigator.clipboard.writeText(text);
+    toast(`Copied ${planName()} as text. Paste it into a chat.`);
+  } catch {
+    show(
+      `<h2>Share ${esc(planName())}</h2><p>Copy this and paste it into a chat.</p><textarea id="planText" readonly rows="12" aria-label="Your plan as text">${esc(text)}</textarea>`,
+    );
+    $("#planText").select();
+  }
+};
 $("#editPlan").onclick = () => {
   show(
     `<h2>Rename ${esc(planName())}</h2><form id="planForm"><label>Name <input id="planName" maxlength="30" required value="${esc(planName())}"></label><button class="primary">Save name</button></form>`,
