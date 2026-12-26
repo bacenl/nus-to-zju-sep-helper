@@ -59,13 +59,19 @@ export function describe(picks) {
       .map((p) => p.course.code),
   };
 }
+// Courses beyond the first for one NUS module. NUS counts a module once.
+export function repeats(picks, module) {
+  const codes = picks.map((p) => module(p.course)).filter(Boolean);
+  return codes.length - new Set(codes).size;
+}
 // Wishes rank plans and never hide one, so the student always sees the closest option.
-function score(picks, { free = [], earliest = 1 }) {
+function score(picks, { free = [], earliest = 1, module = () => null }) {
   const about = describe(picks);
   const early = picks
     .flatMap((p) => p.section.meetings)
     .filter((m) => m.start < earliest).length;
   return (
+    30 * repeats(picks, module) +
     20 * free.filter((d) => !about.free.includes(d)).length +
     5 * early +
     3 * about.unknown.length +

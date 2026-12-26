@@ -1564,6 +1564,7 @@ $("#build").onclick = () =>
     esc,
     sectionsOf,
     when: (c) => when(section(c)),
+    module: (c) => state.maps[c.code]?.[0] || wantedMatch(c)?.code,
     // Worth saying again here for a student who can't follow a class in Chinese.
     inChinese: (c, s) =>
       profile.about.chinese !== "class" &&

@@ -100,3 +100,13 @@ test("names the courses that can never meet a wish", () => {
   assert.deepEqual(found.early, [early]);
   assert.deepEqual(found.days, [{ day: 0, courses: [monday] }]);
 });
+test("prefers one course for each NUS module", () => {
+  const maybe = [
+    c("A", s("春", 0, 1, 2)),
+    c("B", s("春", 1, 1, 2)),
+    c("X", s("春", 2, 1, 2)),
+  ];
+  const module = (x) => (x.code === "X" ? null : "CS2105");
+  const { plans } = run({ must: [], maybe, extra: 2 }, { module });
+  assert.equal(codes(plans.at(-1)), "A,B");
+});
