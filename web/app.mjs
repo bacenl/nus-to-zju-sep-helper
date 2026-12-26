@@ -168,7 +168,11 @@ function storedProfile() {
 let profile = storedProfile();
 state.units ??= {};
 // Courses on screen together never share a colour while there are colours left.
-const hues = new Map();
+const hues = new Map(
+  Object.entries(JSON.parse(localStorage.getItem("colours") || "{}"))
+    .map(([code, n]) => [courses.find((c) => c.code === code), n])
+    .filter(([c]) => c),
+);
 const priority = (code) =>
   profile.must.includes(code) ? "Must have" : "Nice to have";
 function orderedTargets() {
@@ -1432,6 +1436,18 @@ function render() {
         ? `<p class="steps short">No courses yet. Press <b>+ Add</b> on one you like. ${setup.waiting() ? '<button data-setup="1" class="text">Finish setting up</button> ' : ""}<button class="text" data-steps="show">How this works</button></p>`
         : `<div class="steps"><button class="remove" data-steps="hide" aria-label="Hide these steps">×</button>${setup.waiting() ? '<p><button data-setup="1" class="primary">Finish setting up</button></p>' : ""}<ol><li class="${done.length ? "ticked" : ""}"><button class="text" data-profile="done">Add your NUS modules</button> so we can check prerequisites.</li><li>Press <b>+ Add</b> on ZJU courses you like.</li><li>Check here for clashes and NUS units.</li></ol></div>`),
   );
+  // A refresh keeps each course's colour, so the week still looks familiar.
+  if (!demo)
+    try {
+      localStorage.setItem(
+        "colours",
+        JSON.stringify(
+          Object.fromEntries([...hues].map(([c, n]) => [c.code, n])),
+        ),
+      );
+    } catch {
+      // Colours can start over when storage is full.
+    }
   $("#source").textContent =
     "ZJU • " +
     data.date +
