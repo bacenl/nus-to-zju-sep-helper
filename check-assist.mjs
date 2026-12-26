@@ -182,6 +182,16 @@ try {
     ).status,
     403,
   );
+  // A link the student opens directly has no originating site.
+  assert.equal(
+    (
+      await fetch(site + "/chatgpt/login", {
+        redirect: "manual",
+        headers: { "Sec-Fetch-Site": "none" },
+      })
+    ).status,
+    302,
+  );
   assert.equal(
     (await fetch(site + "/auth/callback?state=x&code=y")).status,
     400,

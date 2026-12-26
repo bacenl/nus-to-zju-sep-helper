@@ -386,8 +386,10 @@ export async function handle(req, res) {
       return true;
     }
     if (route === "GET /chatgpt/login") {
+      // "none" is a link the person opened themselves. Other sites cannot send it.
       const site = req.headers["sec-fetch-site"];
-      if (site && site !== "same-origin") throw new Problem("forbidden", 403);
+      if (site && !["same-origin", "none"].includes(site))
+        throw new Problem("forbidden", 403);
       res
         .writeHead(302, {
           Location: await startLogin(port),
