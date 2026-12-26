@@ -90,7 +90,7 @@ export const faculties = {
   Nursing: list("Nursing | 医学院 临床医学系 公共卫生学院"),
   Pharmacy: list("Pharmacy | 药学院"),
   Dentistry: list("Dentistry | 口腔医学系"),
-  Music: list("Music | 艺术与考古学院 公共体育与艺术部"),
+  Music: list("Music | 艺术与考古学院"),
 };
 export const degrees = Object.assign({}, ...Object.values(faculties));
 // ZJU departments close to a student's degrees. Without a degree, use the faculty
@@ -158,7 +158,7 @@ const codes = list(`
   Law | LL LC
   Nursing | NUR
   Pharmacy | PR
-  Music | MUA
+  Music | MUA MUH MUT
 `);
 export const degreeCodes = ({ degrees: mine = [] } = {}) =>
   mine.flatMap((d) => codes[d] || []);
