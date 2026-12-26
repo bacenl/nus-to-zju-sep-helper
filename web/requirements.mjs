@@ -89,9 +89,12 @@ export function topic(title) {
   }
   return topics.get(title);
 }
+// Said alone these could be about anything: Analysis Ⅱ is not Economic Analysis.
+const vague = new Set([...topic("analysis"), ...topic("conversation")]);
 export function related(c, m) {
   const a = topic(c.title),
     b = topic(m.title);
+  if (a.size === 1 && b.size > 1 && vague.has([...a][0])) return false;
   return (
     (a.size > 0 &&
       [...a].every((x) => b.has(x)) &&

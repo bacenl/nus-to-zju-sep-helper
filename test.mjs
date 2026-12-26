@@ -352,3 +352,8 @@ test("points each student to a mapping answer that exists", () => {
     "mapping-fass",
   );
 });
+test("a vague one-word title does not match a longer one", () => {
+  const like = (a, b) => related({ zh: "", title: a }, { title: b });
+  assert(!like("Analysis Ⅱ", "Introduction to Economic Analysis"));
+  assert(like("Accounting", "Financial Accounting"));
+});
