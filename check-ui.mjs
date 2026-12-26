@@ -154,7 +154,7 @@ try {
       .first()
       .check();
   await tick("EC2101");
-  assert(await page.locator("#confirm").isDisabled());
+  assert((await page.locator("#confirm").innerText()).includes("check later"));
   await page.locator("#saveNodes").click();
   assert.equal(await page.evaluate(() => localStorage.completed), "EC2101");
   await tick("EC2102");

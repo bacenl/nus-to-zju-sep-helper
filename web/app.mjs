@@ -166,7 +166,11 @@ function mappingRow(c) {
       "Your NUS match",
       code,
       byCode.get(code)?.title,
-      goals.includes(code) ? priority(code) : "Change",
+      ready(assess(byCode.get(code), done))
+        ? goals.includes(code)
+          ? priority(code)
+          : "Change"
+        : "Check prerequisites",
       "mapped",
     );
   const all = candidates(c);
@@ -827,6 +831,7 @@ const mappingPack = (all) =>
       s: section(c),
       module: state.maps[c.code]?.[0] && {
         code: state.maps[c.code][0],
+        ready: ready(assess(byCode.get(state.maps[c.code][0]), done)),
         title: byCode.get(state.maps[c.code][0])?.title,
       },
     })),
@@ -1190,7 +1195,13 @@ function mappingPanel(c) {
     const status = assess(focus, [...staged]);
     $("#progress").textContent =
       statusText(status) + " · Check grades and faculty restrictions separately.";
-    $("#confirm").disabled = !ready(status);
+    // Unsure students can still note the module. It stays marked to check.
+    $("#confirm").disabled = status === "Already completed";
+    $("#confirm").textContent = !ready(status)
+      ? `Choose ${focus.code} and check later`
+      : saved()
+        ? "Replace " + saved()
+        : "Confirm mapping";
     $("#saveNodes").disabled =
       staged.size === done.length && done.every((x) => staged.has(x));
   }
@@ -1205,7 +1216,7 @@ function mappingPanel(c) {
   <div class="tree">${graph(m.rule, [m.code]) || esc(m.prerequisite || "No prerequisites listed.")}</div>
   ${m.rule ? "<details><summary>Full requirement text</summary>" + esc(m.prerequisite) + "</details>" : ""}
   <p>Preclusions · ${esc(m.preclusion || "None listed")}</p><p id="progress" role="status"></p>
-  <div class="decision"><button id="saveNodes">Save ticks to My NUS modules</button><button class="primary" id="confirm">${saved() ? "Replace " + esc(saved()) : "Confirm mapping"}</button></div>
+  <div class="decision"><button id="saveNodes">Save ticks to My NUS modules</button><button class="primary" id="confirm"></button></div>
   <p id="notice">Confirming a mapping does not save your ticks.</p>`,
     );
     const fetchTree = $("#fetchTree");
@@ -1266,9 +1277,7 @@ function mappingPanel(c) {
       check();
       $("#notice").textContent = "Saved to My NUS modules. Your mapping is unchanged.";
     };
-    $("#confirm").onclick = () => {
-      if (ready(assess(m, [...staged]))) choose(m.code);
-    };
+    $("#confirm").onclick = () => choose(m.code);
     check();
   }
   function match() {
@@ -1277,7 +1286,7 @@ function mappingPanel(c) {
     html(
       "#saved",
       code
-        ? `<div class="line"><strong>${esc(code)} · ${esc(byCode.get(code)?.title)}</strong><button id="clearMap">Remove mapping</button></div>`
+        ? `<div class="line"><strong>${esc(code)} · ${esc(byCode.get(code)?.title)}</strong><button id="clearMap">Remove mapping</button></div>${ready(assess(byCode.get(code), done)) ? "" : `<p>Chosen for your plan. You still need to <button class="text" data-review="${esc(code)}">check its prerequisites</button>.</p>`}`
         : "No NUS module chosen yet. You can still add this course to your plan.",
     );
     if (code) $("#clearMap").onclick = () => choose(null);
@@ -1297,7 +1306,7 @@ function mappingPanel(c) {
       results
         .map((m) => {
           const status = assess(m, done);
-          return `<div class="candidate"><button class="link" data-review="${esc(m.code)}">${esc(m.code + " · " + m.title)}</button><small>${code === m.code ? "Your choice" : goals.includes(m.code) ? "You want this · " + priority(m.code) : q ? "Search result" : state.legacy[c.code]?.includes(m.code) ? "Previous candidate" : "Similar title"} · ${statusText(status)}</small><div><button data-review="${esc(m.code)}">Check prerequisites</button>${ready(status) && code !== m.code ? '<button class="primary" data-pick="' + esc(m.code) + '">' + (code ? "Replace " + esc(code) : "Map to " + esc(m.code)) + "</button>" : ""}</div></div>`;
+          return `<div class="candidate"><button class="link" data-review="${esc(m.code)}">${esc(m.code + " · " + m.title)}</button><small>${code === m.code ? "Your choice" : goals.includes(m.code) ? "You want this · " + priority(m.code) : q ? "Search result" : state.legacy[c.code]?.includes(m.code) ? "Previous candidate" : "Similar title"} · ${statusText(status)}</small><div><button data-review="${esc(m.code)}">Check prerequisites</button>${status !== "Already completed" && code !== m.code ? '<button class="' + (ready(status) ? "primary" : "") + '" data-pick="' + esc(m.code) + '">' + (code ? "Replace " + esc(code) : "Map to " + esc(m.code)) + "</button>" : ""}</div></div>`;
         })
         .join("") ||
         (nus.courses.length
