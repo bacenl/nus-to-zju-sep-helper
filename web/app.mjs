@@ -1316,8 +1316,15 @@ document.addEventListener("click", (e) => {
   if (!b) return;
   if (b.assoc != null) {
     const c = courses[b.assoc];
+    const fromPack = e.target.closest("#pack");
     details(c, 2);
+    if (fromPack)
+      $("article .intro").insertAdjacentHTML(
+        "beforebegin",
+        '<button id="toPack" class="text">← Mapping pack</button>',
+      );
   }
+  if (e.target.closest("#toPack")) mappingPack(courses.filter(selected));
   if (b.star != null) {
     let code = courses[b.star].code;
     state.short = state.short.includes(code)

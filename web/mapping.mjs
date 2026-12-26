@@ -61,7 +61,7 @@ export function openPack(app) {
     const text = app.outline(c);
     return `<li><i class="c${app.hue(c)}"></i><div><b>${esc(c.title)}</b>${
       module
-        ? `<span>for ${esc(module.code)} ${esc(module.title || "")}</span>
+        ? `<span>for ${esc(module.code)} ${esc(module.title || "")} · <button class="text" data-assoc="${c.i}">Change</button></span>
     <div class="tags">${check(!!text, text ? "Outline" : "No outline")}${check(weights(text).length > 0, weights(text).length ? "Assessment weights" : "No assessment weights")}${check(!!hours(c), hours(c) ? "Teaching hours" : "Hours unclear")}${check(module.ready, module.ready ? "Prerequisites" : "Check prerequisites")}</div>`
         : `<button class="text" data-assoc="${c.i}">Choose the NUS module it could replace</button>`
     }</div></li>`;
