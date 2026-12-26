@@ -6,8 +6,8 @@ We borrow ideas, not other sites' code, logos or artwork. The notes describe the
 
 ## Do these first
 
-1. **Draw each class as one block.** A three-period class now looks like three small boxes, with its title, room and time split between them. Use one tall block that crosses the short breaks.
-2. **Get the floating buttons out of the way.** On a phone they cover course links and touch the **Done** button in My NUS modules. Use a bottom bar on phones: Find, My plan, Ask AI. Move feedback into the header.
+1. **Draw each class as one block.** A three-period class now looks like three small boxes, with its title, room and time split between them. Use one tall block, with thin lines inside it marking every 45-minute period and 5-minute break.
+2. **Get the floating buttons out of the way.** On a phone they cover course links and touch the **Done** button in My NUS modules. Use a bottom bar on phones: Find, My plan, Ask AI, **Send feedback**. On desktop, keep the labelled **Send feedback** button floating at the bottom left, and leave empty space under the lists so it never hides the last course.
 3. **Show the week sooner.** On a phone the timetable starts about 1,000 px down. Put it straight after the plan tabs, and list the selected courses below it as its legend.
 4. **Make filters visible and removable.** Show each one in use as a chip above the results, with a count and **Clear all**. Make **Fits my timetable** a clear on/off button.
 5. **Use stronger course colours and short status badges.** Give a course the same colour in its card, class block and Ask AI answers. Replace grey sentences with badges such as **✓ Prerequisites met**.
@@ -88,6 +88,7 @@ Code, teacher and full summary open with the card. [Berkeleytime](https://berkel
 ## Timetable
 
 - One block per class: title, clock time, room. On a phone, title and room only, and tap for the rest.
+- Show every 45-minute period and 5-minute break, in the time column and as thin lines inside the class block. The block stays one shape with one title.
 - Clock times first, period numbers smaller.
 - Keep the lunch and dinner bands and the thicker gaps for longer breaks.
 - Clash: place both side by side with a red edge and ⚠, and [say it in words above the week](https://law.utexas.edu/ux-case-studies/schedule-planner) too. Spring-only and Summer-only classes do not clash.
@@ -124,7 +125,7 @@ Code, teacher and full summary open with the card. [Berkeleytime](https://berkel
 ## Phones
 
 - One column with no sideways page scrolling. Five days must fit at 390 px.
-- Nothing floats over content or window buttons.
+- Nothing floats over content or window buttons. **Send feedback** keeps its words in the bottom bar.
 - Windows fill the screen, with the main button fixed at the bottom.
 
 ## Check a new screen
