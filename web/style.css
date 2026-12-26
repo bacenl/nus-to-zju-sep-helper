@@ -696,6 +696,12 @@ aside #results {
   flex-wrap: wrap;
   gap: 5px;
 }
+.tags button {
+  min-height: 0;
+  border: 0;
+  text-decoration: underline;
+}
+.tags button,
 .tags span {
   padding: 2px 9px;
   border-radius: 99px;
