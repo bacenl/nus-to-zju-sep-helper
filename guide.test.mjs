@@ -124,6 +124,9 @@ test("search finds the question a student means", () => {
   assert.equal(first("Wi-Fi"), "wifi");
   assert.equal(first("airport"), "airport");
   assert.equal(first("sick"), "doctor");
+  assert.equal(first("which months does the semester cover"), "calendar");
+  assert.equal(first("semester dates"), "calendar");
+  assert.equal(first("exams"), "calendar");
   assert.equal(first("food"), "food");
   assert.equal(first("halal"), "halal");
   assert.equal(first("I don't eat pork"), "halal");
