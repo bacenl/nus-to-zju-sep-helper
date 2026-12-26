@@ -55,7 +55,7 @@ const NAMED = Object.fromEntries(
     `acirc:â atilde:ã auml:ä aring:å aelig:æ ccedil:ç egrave:è eacute:é ` +
     `ecirc:ê euml:ë igrave:ì iacute:í icirc:î iuml:ï ntilde:ñ ograve:ò ` +
     `oacute:ó ocirc:ô otilde:õ ouml:ö oslash:ø ugrave:ù uacute:ú ucirc:û ` +
-    `uuml:ü yacute:ý szlig:ß Eacute:É Ouml:Ö Uuml:Ü Auml:Ä Ccedil:Ç`
+    `Oslash:Ø Iota:Ι cong:≅ uml:¨ uuml:ü yacute:ý szlig:ß Eacute:É Ouml:Ö Uuml:Ü Auml:Ä Ccedil:Ç`
   )
     .split(" ")
     .map((x) => [x.slice(0, x.indexOf(":")), x.slice(x.indexOf(":") + 1)]),

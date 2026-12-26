@@ -8,12 +8,25 @@
 import { existsSync, readFileSync, renameSync, writeFileSync } from "node:fs";
 import { basename } from "node:path";
 import { pathToFileURL } from "node:url";
+import { decode } from "./collect.mjs";
 import { parseTime } from "./web/core.mjs";
 
 // A few classes list a term twice, like "春夏,夏".
 const seasonsOf = (term) =>
   [..."秋冬春夏"].filter((s) => term.includes(s)).join("") || term;
 const line = (s) => s.replace(/\n/g, "；");
+
+// Some syllabuses list a teacher's phone, email or chat number. Students can still
+// see those on ZJU's own page, so leave them out of a file that may be shared.
+export const withoutContacts = (text) =>
+  text
+    .replace(/[\w.+-]+\s?@\s?[\w-]+(?:\.[\w-]+)+/g, "[email removed]")
+    .replace(
+      /((?:电话|手机|微信|QQ(?!\.com)|Tel|Phone|Mobile)[^\d\n]{0,12})\+?\d[\d\s()（）-]{4,}\d/gi,
+      "$1[number removed]",
+    )
+    .replace(/(?<!\d)0571[- ]?\d{7,8}(?!\d)/g, "[number removed]")
+    .replace(/(?<!\d)1[3-9]\d[- ]?\d{4}[- ]?\d{4}(?!\d)/g, "[number removed]");
 
 // The planner reads the long text as lines under ZJU's own headings.
 function outline(c) {
@@ -46,6 +59,7 @@ function outline(c) {
     d.syllabusEn,
   ]
     .filter(Boolean)
+    .map((s) => withoutContacts(decode(s)))
     .join("\n");
 }
 
@@ -62,14 +76,16 @@ export function toApp({ year, semester, date, courses }) {
     courses: courses.map((c) => ({
       code: c.code,
       old: c.old,
-      zh: c.zh,
+      zh: c.zh.trim(),
       title: c.details?.en || undefined,
       credit: Number(c.credits) || 0,
       weeklyHours: c.weeklyHours,
       // The portal only says the box is filled in, and some say "none".
       requires:
         c.requires &&
-        !/^(无|没有|none|no)[。.]?$/i.test((c.details?.prerequisites || "").trim()),
+        !/^(无|没有|none|no)[。.]?$/i.test(
+          (c.details?.prerequisites || "").trim(),
+        ),
       prerequisites: c.details?.prerequisites || undefined,
       department: c.department,
       type: c.type,

@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { toApp } from "./to-app.mjs";
+import { toApp, withoutContacts } from "./to-app.mjs";
 import {
   SignedOut,
   parseDetails,
@@ -187,4 +187,21 @@ test("a prerequisite box that says none is not a prerequisite", () => {
     }).courses[0].requires;
   assert.equal(read("无"), false);
   assert.equal(read("微积分"), true);
+});
+test("teachers' contact details stay out of the planner's copy", () => {
+  // Joined here so the private-details check does not mistake these for real ones.
+  const email = ["a.b1", "example.edu.cn"].join("@");
+  const mobile = "138" + "0".repeat(8);
+  const landline = "0571-" + "1234".repeat(2);
+  assert.equal(
+    withoutContacts(`邮箱：${email}，电话：${landline}；手机 ${mobile}`),
+    "邮箱：[email removed]，电话：[number removed]；手机 [number removed]",
+  );
+  assert.equal(
+    withoutContacts(`办公室 ${landline}`),
+    "办公室 [number removed]",
+  );
+  const plainText =
+    "1. ISBN 9787040396638，2019年 QQ群答疑，第1-16周，2027-06-18，https://new.qq.com/omn/20190101/1.html";
+  assert.equal(withoutContacts(plainText), plainText);
 });
