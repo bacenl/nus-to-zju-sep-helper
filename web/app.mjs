@@ -342,13 +342,22 @@ function audienceTag(s) {
     ? `<span class="who ${note.level}" title="${esc(`ZJU says: ${note.zh}. ${note.level === "know" ? "" : "Ask the exchange office or the department before you count on this class."}`)}">${esc(note.text)}</span>`
     : "";
 }
+// Courses in the plan that share a time with the class Add would pick.
+function clashNote(c, free) {
+  if (demo || selected(c)) return "";
+  const s = section(c, free);
+  const hit = courses.filter((x) => selected(x) && clash(section(x), s));
+  return hit.length
+    ? `<small class="clashes">Clashes with ${hit.map((x) => esc(x.title)).join(", ")}</small>`
+    : "";
+}
 function card(c) {
   const saved = state.short.includes(c.code);
   // Show the class that Add would pick.
   const free = selected(c) ? undefined : classFor(c);
   const more = c.sections.length - 1;
   const place = departments[c.department] || c.department;
-  return `<div class="course finderRow ${selected(c) ? "chosen" : ""}"><div class="info"><div class="meta"><b>${esc(c.code)}</b><span>${c.credit} ZJU credits</span>${languageTag(c)}${place ? "<span>" + esc(place) + "</span>" : ""}</div><button class="link" data-open="${c.i}"><span lang="zh">${esc(c.zh)}</span>${c.zh !== c.title ? "<span>" + esc(c.title) + "</span>" : ""}</button><small>${esc(when(section(c, free)) + campus(section(c, free)))}${more > 0 ? " · " + more + (more > 1 ? " more classes" : " more class") : ""}${c.requires ? " <em>Has ZJU prerequisites</em>" : ""}</small>${audienceTag(section(c, free))}</div>
+  return `<div class="course finderRow ${selected(c) ? "chosen" : ""}"><div class="info"><div class="meta"><b>${esc(c.code)}</b><span>${c.credit} ZJU credits</span>${languageTag(c)}${place ? "<span>" + esc(place) + "</span>" : ""}</div><button class="link" data-open="${c.i}"><span lang="zh">${esc(c.zh)}</span>${c.zh !== c.title ? "<span>" + esc(c.title) + "</span>" : ""}</button><small>${esc(when(section(c, free)) + campus(section(c, free)))}${more > 0 ? " · " + more + (more > 1 ? " more classes" : " more class") : ""}${c.requires ? " <em>Has ZJU prerequisites</em>" : ""}</small>${clashNote(c, free)}${audienceTag(section(c, free))}</div>
  <div class="actions"><button class="star" data-star="${c.i}" aria-pressed="${saved}" title="${saved ? "Remove from saved" : "Save for later"}" aria-label="${saved ? "Unsave" : "Save"} ${esc(c.title)}">${saved ? "★" : "☆"}</button>${toggle(c)}</div>
  ${mappingRow(c)}</div>`;
 }

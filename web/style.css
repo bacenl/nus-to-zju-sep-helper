@@ -1654,3 +1654,6 @@ article #calc {
     display: none;
   }
 }
+.finderRow .clashes {
+  color: #a3271b;
+}
