@@ -41,3 +41,9 @@ A catalogue is JSON with year, semester (e.g. 春夏), date and courses. Each co
 Browser storage uses completed and targets for global code lists. The nusProfile entry holds current and must (a subset of targets). Each catalogue stores units by ZJU course code and an optional ratio shared between plans. See [credit rules](credits.md). The crossing key includes year, semester and pilot/local source. plans holds dictionaries from course code to section index, names holds each plan's name, active selects one, short holds codes, maps holds zero or one code per course, times stores manually entered meetings, outlines stores imported text, notes stays private. A change in section order can invalidate a saved index. Recheck times after refreshing. Generated files should never contain personal enrolment details.
 
 A local lookup sends only the selected public NUS code and academic year to NUSMods. Ordinary filtering and stored graphs run offline. Public references include [CS2105 data](https://api.nusmods.com/v2/2026-2027/modules/CS2105.json) and [CS4243](https://nusmods.com/courses/CS4243/computer-vision-and-pattern-recognition).
+
+## Class times and who a class is for
+
+- A meeting may carry its own term, because some classes meet at other times in spring and summer. `termOf` in web/core.mjs gives it. Clash, grid and travel checks all use it.
+- A time that can't be read, or that ZJU doesn't list, stays unscheduled. The card, the plan and the warnings say it can't be checked for clashes, and "Fits my timetable" leaves it out. A student can add a time to a course whose classes all lack one.
+- `audience` in web/zju.mjs turns ZJU's Chinese note into short English. "closed" means the wording leaves out a visiting NUS student, "ask" means it was made for particular ZJU students, and "know" is a condition such as swimming. This is our reading of the note, not a ZJU rule, so the original Chinese is always in the tooltip and nothing is blocked.

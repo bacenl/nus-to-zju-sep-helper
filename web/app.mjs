@@ -282,10 +282,7 @@ function section(c, index = picked()[c.code] ?? 0) {
       room: "Example only",
     };
   }
-  return (
-    c.sections[index] ||
-    state.times[c.code] || { term: data.semester, meetings: [] }
-  );
+  return sectionsOf(c)[index] || { term: data.semester, meetings: [] };
 }
 const termName = (t) => [...t].map((k) => terms[k]).join(" + ");
 const campus = (s) =>
@@ -297,8 +294,8 @@ const when = (s) =>
         `${termOf(m, s) === s.term ? "" : termName(m.term) + " "}${days[m.day]} ${clock(m)} (period ${span(m)}${m.weeks ? ", " + m.weeks + " weeks only" : ""})`,
     )
     .join(", ") ||
-  s.raw ||
-  "Time not listed";
+  (s.raw && s.raw + " · can't check clashes") ||
+  "No time listed, can't check clashes";
 const span = (m) => (m.start === m.end ? m.start : m.start + "–" + m.end);
 const toggle = (c) => {
   const on = selected(c),
@@ -306,12 +303,17 @@ const toggle = (c) => {
   return `<button class="toggle ${on ? "added" : ""}" data-toggle="${c.i}" aria-label="${on ? "Remove" : "Add"} ${esc(c.title)} ${on ? "from" : "to"} ${name}">${on ? "✓ Added" : "+ Add"}</button>`;
 };
 const planName = (i = state.active) => state.names[i] || "Plan " + (i + 1);
-const sectionsOf = (c) =>
-  c.sections.length
-    ? c.sections
-    : state.times[c.code]
-      ? [state.times[c.code]]
-      : [];
+// A time the student typed in fills any class that ZJU lists without one.
+const sectionsOf = (c) => {
+  const added = state.times[c.code];
+  if (!added) return c.sections;
+  if (!c.sections.length) return [added];
+  return c.sections.map((s) =>
+    s.meetings.length
+      ? s
+      : { ...s, term: added.term, meetings: added.meetings },
+  );
+};
 // The class to offer first: one that fits the plan, then the filters in use, then
 // the campus the student lives on.
 function classFor(c) {
@@ -816,12 +818,16 @@ function render() {
         warnings.push(
           c.title + " and " + b.title + " clash in " + terms[term] + ".",
         );
+  if (!demo && unknown.length)
+    warnings.push(
+      `ZJU lists no time for ${unknown.map((c) => c.title).join(", ")}. We can't check ${unknown.length > 1 ? "them" : "it"} for clashes.`,
+    );
   if (!demo)
     for (const c of all) {
       const note = audience(section(c).audience);
       if (note?.level === "closed")
         warnings.push(
-          `ZJU may not let you take ${c.title}. This class: ${note.text}.`,
+          `ZJU may not let you take ${c.title}. The class is marked “${note.text}”.`,
         );
     }
   const travel = trips(
@@ -920,7 +926,7 @@ function render() {
       .map((c) => {
         const s = section(c),
           code = state.maps[c.code]?.[0];
-        return `<div class="pick c${hue(c)}"><button class="link" data-open="${c.i}">${esc(c.title)}</button><button class="remove" data-toggle="${c.i}" aria-label="Remove ${esc(c.title)} from ${esc(planName())}">×</button>${demo ? "" : `<button class="lock" data-hold="${esc(c.code)}" aria-pressed="${state.locked.includes(c.code)}" title="Keep this course in every plan we build">${state.locked.includes(c.code) ? "🔒 Must have" : "Must have?"}</button>`}<small>${s.meetings.length ? esc(when(s) + " · " + termName(s.term) + campus(s)) : `Time not listed · <button class="text" data-times="${c.i}">Add a time</button>`}</small><small>${esc(c.code)} · <button class="text" data-assoc="${c.i}">${code ? "Maps to " + esc(code) : "Find an NUS match"}</button></small>${audienceTag(s)}${demo ? "" : backupLine(c, all)}</div>`;
+        return `<div class="pick c${hue(c)}"><button class="link" data-open="${c.i}">${esc(c.title)}</button><button class="remove" data-toggle="${c.i}" aria-label="Remove ${esc(c.title)} from ${esc(planName())}">×</button>${demo ? "" : `<button class="lock" data-hold="${esc(c.code)}" aria-pressed="${state.locked.includes(c.code)}" title="Keep this course in every plan we build">${state.locked.includes(c.code) ? "🔒 Must have" : "Must have?"}</button>`}<small>${s.meetings.length ? esc(when(s) + " · " + termName(s.term) + campus(s)) : `No time listed, can't check clashes · <button class="text" data-times="${c.i}">Add a time</button>`}</small><small>${esc(c.code)} · <button class="text" data-assoc="${c.i}">${code ? "Maps to " + esc(code) : "Find an NUS match"}</button></small>${audienceTag(s)}${demo ? "" : backupLine(c, all)}</div>`;
       })
       .join("") ||
       (localStorage.getItem("hideSteps")
@@ -998,8 +1004,7 @@ export const planner = () => ({
   search,
   openClasses,
   sectionOf: (c, i) =>
-    c.sections[i] ||
-    state.times[c.code] || { term: data.semester, meetings: [] },
+    sectionsOf(c)[i] || { term: data.semester, meetings: [] },
   when,
 });
 // Changes suggested by the chat, applied only after the student presses a button.
@@ -1135,7 +1140,18 @@ function details(c, tab = 0) {
  <div class="pane" hidden>
  <p>${demo ? "Example only · " : ""}${esc(when(s))} · ${esc(termName(s.term))} · ${esc(s.teacher)} ${esc(s.room)} ${audienceTag(s)}</p>
  ${s.exam ? "Exam · " + esc(s.exam) : ""}
- ${demo ? "" : c.sections.length ? c.sections.map((x, i) => `<button data-section="${i}" aria-pressed="${picked()[c.code] === i}">${picked()[c.code] === i ? "Selected" : "Choose"} · ${esc([x.teacher, when(x), termName(x.term), languages[Object.keys(languages).find((k) => x.teachingMode?.includes(k))]].filter(Boolean).join(" · "))}${audienceTag(x)}</button>`).join("") : `<form id="manual"><h3>ZJU lists no time yet. Add one yourself.</h3><select aria-label="Day">${days.map((d, i) => '<option value="' + i + '">' + d + "</option>").join("")}</select><select aria-label="Term">${[...new Set([data.semester, ...data.semester])].map((t) => '<option value="' + t + '">' + termName(t) + "</option>").join("")}</select> <select aria-label="Starts">${starts.map((t, i) => `<option value="${i + 1}">${t} (period ${i + 1})</option>`).join("")}</select> to <select aria-label="Ends">${starts.map((t, i) => `<option value="${i + 1}" ${i === 2 ? "selected" : ""}>${clock({ start: i + 1, end: i + 1 }).split("–")[1]} (period ${i + 1})</option>`).join("")}</select> <button>Add time</button></form>${state.times[c.code] ? '<button id="reset">Clear times I added</button>' : ""}`}
+ ${
+   demo
+     ? ""
+     : c.sections.length
+       ? sectionsOf(c)
+           .map(
+             (x, i) =>
+               `<button data-section="${i}" aria-pressed="${picked()[c.code] === i}">${picked()[c.code] === i ? "Selected" : "Choose"} · ${esc([x.teacher, when(x), termName(x.term), languages[Object.keys(languages).find((k) => x.teachingMode?.includes(k))]].filter(Boolean).join(" · "))}${audienceTag(x)}</button>`,
+           )
+           .join("")
+       : ""
+ }${demo || c.sections.some((x) => x.meetings.length) ? "" : `<form id="manual"><h3>ZJU lists no time, so we can't check for clashes. Add one if you know it.</h3><select aria-label="Day">${days.map((d, i) => '<option value="' + i + '">' + d + "</option>").join("")}</select><select aria-label="Term">${[...new Set([data.semester, ...data.semester])].map((t) => '<option value="' + t + '">' + termName(t) + "</option>").join("")}</select> <select aria-label="Starts">${starts.map((t, i) => `<option value="${i + 1}">${t} (period ${i + 1})</option>`).join("")}</select> to <select aria-label="Ends">${starts.map((t, i) => `<option value="${i + 1}" ${i === 2 ? "selected" : ""}>${clock({ start: i + 1, end: i + 1 }).split("–")[1]} (period ${i + 1})</option>`).join("")}</select> <button>Add time</button></form>${state.times[c.code] ? '<button id="reset">Clear times I added</button>' : ""}`}
  <button class="primary" data-toggle="${c.i}">${selected(c) ? "Remove from" : "Add to"} ${esc(demo ? "example" : planName())}</button>
  </div><div class="mapping pane" hidden>
  <h3>Which NUS module could this replace?</h3><p>Pick one for your own planning. Your faculty makes the final decision.${!profile.about.faculty || profile.about.faculty === "Computing" ? ' <a target="_blank" rel="noreferrer" href="https://www.comp.nus.edu.sg/programmes/ug/beyond/global/course-mappings/">Computing students: read your rules ↗</a>' : ""}</p>
@@ -1212,7 +1228,7 @@ function details(c, tab = 0) {
           { day: +d.value, start: +a.value, end: +b.value },
         ],
       };
-      state.picked[c.code] = 0;
+      state.picked[c.code] ??= 0;
       term = t.value[0];
       save();
       details(c, 1);
