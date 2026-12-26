@@ -136,6 +136,15 @@ try {
     await page.locator('[data-leave="near"]').click();
     await page.waitForFunction(() => !history.state?.window);
     assert(await page.locator('[data-clear="department"]').isVisible());
+    // By keyboard, the highlight stays on the button that was pressed.
+    const star = page.locator("#results [data-star]").first();
+    await star.focus();
+    await page.keyboard.press("Enter");
+    assert.equal(
+      await page.evaluate(() => document.activeElement.dataset.star),
+      await star.getAttribute("data-star"),
+    );
+    await page.keyboard.press("Enter");
     // Back closes the guide and stays on the page.
     await page.locator("#guideBtn").click();
     await page.locator("#guide[open]").waitFor();

@@ -48,8 +48,37 @@ import {
   headings,
   englishPart,
 } from "./zju.mjs";
-const $ = (s) => document.querySelector(s),
-  html = (s, v) => ($(s).innerHTML = v);
+const $ = (s) => document.querySelector(s);
+// The button in a list that does what this one did before a redraw.
+function twin(was, list) {
+  const same = Object.entries(was.dataset).map(([k, v]) => {
+    const name = k.replace(/[A-Z]/g, (x) => "-" + x.toLowerCase());
+    return `[data-${name}="${CSS.escape(v)}"]`;
+  });
+  return (
+    (was.id && list.find((x) => x.id === was.id)) ||
+    (same.length && list.find((x) => x.matches(same.join("")))) ||
+    null
+  );
+}
+const controls = (box) => [
+  ...box.querySelectorAll("button,input,select,summary,a[href]"),
+];
+// Redraw part of the page. Whoever works by keyboard stays on the button they
+// pressed, or on the one that took its place.
+function html(where, content) {
+  const box = $(where),
+    was = document.activeElement,
+    at = was === box ? -1 : controls(box).indexOf(was);
+  box.innerHTML = content;
+  if (at < 0) return;
+  const now = controls(box);
+  const next =
+    twin(was, now) ||
+    now[where === "#matches" ? 0 : Math.min(at, now.length - 1)] ||
+    $("#moreBtn");
+  next.focus({ preventScroll: true });
+}
 const esc = (s) =>
   String(s ?? "")
     .replaceAll("&", "&amp;")
@@ -1310,9 +1339,11 @@ function outlineHtml(text) {
   );
 }
 let openedAt = 0;
+let opener;
 function openWindow() {
   if (modal.open) return;
   openedAt = Date.now();
+  opener = document.activeElement;
   modal.showModal();
   if ($("#toast")) modal.append($("#toast"));
 }
@@ -1321,6 +1352,14 @@ modal.addEventListener("close", () => {
   if ($("#toast")) document.body.append($("#toast"));
   setup.closed();
   render();
+  // The button that opened the window may have been redrawn or switched off.
+  const now = document.activeElement;
+  if (now !== document.body && !modal.contains(now) && !now.disabled) return;
+  const usable = controls(document.body).filter(
+    (x) => !modal.contains(x) && !x.disabled,
+  );
+  const next = (opener && twin(opener, usable)) || $("#build");
+  next.focus({ preventScroll: true });
 });
 // The second half of a double-click must not undo the first.
 document.addEventListener(
