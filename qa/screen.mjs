@@ -399,7 +399,7 @@ async function call(name, a) {
   } else if (name === "scroll") {
     clock += 2;
     await page.mouse.move(a.x, a.y);
-    await page.mouse.wheel(0, a.direction === "up" ? -450 : 450);
+    await page.mouse.wheel(0, a.direction === "up" ? -300 : 300);
   } else if (name === "choose") {
     clock += 3;
     if (!selectOpen) note = "No dropdown is open.";
