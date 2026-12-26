@@ -42,6 +42,12 @@ const fake = createServer(async (req, res) => {
     });
     return res.writeHead(302, { Location: back.href }).end();
   }
+  if (mode === "blocked")
+    return res.writeHead(403, { "Content-Type": "text/html" }).end("<html>");
+  if (mode === "region" && url.pathname.endsWith("/token"))
+    return send(403, {
+      error: { code: "unsupported_country_region_territory" },
+    });
   if (url.pathname === "/.well-known/jwks.json")
     return send(200, {
       keys: [{ ...publicKey.export({ format: "jwk" }), kid: "k" }],
@@ -302,6 +308,18 @@ try {
   await page.locator("#assistChatBtn").click();
   await page.locator("#assistLogin").waitFor();
   await page.screenshot({ path: "scratch/chat-signin.png" });
+  // OpenAI blocks some countries, either at once or only at the last step.
+  mode = "blocked";
+  await signIn("OpenAI refused the connection");
+  await page.locator("#assistWait").filter({ hasText: "refused" }).waitFor();
+  assert.equal(seen.authorize.length, 0);
+  mode = "region";
+  await signIn("ChatGPT isn't available here");
+  await page
+    .locator("#assistWait")
+    .filter({ hasText: "doesn't offer ChatGPT" })
+    .waitFor();
+  mode = "ok";
   badNonce = true;
   await signIn("Sign-in didn't work");
   badNonce = false;
@@ -417,6 +435,12 @@ try {
   assert.deepEqual(Object.keys(kept).sort(), ["clientId", "hostId"]);
   await signIn("You're signed in");
   assert.equal(seen.authorize.at(-1).client_id, "oaiapp_test");
+  // The log explains failures without holding anything private.
+  const log = await (await fetch(site + "/log")).text();
+  assert(/openai_refused step=token status=403 code=unsupported_co/.test(log));
+  assert(/signin_failed code=region/.test(log));
+  assert(!/access\d|refresh\d|oaiapp|networks class|数据/.test(log));
+  assert(!log.includes(first.state) && !log.includes(first.nonce));
   assert.deepEqual(errors, []);
   console.log("Sign-in, chat and sign-out passed");
 } finally {

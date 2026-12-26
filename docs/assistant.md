@@ -34,6 +34,14 @@ Students sign in with their own ChatGPT account and questions count against thei
 
 A hosted page such as GitHub Pages has no server to hold the sign-in, so the chat panel there says to run Crossing locally. The planner and GitHub feedback need no server.
 
+### Where it works
+
+OpenAI does not serve every country. On 27 December 2026 a computer in mainland China got `unsupported_country_region_territory` from OpenAI's token address. The app reports this and does not route around it. Students already at ZJU should therefore expect Ask AI to be unavailable. Everything else works.
+
+### When something goes wrong
+
+Open <http://127.0.0.1:4180/log>, or read `data/crossing.log` or the terminal. Each line has a time, a step, a status and an error code. Tokens, sign-in codes, account details, questions and answers are never logged. The file stays on this computer and starts again at about 1 MB.
+
 How it works:
 
 1. `/chatgpt/login` sends the student to OpenAI with PKCE. The first sign-in registers this copy of the app and OpenAI returns a client ID, which is reused. The return address is `http://127.0.0.1:<port>/auth/callback`.

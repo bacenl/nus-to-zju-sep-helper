@@ -172,6 +172,14 @@ const MESSAGES = {
     "You've reached your ChatGPT usage limit. Open Manage usage below to see when it resets.",
   too_long: "This chat has become too long. Press New chat to start again.",
   no_model: "Your ChatGPT account has no model we can use right now.",
+  region:
+    "OpenAI doesn't offer ChatGPT where this computer is connecting from. Everything else in Crossing still works.",
+  refused:
+    "OpenAI refused the connection. It probably isn't available where you are. Everything else in Crossing still works.",
+  unreachable:
+    "Can't reach OpenAI. Check your internet connection and try again.",
+  declined: "You cancelled the sign-in.",
+  signin_expired: "That sign-in took too long. Try again.",
 };
 const messageFor = (code) =>
   MESSAGES[code] ||
@@ -432,9 +440,12 @@ $("Login").onclick = () => {
     if (++tries > 300) return clearInterval(waitTimer);
     const res = await api("/chatgpt/status").catch(() => null);
     const status = res?.ok && (await res.json());
-    if (!status?.signedIn) return;
+    if (!status?.signedIn && !status?.problem) return;
     clearInterval(waitTimer);
-    refresh();
+    await refresh();
+    if (status.problem)
+      $("Wait").textContent =
+        MESSAGES[status.problem] || "Sign-in didn't work. Try again.";
   }, 2000);
 };
 // Earlier turns may hold the profile, so stopping sharing starts a clean chat.

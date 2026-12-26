@@ -5,6 +5,7 @@ import {
   mkdir,
   readFile,
   rename,
+  stat,
   writeFile,
 } from "node:fs/promises";
 import {
@@ -44,6 +45,62 @@ const reply = (res, status, body) =>
       "Cache-Control": "no-store",
     })
     .end(JSON.stringify(body));
+
+// ---- Log. Written for the person running the app, in the terminal and a file.
+// Only steps, statuses and error codes. Never tokens, sign-in codes, account
+// details, questions or answers.
+
+const LOG = join(DATA, "crossing.log");
+const safeCode = (v) => (/^[\w.-]{1,80}$/.test(v) ? v : "unrecognised");
+let writing = Promise.resolve();
+export function log(event, detail = {}) {
+  const line = [
+    new Date().toISOString(),
+    event,
+    ...Object.entries(detail).map(([k, v]) => k + "=" + safeCode(String(v))),
+  ].join(" ");
+  console.log(line);
+  writing = writing
+    .then(async () => {
+      await mkdir(DATA, { recursive: true });
+      const size = await stat(LOG).then(
+        (x) => x.size,
+        () => 0,
+      );
+      if (size > 1000000) await rename(LOG, LOG + ".old");
+      await appendFile(LOG, line + "\n");
+    })
+    .catch(() => {});
+  return writing;
+}
+// Every request to OpenAI goes through here, so that failures have a reason.
+async function openai(step, url, options = {}) {
+  const started = Date.now();
+  let res;
+  try {
+    res = await fetch(url, { redirect: "error", ...options });
+  } catch (error) {
+    if (options.signal?.aborted && step === "answer") throw error;
+    log("openai_failed", {
+      step,
+      reason: error.cause?.code || error.name,
+      ms: Date.now() - started,
+    });
+    throw new Problem("unreachable", 502);
+  }
+  log("openai", { step, status: res.status, ms: Date.now() - started });
+  if (res.ok) return res;
+  const body = await res.json().catch(() => ({}));
+  const code = body.error?.code || body.error;
+  const known = typeof code === "string" ? safeCode(code) : null;
+  log("openai_refused", { step, status: res.status, code: known || "none" });
+  if (known === "unsupported_country_region_territory")
+    throw new Problem("region", 403);
+  // The sign-in pages answer some places with a plain refusal and no code.
+  if (!known && res.status === 403) throw new Problem("refused", 403);
+  if (!known && res.status === 401) throw new Problem("signed_out", 401);
+  throw new Problem(known || "openai_error", res.status);
+}
 
 async function readBody(req, limit) {
   const parts = [];
@@ -109,6 +166,7 @@ const forget = (saved) =>
 
 const pending = new Map();
 async function startLogin(port) {
+  await signingKeys();
   const saved = await load();
   const hostId = saved.hostId || "urn:uuid:" + randomUUID();
   if (!saved.hostId) await store({ ...saved, hostId });
@@ -141,30 +199,34 @@ async function startLogin(port) {
 }
 
 async function tokenRequest(fields) {
-  const res = await fetch(AUTH + "/api/accounts/oauth/token", {
-    method: "POST",
-    redirect: "error",
-    body: new URLSearchParams({ ...fields, resource: RESOURCE }),
-    signal: AbortSignal.timeout(20000),
-  });
-  const body = await res.json().catch(() => ({}));
-  if (!res.ok) {
-    const code = body.error?.code || body.error;
-    throw new Problem(typeof code === "string" ? code : "signin_failed", 502);
-  }
-  return body;
+  const res = await openai(
+    fields.grant_type === "refresh_token" ? "refresh" : "token",
+    AUTH + "/api/accounts/oauth/token",
+    {
+      method: "POST",
+      body: new URLSearchParams({ ...fields, resource: RESOURCE }),
+      signal: AbortSignal.timeout(20000),
+    },
+  );
+  return res.json();
 }
+// Asked for before the student leaves for OpenAI, so that a blocked connection
+// shows up before they type a password.
+const signingKeys = async () =>
+  (
+    await (
+      await openai("keys", AUTH + "/.well-known/jwks.json", {
+        signal: AbortSignal.timeout(20000),
+      })
+    ).json()
+  ).keys;
 
 async function checkIdToken(token, clientId, nonce) {
   const [head, body, signature] = String(token).split(".");
   const read = (part) => JSON.parse(Buffer.from(part, "base64url"));
   const { alg, kid } = read(head);
   const claims = read(body);
-  const res = await fetch(AUTH + "/.well-known/jwks.json", {
-    redirect: "error",
-    signal: AbortSignal.timeout(20000),
-  });
-  const jwk = (await res.json()).keys.find((k) => k.kid === kid);
+  const jwk = (await signingKeys()).find((k) => k.kid === kid);
   const good =
     alg === "RS256" &&
     jwk &&
@@ -270,26 +332,14 @@ async function logout() {
 
 // ---- Chat
 
-async function upstreamProblem(res) {
-  const body = await res.json().catch(() => ({}));
-  const code = body.error?.code;
-  if (code) return new Problem(code, res.status);
-  return new Problem(
-    res.status === 401 ? "signed_out" : "chat_failed",
-    res.status,
-  );
-}
-
 let modelName;
 async function model(token) {
   if (process.env.CROSSING_CHAT_MODEL) return process.env.CROSSING_CHAT_MODEL;
   if (modelName) return modelName;
-  const res = await fetch(API + "/v1/models", {
+  const res = await openai("models", API + "/v1/models", {
     headers: { Authorization: "Bearer " + token },
-    redirect: "error",
     signal: AbortSignal.timeout(20000),
   });
-  if (!res.ok) throw await upstreamProblem(res);
   const found = (await res.json()).models?.find((m) => m.visibility === "list");
   if (!found) throw new Problem("no_model", 502);
   return (modelName = found.slug);
@@ -302,9 +352,8 @@ async function chat(req, res) {
   const token = await accessToken();
   const stop = new AbortController();
   res.on("close", () => stop.abort());
-  const upstream = await fetch(API + "/v1/responses", {
+  const upstream = await openai("answer", API + "/v1/responses", {
     method: "POST",
-    redirect: "error",
     headers: {
       Authorization: "Bearer " + token,
       "Content-Type": "application/json",
@@ -320,7 +369,6 @@ async function chat(req, res) {
     }),
     signal: stop.signal,
   });
-  if (!upstream.ok) throw await upstreamProblem(upstream);
   res.writeHead(200, {
     "Content-Type": "text/event-stream",
     "Cache-Control": "no-store",
@@ -345,12 +393,52 @@ function page(res, status, title, text) {
     );
 }
 
+const HELP = {
+  region: [
+    "ChatGPT isn't available here",
+    "OpenAI doesn't offer this service in the country or region this computer is connecting from. Everything else in Crossing still works.",
+  ],
+  refused: [
+    "OpenAI refused the connection",
+    "This usually means OpenAI doesn't offer its service where this computer is connecting from. Everything else in Crossing still works.",
+  ],
+  unreachable: [
+    "Can't reach OpenAI",
+    "This computer couldn't connect to OpenAI. Check your internet connection, then try again.",
+  ],
+  declined: [
+    "Sign-in cancelled",
+    "You chose not to allow it. Go back to Crossing if you change your mind.",
+  ],
+  signin_expired: [
+    "That sign-in link expired",
+    "Go back to Crossing and press Continue with ChatGPT to start again.",
+  ],
+};
+// The chat panel shows this while the student is still looking at it.
+let lastProblem = "";
+function failurePage(res, error) {
+  const code = error instanceof Problem ? error.code : "internal";
+  lastProblem = safeCode(code);
+  const [title, text] = HELP[code] || [
+    "Sign-in didn't work",
+    "Go back to Crossing and press Continue with ChatGPT to try again.",
+  ];
+  page(
+    res,
+    error.status || 500,
+    title,
+    `${text}</p><p style="font-size:14px;color:#56657d">Reason: ${safeCode(code)} · <a href="/log">See the log</a>`,
+  );
+}
+
 export async function handle(req, res) {
   const url = new URL(req.url, "http://127.0.0.1");
   const route = req.method + " " + url.pathname;
   const port = req.socket.localPort;
   const known = [
     "POST /feedback",
+    "GET /log",
     "GET /chatgpt/login",
     "GET /auth/callback",
     "GET /chatgpt/status",
@@ -373,30 +461,51 @@ export async function handle(req, res) {
           "You're signed in",
           "Close this tab and go back to Crossing. The chat is ready.",
         );
+        log("signed_in");
+        lastProblem = "";
       } catch (error) {
-        page(
-          res,
-          400,
-          error.code === "declined"
-            ? "Sign-in cancelled"
-            : "Sign-in didn't work",
-          "Close this tab, go back to Crossing and press Continue with ChatGPT to try again.",
-        );
+        log("signin_failed", { code: error.code || error.name });
+        failurePage(res, error);
       }
       return true;
     }
-    if (route === "GET /chatgpt/login") {
+    if (route === "GET /chatgpt/login" || route === "GET /log") {
       // "none" is a link the person opened themselves. Other sites cannot send it.
       const site = req.headers["sec-fetch-site"];
       if (site && !["same-origin", "none"].includes(site))
         throw new Problem("forbidden", 403);
+    }
+    if (route === "GET /log") {
+      await writing;
+      const lines = (await readFile(LOG, "utf8").catch(() => "")).split("\n");
       res
-        .writeHead(302, {
-          Location: await startLogin(port),
+        .writeHead(200, {
+          "Content-Type": "text/plain; charset=utf-8",
           "Cache-Control": "no-store",
-          "Referrer-Policy": "no-referrer",
+          "X-Content-Type-Options": "nosniff",
         })
-        .end();
+        .end(
+          "Crossing log, newest last. It holds no sign-ins, questions or answers.\n\n" +
+            lines.slice(-300).join("\n"),
+        );
+      return true;
+    }
+    if (route === "GET /chatgpt/login") {
+      try {
+        const Location = await startLogin(port);
+        log("signin_started");
+        lastProblem = "";
+        res
+          .writeHead(302, {
+            Location,
+            "Cache-Control": "no-store",
+            "Referrer-Policy": "no-referrer",
+          })
+          .end();
+      } catch (error) {
+        log("signin_failed", { code: error.code || error.name });
+        failurePage(res, error);
+      }
       return true;
     }
     if (req.headers["x-crossing"] !== "app")
@@ -406,6 +515,7 @@ export async function handle(req, res) {
       const saved = await load();
       reply(res, 200, {
         signedIn: Boolean(saved.access),
+        problem: lastProblem,
         plan: (saved.scope || "").split(" ").includes(PLAN_SCOPE),
       });
     }
@@ -415,6 +525,11 @@ export async function handle(req, res) {
     }
     if (route === "POST /chatgpt/chat") await chat(req, res);
   } catch (error) {
+    if (!res.destroyed)
+      log("request_failed", {
+        route: url.pathname.slice(1).replace("/", "."),
+        code: error.code || error.name,
+      });
     if (res.headersSent) res.destroy();
     else
       reply(res, error.status || 502, {
