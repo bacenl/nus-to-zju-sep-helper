@@ -295,7 +295,7 @@ function mappingRow(c) {
     `<button class="association ${kind}" data-assoc="${c.i}"><span>${label}</span><strong>${esc(code)}${title ? " · " + esc(title) : ""}</strong><small>${esc(note)} ›</small></button>`;
   if (code)
     return row(
-      "Your NUS match",
+      "Your NUS match · not approved yet",
       code,
       byCode.get(code)?.title,
       ready(assess(byCode.get(code), done))
