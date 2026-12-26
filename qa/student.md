@@ -1,6 +1,6 @@
 {who}
 
-It is late evening. Your friend sent you a link and said "use this for the exchange thing". You have just opened it on your {device}. Nobody has told you what the site is or how it works.
+{opening}
 
 What you want: {wants}
 

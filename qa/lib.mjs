@@ -106,6 +106,8 @@ export function copy(from, to) {
 export const studentPrompt = (name) => {
   const who = JSON.parse(readFileSync(join(here, "personas", name + ".json")));
   who.device = who.viewport.width < 768 ? "phone" : "laptop";
+  // A student who has used the app before brings an opening and saved answers.
+  who.opening ??= `It is late evening. Your friend sent you a link and said "use this for the exchange thing". You have just opened it on your ${who.device}. Nobody has told you what the site is or how it works.`;
   return readFileSync(join(here, "student.md"), "utf8").replace(
     /\{(\w+)\}/g,
     (_, k) => who[k],

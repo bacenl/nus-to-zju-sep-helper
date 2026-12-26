@@ -67,6 +67,12 @@ async function start() {
     );
   });
   await context.addInitScript(() => (window.print = () => window.__print()));
+  // What an earlier visit left in the browser.
+  if (persona.saved)
+    await context.addInitScript((saved) => {
+      if (!localStorage.length)
+        for (const [k, v] of Object.entries(saved)) localStorage.setItem(k, v);
+    }, persona.saved);
   page = await context.newPage();
   page.on("dialog", (d) => {
     notices.push(`A small browser box said "${d.message()}". You pressed OK.`);

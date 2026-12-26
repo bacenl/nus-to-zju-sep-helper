@@ -32,6 +32,16 @@ They can only reach the local copy. Links to other sites fail, and the AI chat c
 | priya | Business | 2 | None | Not told | Laptop |
 | weiling | Life Sciences | 3 | Speaks, reads slowly | Zijingang | Laptop |
 | daniel | Media | 2 | Basic | Not told | Phone |
+| aisyah | Architecture | 2 | None | Not told | Phone |
+| rohan | Data Science and Economics | 3 | Basic | Zijingang | Laptop |
+| jiawen | Chinese Language | 2 | Fluent | Not told | Laptop |
+| nadia | Psychology | 3 | Little | Not told | Laptop |
+| kai | Electrical Engineering | 3 | Speaks it | Yuquan | Laptop |
+| grace | Law | 3 | Basic | Not told | Laptop |
+| sufi | Nursing | 2 | None | Zijingang | Laptop |
+| wen | Accountancy, second visit | 3 | Basic | Zijingang | Laptop |
+
+Most open the app for the first time. A persona with `saved` and `opening` comes back to a plan made earlier.
 
 All are invented. Each file also holds their habits, goal, patience and the modules on their transcript.
 
