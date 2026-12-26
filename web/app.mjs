@@ -554,10 +554,15 @@ function search({ text = "", scope = "all", ...f } = {}) {
     );
   const home = profile.about.campus,
     close = near || closeTo(profile.about);
+  // Among possible matches, modules from the student's own subjects matter most.
+  const own = scope === "ready" ? mine() : new Set();
+  const forMe = (c) =>
+    candidates(c).some((m) => own.has(m.code.match(/^[A-Z]+/)[0]));
   const rankOf = new Map(
     found.map((c) => [
       c,
       (scope === "ready" && wantedMatch(c) ? 200 : 0) +
+        (own.size && forMe(c) ? 4 : 0) +
         (inTitle(c) ? (wholeWord(c) ? 100 : 50) : 0) +
         usefulness(c, sectionsOf(c), profile.about.chinese === "class") +
         (home && sectionsOf(c).some((s) => campusOf(s) === home) ? 1.5 : 0) +
