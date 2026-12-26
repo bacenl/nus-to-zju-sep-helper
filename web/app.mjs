@@ -656,9 +656,17 @@ function list() {
   $("#count").textContent =
     items.length.toLocaleString("en") +
     (items.length === 1 ? " course" : " courses");
+  // Filters set long ago can hide the course a student is searching for.
+  const filteredOut =
+    text.trim() && active.length && items.length && items.length <= shown
+      ? search({ text, scope }).length - items.length
+      : 0;
   html(
     "#results",
     items.slice(0, shown).map(card).join("") +
+      (filteredOut > 0
+        ? `<p class="hiddenMatches">Your filters hide ${filteredOut.toLocaleString("en")} more for “${esc(text.trim())}”. <button class="text" data-clear="all">Show them</button></p>`
+        : "") +
       (items.length > shown
         ? `<button id="more">Show more (${(items.length - shown).toLocaleString("en")} left)</button>`
         : "") || nothing(text, active.length),

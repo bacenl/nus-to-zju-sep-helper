@@ -323,6 +323,10 @@ aside #results {
   color: #1c478f;
   background: #deebff;
 }
+.hiddenMatches {
+  margin: 16px 0 0;
+  color: var(--muted);
+}
 .lang.none {
   color: var(--muted);
   background: #edf0f5;
