@@ -4,7 +4,7 @@ import { backupsFor, openBackups } from "./backup.mjs";
 import { tripText, trips } from "./travel.mjs";
 import { openPack } from "./mapping.mjs";
 import { onboarding, summary } from "./onboard.mjs";
-import { nearDepartments } from "./degrees.mjs";
+import { degreeCodes, nearDepartments } from "./degrees.mjs";
 import { pdfText, Unreadable } from "./pdf.mjs";
 import {
   normalize,
@@ -144,8 +144,23 @@ const suits = (c, m) => !/^L[CL]\d/.test(m.code) || forLaw(c);
 // Modules from subjects the student already takes come first.
 const mine = () =>
   new Set(
-    [...done, ...profile.current, ...goals].map((x) => x.match(/^[A-Z]+/)[0]),
+    [
+      ...done,
+      ...profile.current,
+      ...goals,
+      ...degreeCodes(profile.about),
+    ].map((x) => x.match(/^[A-Z]+/)[0]),
   );
+// Close to the student's degree: taught by a close department, or named like one
+// of the degree's own NUS modules, such as Social Psychology in Management.
+function closeTo(about) {
+  const near = nearDepartments(about),
+    own = degreeCodes(about);
+  return (c) =>
+    near.has(c.department) ||
+    (own.length > 0 &&
+      candidates(c).some((m) => own.includes(m.code.match(/^[A-Z]+/)[0])));
+}
 function closerFirst(list) {
   const own = mine();
   const at = (m) => (own.has(m.code.match(/^[A-Z]+/)[0]) ? 0 : 1);
@@ -409,7 +424,7 @@ const noFilters = {
 let filters = { ...noFilters },
   shown = 40;
 function search({ text = "", scope = "all", ...f } = {}) {
-  const near = f.department === "near" && nearDepartments(profile.about);
+  const near = f.department === "near" && closeTo(profile.about);
   if (near) f.department = "";
   const words = text.trim().toLowerCase().split(/\s+/).filter(Boolean);
   const module = byCode.get(text.trim().toUpperCase());
@@ -418,7 +433,7 @@ function search({ text = "", scope = "all", ...f } = {}) {
     /^[a-z]{2,4}\d{1,3}$/i.test(text.trim()) && text.trim().toUpperCase();
   const found = courses.filter((c) => {
     if (scope === "short" && !state.short.includes(c.code)) return false;
-    if (near && !near.has(c.department)) return false;
+    if (near && !near(c)) return false;
     if (!matches(c, sectionsOf(c), f)) return false;
     if (f.outline && !outline(c)) return false;
     if (words.length) {
@@ -466,7 +481,7 @@ function search({ text = "", scope = "all", ...f } = {}) {
           ?.some((x) => x.slice(1).startsWith(w)),
     );
   const home = profile.about.campus,
-    close = nearDepartments(profile.about);
+    close = near || closeTo(profile.about);
   const rankOf = new Map(
     found.map((c) => [
       c,
@@ -475,7 +490,7 @@ function search({ text = "", scope = "all", ...f } = {}) {
         usefulness(c, sectionsOf(c), profile.about.chinese === "class") +
         (home && sectionsOf(c).some((s) => campusOf(s) === home) ? 1.5 : 0) +
         // The student's own subject, then general courses anyone can follow.
-        (close.has(c.department) ? 3 : c.type === "通识" ? 1 : 0) -
+        (close(c) ? 3 : c.type === "通识" ? 1 : 0) -
         (c.requires ? 2 : 0),
     ]),
   );
@@ -622,13 +637,13 @@ function buildFilters() {
         ...filters,
         [name]: "",
       });
-      const near = nearDepartments(profile.about);
+      const near = closeTo(profile.about);
       el.replaceChildren(
         new Option(name === "department" ? "All departments" : any, ""),
         ...options[name].flatMap((v) => {
           const n = base.filter((c) =>
             v === "near"
-              ? near.has(c.department)
+              ? near(c)
               : matches(c, sectionsOf(c), {
                   ...filters,
                   department: "",

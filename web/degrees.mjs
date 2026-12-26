@@ -100,3 +100,66 @@ export function nearDepartments({ faculty, degrees: mine = [] } = {}) {
   const all = Object.values(faculties[faculty] || {});
   return new Set(chosen.length ? chosen : all.length < 10 ? all.flat() : []);
 }
+// Codes that a degree's own NUS modules start with.
+const codes = list(`
+  Anthropology | AN
+  Chemistry | CM
+  Chinese Languages and Cultures | CL CH
+  Chinese Studies (Bilingual) | CH CL
+  Communications and New Media | NM
+  Data Science and Applied AI | DSA ST
+  Data Science and Analytics | DSA ST
+  Data Science and Economics | DSE DSA EC ST
+  Economics | EC
+  English Language and Linguistics | EL
+  English Literature | EN
+  Environmental Studies | ENV
+  Food Science and Technology | FST
+  Geography | GE
+  Global Studies | GL
+  History | HY
+  Japanese Studies | JS
+  Life Sciences | LSM
+  Malay Studies | MS
+  Mathematics | MA
+  Philosophy | PH
+  Philosophy, Politics, and Economics | PH PS EC
+  Physics | PC
+  Political Science | PS
+  Psychology | PL
+  Quantitative Finance | QF MA
+  Social Work | SW
+  Sociology | SC
+  South Asian Studies | SN
+  Southeast Asian Studies | SE
+  Statistics | ST
+  Theatre and Performance Studies | TS
+  Business Analytics | BT IS
+  Computer Engineering | CG CS EE
+  Computer Science | CS
+  Information Security | CS IS
+  Information Systems | IS
+  Architecture | AR
+  Biomedical Engineering | BN
+  Chemical Engineering | CN
+  Civil Engineering | CE
+  Electrical Engineering | EE
+  Environmental and Sustainability Engineering | ESE
+  Industrial Design | ID
+  Industrial and Systems Engineering | IE
+  Infrastructure and Project Management | PF
+  Landscape Architecture | LAD LA
+  Materials Science and Engineering | MLE
+  Mechanical Engineering | ME
+  Robotics and Machine Intelligence | RB ME
+  Accountancy | ACC
+  Business Administration | FIN MKT MNO DOS BSP
+  Real Estate | RE
+  Law | LL LC
+  Nursing | NUR
+  Pharmacy | PR
+  Music | MUA
+`);
+export const degreeCodes = ({ degrees: mine = [] } = {}) =>
+  mine.flatMap((d) => codes[d] || []);
+export const degreesWithCodes = Object.keys(codes);
