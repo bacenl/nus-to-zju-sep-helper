@@ -358,7 +358,7 @@ export function fitting(sections, taken) {
   );
 }
 const filler = new Set(
-  "a an and any are at can chill class classes course courses do easy exam exams final find for from get give good have i in is it learn less like light me mod mods module modules more my need no not of on or please show some something study take taught that the there to want which with without zju".split(
+  "a an and any are at can chill class classes course courses do easy exam exams final find for from fun get give good interesting have i in is it learn less light like me mod mods module modules more my need no not of on or please really show some something study take thing taught that the there to want which with without zju".split(
     " ",
   ),
 );
