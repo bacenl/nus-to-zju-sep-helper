@@ -1634,3 +1634,6 @@ article #calc {
   background: var(--blue-soft);
   color: var(--ink);
 }
+#ideas summary h3 {
+  display: inline;
+}
