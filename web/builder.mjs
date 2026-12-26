@@ -50,15 +50,25 @@ export function openBuilder(app) {
     const must = all.filter(isLocked),
       maybe = all.filter((c) => !isLocked(c));
     extra = Math.max(0, Math.min(extra, maybe.length));
-    const { plans, blocked, complete } = build(
-      { must, maybe, extra, sectionsOf },
-      {
-        ...wishes,
-        module: app.module,
-        travel: (picks) =>
-          app.trips(picks).reduce((n, t) => n + (t.ok ? 2 : 12), 0),
-      },
-    );
+    const attempt = () =>
+      build(
+        { must, maybe, extra, sectionsOf },
+        {
+          ...wishes,
+          module: app.module,
+          travel: (picks) =>
+            app.trips(picks).reduce((n, t) => n + (t.ok ? 2 : 12), 0),
+        },
+      );
+    const asked = must.length + extra;
+    let result = attempt();
+    // Too many to fit. Show the fullest weeks that do.
+    while (!result.plans.length && !result.blocked.length && extra > 0) {
+      extra--;
+      result = attempt();
+    }
+    const { plans, blocked, complete } = result;
+    const fewer = plans.length && must.length + extra < asked;
     // Two must-haves can clash in every class. Offer something similar for each.
     const swaps = blocked
       .slice(0, 1)
@@ -77,8 +87,10 @@ export function openBuilder(app) {
         : !must.length && !extra
           ? "Lock a course or add some of the others."
           : !plans.length
-            ? "These can't all fit in one week. Unlock a course or add fewer."
-            : "";
+            ? "These can't all fit in one week. Unlock a course."
+            : fewer
+              ? `No week fits ${asked} of these courses. These have ${must.length + extra}.`
+              : "";
     const never = against(all, sectionsOf, wishes);
     const list = (courses) =>
       courses.map((c) => `<b>${esc(c.title)}</b>`).join(", ");
