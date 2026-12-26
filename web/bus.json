@@ -1,0 +1,279 @@
+{
+  "checked": "2026-12-27",
+  "updated": "2026-11-17",
+  "sources": [
+    {
+      "title": "ZJU shuttle timetable, by bus (PDF, 17 November 2026)",
+      "url": "http://www.life.zju.edu.cn/_web/_apps/lightapp/busQuery/mobile/zjgbc1110.pdf"
+    },
+    {
+      "title": "ZJU shuttle timetable, by campus, with boarding rules (PDF, 17 November 2026)",
+      "url": "http://www.life.zju.edu.cn/_web/_apps/lightapp/busQuery/mobile/bcskjb1110.pdf"
+    },
+    {
+      "title": "Zijingang teaching area shuttle (PDF, 23 November 2026)",
+      "url": "http://www.life.zju.edu.cn/_web/_apps/lightapp/busQuery/mobile/dtjbc.pdf"
+    },
+    {
+      "title": "ZJU bus search",
+      "url": "http://www.life.zju.edu.cn/_web/_apps/lightapp/busQuery/mobile/app/pub/index.html"
+    }
+  ],
+  "campuses": {
+    "zijingang": {
+      "en": "Zijingang",
+      "zh": "紫金港",
+      "stops": [
+        "Fengyu Playground 风雨操场",
+        "East teaching area 东教学区",
+        "West teaching area 西教学区",
+        "North teaching area 北教学区",
+        "Living area 生活区",
+        "Medicine and pharmacy cluster 医药组团"
+      ]
+    },
+    "yuquan": {
+      "en": "Yuquan",
+      "zh": "玉泉",
+      "stops": [
+        "North of Zetong Building 则通楼北侧",
+        "West of Dormitory 3 三舍西侧",
+        "South of Dormitory 4 四舍南侧",
+        "South of Teaching Building 11 教十一南面",
+        "North of Teaching Building 12 教十二北面"
+      ]
+    },
+    "xixi": {
+      "en": "Xixi",
+      "zh": "西溪",
+      "stops": [
+        "Southeast corner of West Teaching Building 1 西一教学楼东南角"
+      ]
+    },
+    "huajiachi": {
+      "en": "Huajiachi",
+      "zh": "华家池",
+      "stops": [
+        "Gymnasium 体育馆",
+        "New main gate 新大门"
+      ]
+    },
+    "zhijiang": {
+      "en": "Zhijiang",
+      "zh": "之江",
+      "stops": [
+        "Main gate 大门口"
+      ]
+    },
+    "hubin": {
+      "en": "Hubin (city stop)",
+      "zh": "湖滨",
+      "stops": [
+        "West of Xihu Minglou 西湖铭楼西侧"
+      ]
+    }
+  },
+  "riders": {
+    "student": "For students. Bring your student card.",
+    "spare": "Staff bus. You can board only at its last stop on each campus, and only if seats are left.",
+    "grad": "Graduate students only.",
+    "staff": "Not for exchange students."
+  },
+  "notes": [
+    "Staff ride first. On a staff bus, students without a booking code may board only at the last stop on each campus, with a student card, if seats are left. At Zijingang that is the student boarding point (学生开放点) at Fengyu Playground.",
+    "Nobody may stand, so a full bus leaves without you. Have a metro or taxi plan for anything important.",
+    "Buses marked class days run only when there are classes. Holidays and winter and summer breaks have their own timetables.",
+    "Extra class runs of buses 7 and 8 are posted about two days before and are not listed here.",
+    "Times are ZJU's listed time at each campus. The bus may make several stops there, so arrive by the first of them. ZJU's own two timetables differ by a few minutes on some runs."
+  ],
+  "trips": [
+    {"bus":"教师1号","days":"weekday","rider":"spare","stops":[["yuquan","07:05"],["zijingang","07:45"]]},
+    {"bus":"教师1号","days":"weekday","rider":"spare","stops":[["yuquan","07:40"],["zijingang","08:30"]]},
+    {"bus":"教师1号","days":"weekday","rider":"spare","stops":[["zijingang","07:35"],["yuquan","08:30"]],"note":"At Zijingang it stops only at the living area, the west side of the science and engineering cluster, and Fengyu Playground."},
+    {"bus":"教师1号","days":"weekday","rider":"spare","stops":[["yuquan","09:00"],["zijingang","09:40"]]},
+    {"bus":"教师1号","days":"weekday","rider":"spare","stops":[["zijingang","09:45"],["yuquan","10:25"]]},
+    {"bus":"教师1号","days":"weekday","rider":"spare","stops":[["yuquan","10:25"],["zijingang","11:05"]]},
+    {"bus":"教师1号","days":"weekday","rider":"spare","stops":[["zijingang","11:45"],["yuquan","12:25"]]},
+    {"bus":"教师1号","days":"weekday","rider":"spare","stops":[["yuquan","12:30"],["zijingang","13:10"]]},
+    {"bus":"教师1号","days":"weekday","rider":"spare","stops":[["zijingang","12:30"],["yuquan","13:10"]]},
+    {"bus":"教师1号","days":"weekday","rider":"spare","stops":[["yuquan","13:10"],["zijingang","13:50"]]},
+    {"bus":"教师1号","days":"weekday","rider":"spare","stops":[["zijingang","13:50"],["yuquan","14:30"]]},
+    {"bus":"教师1号","days":"weekday","rider":"spare","stops":[["yuquan","15:10"],["zijingang","15:50"]]},
+    {"bus":"教师1号","days":"weekday","rider":"spare","stops":[["zijingang","16:00"],["yuquan","16:40"]]},
+    {"bus":"教师1号","days":"weekday","rider":"spare","stops":[["yuquan","16:40"],["zijingang","17:20"]]},
+    {"bus":"教师1号","days":"weekday","rider":"spare","stops":[["zijingang","17:10"],["yuquan","17:45"]]},
+    {"bus":"教师1号","days":"weekday","rider":"spare","stops":[["zijingang","17:37"],["yuquan","18:17"]]},
+    {"bus":"教师1号","days":"weekday","rider":"spare","stops":[["zijingang","18:00"],["yuquan","18:40"]]},
+    {"bus":"教师2号","days":"weekday","rider":"spare","stops":[["zhijiang","07:20"],["yuquan","07:50"],["zijingang","08:30"]],"note":"At Yuquan it stops only south of Teaching Building 11 and west of Dormitory 3."},
+    {"bus":"教师2号","days":"weekday","rider":"spare","stops":[["zijingang","08:50"],["yuquan","09:30"]]},
+    {"bus":"教师2号","days":"weekday","rider":"spare","stops":[["yuquan","11:55"],["zijingang","12:30"]]},
+    {"bus":"教师2号","days":"weekday","rider":"spare","stops":[["zijingang","12:30"],["yuquan","13:15"]]},
+    {"bus":"教师2号","days":"weekday","rider":"spare","stops":[["yuquan","15:10"],["zijingang","15:50"]]},
+    {"bus":"教师2号","days":"weekday","rider":"spare","stops":[["zijingang","16:00"],["yuquan","16:40"]]},
+    {"bus":"教师2号","days":"weekday","rider":"spare","stops":[["yuquan","16:40"],["zijingang","17:10"]]},
+    {"bus":"教师2号","days":"weekday","rider":"spare","stops":[["zijingang","17:37"],["yuquan",null],["zhijiang","18:50"]],"note":"At Yuquan it stops only on the north side of Teaching Building 12."},
+    {"bus":"教师3号","days":"weekday","rider":"spare","stops":[["xixi","07:05"],["zijingang","07:45"]]},
+    {"bus":"教师3号","days":"weekday","rider":"staff","stops":[["xixi","07:45"],["zijingang","08:30"]]},
+    {"bus":"教师3号","days":"weekday","rider":"spare","stops":[["zijingang","07:45"],["xixi","08:30"]],"note":"At Zijingang it stops only at the living area and Fengyu Playground."},
+    {"bus":"教师3号","days":"weekday","rider":"spare","stops":[["xixi","09:00"],["zijingang","09:40"]]},
+    {"bus":"教师3号","days":"weekday","rider":"spare","stops":[["zijingang","09:45"],["xixi","10:25"]]},
+    {"bus":"教师3号","days":"weekday","rider":"spare","stops":[["xixi","10:25"],["zijingang","11:00"]]},
+    {"bus":"教师3号","days":"weekday","rider":"spare","stops":[["zijingang","11:45"],["xixi","12:25"]]},
+    {"bus":"教师3号","days":"weekday","rider":"spare","stops":[["xixi","12:30"],["zijingang","13:10"]]},
+    {"bus":"教师3号","days":"weekday","rider":"spare","stops":[["zijingang","12:30"],["xixi","13:10"]]},
+    {"bus":"教师3号","days":"weekday","rider":"spare","stops":[["xixi","13:10"],["zijingang","13:50"]]},
+    {"bus":"教师3号","days":"weekday","rider":"spare","stops":[["zijingang","13:10"],["xixi","13:50"]]},
+    {"bus":"教师3号","days":"weekday","rider":"spare","stops":[["xixi","15:10"],["zijingang","15:50"]]},
+    {"bus":"教师3号","days":"weekday","rider":"spare","stops":[["zijingang","16:00"],["xixi","16:40"]]},
+    {"bus":"教师3号","days":"weekday","rider":"spare","stops":[["xixi","16:40"],["zijingang","17:20"]]},
+    {"bus":"教师3号","days":"weekday","rider":"spare","stops":[["xixi","16:45"],["zijingang","17:30"]]},
+    {"bus":"教师3号","days":"weekday","rider":"spare","stops":[["zijingang","17:10"],["xixi","17:45"]]},
+    {"bus":"教师3号","days":"weekday","rider":"spare","stops":[["zijingang","17:37"],["xixi","18:17"]]},
+    {"bus":"教师3号","days":"weekday","rider":"spare","stops":[["zijingang","18:00"],["xixi","18:40"]]},
+    {"bus":"教师4号","days":"weekday","rider":"spare","stops":[["hubin","07:35"],["zijingang","08:30"]]},
+    {"bus":"教师4号","days":"weekday","rider":"spare","stops":[["zijingang","17:37"],["xixi","18:27"]]},
+    {"bus":"教师4号","days":"weekday","rider":"spare","stops":[["zijingang","17:37"],["hubin","18:27"]]},
+    {"bus":"教师5号","days":"weekday","rider":"spare","stops":[["huajiachi","07:30"],["zijingang","08:30"]]},
+    {"bus":"教师5号","days":"weekday","rider":"spare","stops":[["zijingang","13:30"],["huajiachi","14:30"]]},
+    {"bus":"教师5号","days":"weekday","rider":"spare","stops":[["huajiachi","15:00"],["zijingang","16:00"]]},
+    {"bus":"教师5号","days":"weekday","rider":"spare","stops":[["zijingang","17:10"],["huajiachi","18:10"]]},
+    {"bus":"教师6号","days":"weekday","rider":"spare","stops":[["huajiachi","07:40"],["zijingang","08:30"]]},
+    {"bus":"教师6号","days":"weekday","rider":"spare","stops":[["zijingang","09:00"],["xixi",null],["yuquan","09:55"]]},
+    {"bus":"教师6号","days":"weekday","rider":"spare","stops":[["yuquan","09:55"],["zijingang","10:30"]]},
+    {"bus":"教师6号","days":"weekday","rider":"spare","stops":[["zijingang","11:45"],["huajiachi","12:45"]]},
+    {"bus":"教师6号","days":"weekday","rider":"spare","stops":[["huajiachi","12:45"],["zijingang","13:45"]]},
+    {"bus":"教师6号","days":"weekday","rider":"spare","stops":[["zijingang","17:37"],["huajiachi","18:25"]]},
+    {"bus":"教师7号","days":"weekday","rider":"spare","stops":[["zijingang","16:00"],["huajiachi","17:00"]]},
+    {"bus":"教师7号","days":"weekday","rider":"spare","stops":[["huajiachi","17:00"],["xixi",null],["yuquan","17:50"],["zijingang","18:40"]],"classOnly":true},
+    {"bus":"教师7号","days":"weekday","rider":"spare","stops":[["zijingang","21:25"],["yuquan",null],["xixi",null],["hubin",null],["huajiachi","22:35"]],"classOnly":true,"note":"At Hubin you can get off but not on."},
+    {"bus":"教师7号","days":"mon-thu","rider":"spare","stops":[["zijingang","21:25"],["yuquan",null],["zhijiang","22:30"]],"classOnly":true,"note":"Passengers for Zhijiang board first."},
+    {"bus":"教师8号","days":"weekend","rider":"spare","stops":[["huajiachi","07:15"],["hubin",null],["xixi",null],["yuquan","07:55"],["zijingang","08:30"]]},
+    {"bus":"教师8号","days":"weekend","rider":"spare","stops":[["zijingang","11:00"],["yuquan","11:35"],["xixi",null],["huajiachi","12:20"]]},
+    {"bus":"教师8号","days":"weekend","rider":"spare","stops":[["huajiachi","11:00"],["xixi","11:35"],["yuquan","11:55"],["zijingang","12:30"]]},
+    {"bus":"教师8号","days":"weekend","rider":"spare","stops":[["zijingang","12:30"],["yuquan","13:10"],["xixi",null],["huajiachi","13:50"]]},
+    {"bus":"教师8号","days":"weekend","rider":"spare","stops":[["huajiachi","12:20"],["xixi","12:40"],["yuquan","13:00"],["zijingang","13:40"]]},
+    {"bus":"教师8号","days":"weekend","rider":"spare","stops":[["zijingang","17:10"],["yuquan","17:45"],["xixi",null],["hubin",null],["huajiachi","18:35"]]},
+    {"bus":"教师9号","days":"weekday","rider":"spare","stops":[["huajiachi","07:00"],["zijingang",null]]},
+    {"bus":"教师9号","days":"weekday","rider":"spare","stops":[["zijingang","07:05"],["yuquan","07:45"]],"note":"At Zijingang it stops only at the living area, the west side of the science and engineering cluster, and Fengyu Playground."},
+    {"bus":"教师9号","days":"weekday","rider":"spare","stops":[["yuquan","07:45"],["zijingang",null]]},
+    {"bus":"教师9号","days":"weekday","rider":"spare","stops":[["zijingang","16:25"],["yuquan","17:05"]]},
+    {"bus":"教师9号","days":"weekday","rider":"spare","stops":[["yuquan","17:10"],["zijingang",null]]},
+    {"bus":"教师9号","days":"weekday","rider":"spare","stops":[["yuquan","17:37"],["zijingang",null]]},
+    {"bus":"教师9号","days":"weekday","rider":"spare","stops":[["yuquan","18:00"],["zijingang",null]]},
+    {"bus":"教师10号","days":"daily","rider":"staff","stops":[["zijingang","22:10"],["yuquan","22:35"],["xixi",null],["hubin",null],["huajiachi","23:05"]],"note":"Staff first. Graduate students living at Huajiachi may use spare seats. ZJU says no other students."},
+    {"bus":"教师11号","days":"weekday","rider":"spare","stops":[["huajiachi","07:10"],["yuquan","07:50"],["zijingang","08:30"]]},
+    {"bus":"教师11号","days":"weekday","rider":"spare","stops":[["zijingang","09:45"],["huajiachi","10:45"]]},
+    {"bus":"教师11号","days":"weekday","rider":"spare","stops":[["huajiachi","12:00"],["zijingang","13:00"]]},
+    {"bus":"教师11号","days":"weekday","rider":"spare","stops":[["zijingang","14:30"],["yuquan",null],["xixi","15:15"]]},
+    {"bus":"教师11号","days":"weekday","rider":"spare","stops":[["zijingang","18:00"],["huajiachi","19:00"]]},
+    {"bus":"教师12号","days":"weekday","rider":"spare","stops":[["yuquan","07:10"],["zijingang","07:55"]]},
+    {"bus":"教师12号","days":"weekday","rider":"spare","stops":[["zijingang","08:10"],["yuquan","09:10"]],"note":"At Zijingang it stops only at the living area, the west side of the science and engineering cluster, and Fengyu Playground."},
+    {"bus":"教师12号","days":"weekday","rider":"spare","stops":[["yuquan","09:10"],["zijingang","09:40"]]},
+    {"bus":"教师12号","days":"weekday","rider":"spare","stops":[["zijingang","11:45"],["yuquan","12:25"]]},
+    {"bus":"教师12号","days":"weekday","rider":"spare","stops":[["yuquan","12:30"],["zijingang","13:10"]]},
+    {"bus":"教师12号","days":"weekday","rider":"spare","stops":[["zijingang","13:50"],["yuquan","14:30"]]},
+    {"bus":"教师12号","days":"weekday","rider":"spare","stops":[["yuquan","15:10"],["zijingang","15:50"]]},
+    {"bus":"教师12号","days":"weekday","rider":"spare","stops":[["zijingang","17:37"],["yuquan",null]]},
+    {"bus":"教师13号","days":"weekday","rider":"spare","stops":[["zijingang","06:45"],["huajiachi","08:00"]],"note":"At Zijingang it stops only at the living area, the west side of the science and engineering cluster, and Fengyu Playground."},
+    {"bus":"教师13号","days":"weekday","rider":"spare","stops":[["zijingang","07:20"],["huajiachi","08:30"]],"note":"At Zijingang it stops only at the living area, the west side of the science and engineering cluster, and Fengyu Playground."},
+    {"bus":"教师13号","days":"weekday","rider":"spare","stops":[["huajiachi","08:30"],["zijingang","09:45"]]},
+    {"bus":"教师13号","days":"weekday","rider":"spare","stops":[["zijingang","13:00"],["huajiachi","14:15"]]},
+    {"bus":"教师13号","days":"weekday","rider":"spare","stops":[["huajiachi","17:10"],["zijingang","18:15"]]},
+    {"bus":"教师13号","days":"weekday","rider":"spare","stops":[["huajiachi","17:37"],["zijingang","18:47"]]},
+    {"bus":"教师14号","days":"weekday","rider":"spare","stops":[["huajiachi","06:40"],["zijingang","07:10"]]},
+    {"bus":"教师14号","days":"weekday","rider":"spare","stops":[["zijingang","07:10"],["yuquan","07:50"]],"note":"At Zijingang it stops only at the living area, the west side of the science and engineering cluster, and Fengyu Playground."},
+    {"bus":"教师14号","days":"weekday","rider":"staff","stops":[["yuquan","07:50"],["zijingang","08:30"]]},
+    {"bus":"教师14号","days":"weekday","rider":"staff","stops":[["zijingang","11:45"],["yuquan","12:25"]]},
+    {"bus":"教师14号","days":"weekday","rider":"staff","stops":[["yuquan","13:20"],["zijingang","14:05"]]},
+    {"bus":"教师14号","days":"weekday","rider":"staff","stops":[["zijingang","17:37"],["yuquan","18:17"]]},
+    {"bus":"教师14号","days":"weekday","rider":"staff","stops":[["zijingang","18:00"],["yuquan","18:40"]]},
+    {"bus":"教师15号","days":"weekday","rider":"spare","stops":[["zijingang","07:00"],["xixi","07:55"]],"note":"At Zijingang it stops only at the living area, the west side of the science and engineering cluster, and Fengyu Playground."},
+    {"bus":"教师15号","days":"weekday","rider":"spare","stops":[["xixi","17:37"],["zijingang","18:17"]]},
+    {"bus":"教师16号","days":"weekday","rider":"spare","stops":[["xixi","07:05"],["yuquan","07:15"],["zhijiang","07:45"]],"note":"At Yuquan it stops only on the north side of Teaching Building 12."},
+    {"bus":"教师16号","days":"weekday","rider":"spare","stops":[["zhijiang","07:55"],["yuquan","08:20"],["xixi","08:30"]],"note":"At Yuquan it stops only on the north side of Teaching Building 12."},
+    {"bus":"教师16号","days":"weekday","rider":"spare","stops":[["zijingang","07:00"],["xixi","07:45"],["yuquan","07:55"],["zhijiang","08:30"]],"note":"At Zijingang it stops only at the living area, the west side of the science and engineering cluster, and Fengyu Playground. At Yuquan it stops only on the north side of Teaching Building 12. Passengers for Zhijiang board first."},
+    {"bus":"教师16号","days":"weekday","rider":"spare","stops":[["xixi","08:50"],["yuquan","09:00"],["zhijiang","09:30"]],"note":"At Yuquan it stops only on the north side of Teaching Building 12."},
+    {"bus":"教师16号","days":"weekday","rider":"spare","stops":[["zhijiang","09:00"],["zijingang","10:00"]]},
+    {"bus":"教师16号","days":"weekday","rider":"spare","stops":[["zijingang","10:00"],["zhijiang","11:00"]]},
+    {"bus":"教师16号","days":"weekday","rider":"spare","stops":[["zhijiang","12:35"],["zijingang","13:35"]]},
+    {"bus":"教师16号","days":"weekday","rider":"spare","stops":[["zhijiang","12:35"],["yuquan",null],["xixi","13:20"]],"note":"At Yuquan it stops only on the north side of Teaching Building 12."},
+    {"bus":"教师16号","days":"weekday","rider":"spare","stops":[["zijingang","13:35"],["zhijiang","14:35"]]},
+    {"bus":"教师16号","days":"weekday","rider":"spare","stops":[["xixi","15:00"],["yuquan",null],["zhijiang","15:40"]],"note":"At Yuquan it stops only on the north side of Teaching Building 12."},
+    {"bus":"教师16号","days":"weekday","rider":"spare","stops":[["zhijiang","16:00"],["yuquan",null],["xixi","16:35"]],"note":"At Yuquan it stops only on the north side of Teaching Building 12."},
+    {"bus":"教师16号","days":"weekday","rider":"spare","stops":[["xixi","16:50"],["yuquan","17:05"],["zhijiang","17:35"]],"note":"At Yuquan it stops only on the north side of Teaching Building 12."},
+    {"bus":"教师16号","days":"weekday","rider":"spare","stops":[["zhijiang","17:37"],["yuquan","18:05"],["xixi",null],["zijingang",null]],"note":"At Yuquan it stops only on the north side of Teaching Building 12."},
+    {"bus":"教师16号","days":"weekday","rider":"spare","stops":[["zhijiang","18:00"],["zijingang",null]]},
+    {"bus":"教师16号","days":"weekday","rider":"spare","stops":[["zhijiang","18:00"],["yuquan","18:35"],["xixi",null]],"note":"At Yuquan it stops only on the north side of Teaching Building 12."},
+    {"bus":"教师校区间1号","days":"weekday","rider":"spare","stops":[["zijingang","07:35"],["yuquan","08:20"],["hubin","08:45"]],"note":"At Zijingang it stops only at the living area, the west side of the science and engineering cluster, and Fengyu Playground."},
+    {"bus":"教师校区间1号","days":"weekday","rider":"spare","stops":[["hubin","08:45"],["zijingang","09:45"]]},
+    {"bus":"教师校区间1号","days":"weekday","rider":"spare","stops":[["zijingang","09:45"],["hubin","10:50"]]},
+    {"bus":"教师校区间1号","days":"weekday","rider":"spare","stops":[["zijingang","16:00"],["hubin","16:40"]]},
+    {"bus":"教师校区间1号","days":"weekday","rider":"spare","stops":[["hubin","16:40"],["yuquan","17:37"],["zijingang","18:27"]]},
+    {"bus":"教师校区间2号","days":"weekday","rider":"spare","stops":[["xixi","07:30"],["yuquan","07:40"]]},
+    {"bus":"教师校区间2号","days":"weekday","rider":"spare","stops":[["yuquan","07:40"],["xixi","07:50"]]},
+    {"bus":"教师校区间2号","days":"weekday","rider":"staff","stops":[["xixi","08:20"],["yuquan","08:30"]]},
+    {"bus":"教师校区间2号","days":"weekday","rider":"spare","stops":[["yuquan","12:35"],["xixi","12:45"],["hubin","13:10"]]},
+    {"bus":"教师校区间2号","days":"weekday","rider":"spare","stops":[["yuquan","13:50"],["xixi","14:00"],["hubin","14:15"]]},
+    {"bus":"教师校区间2号","days":"weekday","rider":"staff","stops":[["yuquan","17:37"],["xixi","17:45"]]},
+    {"bus":"教师校区间2号","days":"weekday","rider":"spare","stops":[["xixi","17:45"],["yuquan","18:00"]]},
+    {"bus":"教师校区间2号","days":"weekday","rider":"spare","stops":[["yuquan","18:00"],["xixi","18:10"]]},
+    {"bus":"教师校区间3号","days":"weekday","rider":"spare","stops":[["huajiachi","07:45"],["xixi","08:10"],["yuquan","08:30"]]},
+    {"bus":"教师校区间3号","days":"weekday","rider":"spare","stops":[["yuquan","08:30"],["xixi",null],["huajiachi","09:20"]]},
+    {"bus":"教师校区间3号","days":"weekday","rider":"spare","stops":[["huajiachi","16:00"],["xixi",null],["yuquan","16:40"]]},
+    {"bus":"教师校区间3号","days":"weekday","rider":"spare","stops":[["yuquan","17:37"],["xixi",null],["huajiachi","18:20"]]},
+    {"bus":"研究生1号","days":"weekday","rider":"grad","stops":[["zijingang","06:50"],["xixi","07:25"],["yuquan","07:40"]],"classOnly":true,"note":"At Zijingang it stops only at the living area, the west side of the science and engineering cluster, and Fengyu Playground."},
+    {"bus":"研究生1号","days":"weekday","rider":"grad","stops":[["yuquan","06:50"],["xixi","07:00"],["zijingang","07:40"]],"classOnly":true},
+    {"bus":"研究生1号","days":"weekday","rider":"grad","stops":[["zijingang","07:40"],["yuquan","08:30"],["xixi","08:45"]],"classOnly":true},
+    {"bus":"研究生1号","days":"weekday","rider":"grad","stops":[["xixi","08:45"],["yuquan","09:00"],["zijingang","09:50"]],"classOnly":true},
+    {"bus":"研究生1号","days":"weekday","rider":"grad","stops":[["zijingang","11:45"],["xixi","12:20"],["yuquan","12:30"]],"classOnly":true},
+    {"bus":"研究生1号","days":"weekday","rider":"grad","stops":[["yuquan","12:30"],["zijingang","13:10"]],"classOnly":true},
+    {"bus":"研究生1号","days":"weekday","rider":"grad","stops":[["zijingang","13:20"],["xixi","14:00"],["yuquan","14:20"]],"classOnly":true},
+    {"bus":"研究生1号","days":"weekday","rider":"grad","stops":[["yuquan","15:05"],["xixi","15:15"],["zijingang","15:50"]],"classOnly":true},
+    {"bus":"研究生1号","days":"weekday","rider":"grad","stops":[["zijingang","16:00"],["xixi","16:35"],["yuquan","16:50"]],"classOnly":true},
+    {"bus":"研究生1号","days":"weekday","rider":"grad","stops":[["yuquan","17:00"],["zijingang","17:50"]],"classOnly":true},
+    {"bus":"研究生1号","days":"weekday","rider":"grad","stops":[["zijingang","18:00"],["xixi",null],["yuquan",null]],"classOnly":true},
+    {"bus":"研究生1号","days":"weekday","rider":"grad","stops":[["zijingang","21:25"],["xixi",null],["yuquan","22:05"]],"classOnly":true},
+    {"bus":"研究生1号","days":"weekday","rider":"grad","stops":[["yuquan","22:05"],["zijingang","22:45"]],"classOnly":true},
+    {"bus":"研究生1号","days":"weekday","rider":"grad","stops":[["zijingang","22:10"],["xixi",null],["yuquan",null]],"classOnly":true},
+    {"bus":"研究生1号","days":"weekday","rider":"grad","stops":[["zijingang","23:00"],["xixi",null],["yuquan",null]],"classOnly":true},
+    {"bus":"研究生2号","days":"weekday","rider":"grad","stops":[["huajiachi","06:50"],["zijingang","07:50"]],"classOnly":true},
+    {"bus":"研究生2号","days":"weekday","rider":"grad","stops":[["zijingang","06:50"],["huajiachi","07:50"]],"classOnly":true},
+    {"bus":"研究生2号","days":"weekday","rider":"grad","stops":[["huajiachi","17:10"],["zijingang","18:15"]],"classOnly":true},
+    {"bus":"学生教学专用1号","days":"weekday","rider":"student","stops":[["xixi","07:15"],["yuquan",null],["zijingang","07:50"]],"classOnly":true,"note":"At Yuquan it stops south of Dormitory 4. At Xixi it leaves from the south gate."},
+    {"bus":"学生教学专用1号","days":"weekday","rider":"student","stops":[["yuquan","09:00"],["zijingang","09:40"]],"classOnly":true,"note":"At Yuquan it stops south of Dormitory 4."},
+    {"bus":"学生教学专用1号","days":"weekday","rider":"student","stops":[["xixi","12:20"],["yuquan","12:30"],["zijingang","13:10"]],"classOnly":true,"note":"At Yuquan it stops south of Dormitory 4."},
+    {"bus":"学生教学专用1号","days":"weekday","rider":"student","stops":[["zijingang","12:35"],["yuquan",null],["xixi","13:05"]],"classOnly":true,"note":"At Yuquan it stops south of Dormitory 4."},
+    {"bus":"学生教学专用1号","days":"weekday","rider":"student","stops":[["zijingang","19:45"],["xixi","20:15"],["yuquan",null]],"classOnly":true,"note":"At Yuquan it stops south of Dormitory 4."},
+    {"bus":"学生教学专用1号","days":"weekday","rider":"student","stops":[["yuquan","20:30"],["zijingang",null]],"classOnly":true,"note":"At Yuquan it stops south of Dormitory 4."}
+  ],
+  "loops": [
+    {
+      "name": "Zijingang teaching area shuttle",
+      "from": "Medicine and pharmacy cluster 医药组团",
+      "to": "West teaching area 西教学区",
+      "days": "weekday",
+      "times": ["07:40", "08:20", "09:40", "11:05", "13:10", "14:20", "15:45", "15:55", "16:30", "17:15"]
+    },
+    {
+      "name": "Zijingang teaching area shuttle",
+      "from": "West teaching area 西教学区",
+      "to": "Medicine and pharmacy cluster 医药组团",
+      "days": "weekday",
+      "times": ["09:45", "11:45", "14:30", "15:50", "16:00", "16:10", "17:10", "17:37", "21:25", "22:10"]
+    },
+    {
+      "name": "Zijingang teaching area shuttle",
+      "from": "Medicine and pharmacy cluster 医药组团",
+      "to": "West teaching area 西教学区",
+      "days": "weekend",
+      "times": ["08:30", "12:25", "13:40"]
+    },
+    {
+      "name": "Zijingang teaching area shuttle",
+      "from": "West teaching area 西教学区",
+      "to": "Medicine and pharmacy cluster 医药组团",
+      "days": "weekend",
+      "times": ["11:00", "12:30", "17:10"]
+    }
+  ]
+}

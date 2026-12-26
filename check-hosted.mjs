@@ -63,6 +63,14 @@ try {
   await page.locator("#assistChatBtn").click();
   await page.getByText("only when you run Crossing on your own").waitFor();
   await page.locator('[data-assist="closeChat"]').click();
+  await page.locator("#guideBtn").click();
+  await page.locator("#guideSearch").fill("visa");
+  await page.getByText("Which visa do I need?").click();
+  await page.getByText("X2 covers stays").waitFor();
+  await page.locator('#guide .tabs [data-guide="buses"]').click();
+  await page.locator('[data-day="0"]').click();
+  await page.locator(".busRows .student, .busRows .spare").first().waitFor();
+  await page.locator("#guideClose").click();
   // A prerequisite lookup goes straight to NUSMods with only the module code.
   await page.locator('#results [data-assoc="0"]').click();
   await page.locator("#query").fill("CS9999");
