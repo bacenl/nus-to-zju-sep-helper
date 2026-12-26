@@ -1088,7 +1088,7 @@ function list() {
   html(
     "#results",
     (meantText
-      ? `<p class="hiddenMatches">Nothing says “${esc(text.trim())}”. These match <b>${esc(meantText)}</b>.</p>`
+      ? `<p class="hiddenMatches respelled">Nothing says “${esc(text.trim())}”. These match <b>${esc(meantText)}</b>.</p>`
       : "") +
       items.slice(0, shown).map(card).join("") +
       (filteredOut > 0

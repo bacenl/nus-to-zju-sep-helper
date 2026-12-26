@@ -331,6 +331,10 @@ aside #results {
   text-align: right;
   color: var(--muted);
 }
+.hiddenMatches.respelled {
+  margin: 12px 0;
+  text-align: left;
+}
 .lang.none {
   color: var(--muted);
   background: #edf0f5;
