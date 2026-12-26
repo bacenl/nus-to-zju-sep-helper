@@ -34,14 +34,15 @@ const words = (text) =>
   text
     .toLowerCase()
     .replaceAll("wi-fi", "wifi")
+    .replace(/['’]/g, "")
     .match(/[a-z0-9]+|[㐀-鿿]+/g) ?? [];
 const skip = new Set(
-  "a an and are at can do does for from get how i in is it me my of on or the to what when where which will with".split(
+  "a an and are at can do does dont for from get how i in is it me my of on or the there to what when where which will with".split(
     " ",
   ),
 );
 
-// Questions that match every word that matters, best first. No words gives all.
+// Questions that match the most words that matter, best first. No words gives all.
 export function findAnswers(guide, query) {
   const all = words(query);
   const useful = all.filter((word) => !skip.has(word));
@@ -53,19 +54,21 @@ export function findAnswers(guide, query) {
     const stem = word.length > 3 ? word.replace(/s$/, "") : word;
     return list.some((other) => other.startsWith(stem));
   };
-  return guide.questions
-    .map((item) => {
-      const title = words(item.q);
-      const rest = words(`${item.a} ${topics.get(item.topic)}`);
-      const scores = wanted.map((word) =>
-        hit(title, word) ? 3 : hit(rest, word) ? 1 : 0,
-      );
-      return {
-        item,
-        score: scores.includes(0) ? 0 : scores.reduce((a, b) => a + b),
-      };
-    })
-    .filter(({ score }) => score)
+  const found = guide.questions.map((item) => {
+    const title = words(item.q);
+    const rest = words(`${item.a} ${topics.get(item.topic)}`);
+    const scores = wanted.map((word) =>
+      hit(title, word) ? 3 : hit(rest, word) ? 1 : 0,
+    );
+    return {
+      item,
+      matched: scores.filter(Boolean).length,
+      score: scores.reduce((a, b) => a + b),
+    };
+  });
+  const most = Math.max(...found.map(({ matched }) => matched));
+  return found
+    .filter(({ matched }) => matched && matched === most)
     .sort((a, b) => b.score - a.score)
     .map(({ item }) => item);
 }

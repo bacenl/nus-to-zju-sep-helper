@@ -5,7 +5,7 @@
 ## Each semester
 
 1. Open ZJU's [bus search](http://www.life.zju.edu.cn/_web/_apps/lightapp/busQuery/mobile/app/pub/index.html). If its timetable is newer than `updated` in `web/bus.json`, edit the trips and the source links. Holidays and long breaks have separate timetables, which are not included.
-2. Open every source link in `web/guide.json` and compare the answer. Look for the new exchange fact sheet, guidebook and school calendar.
+2. Open every source link in `web/guide.json` and compare the answer. Look for the new exchange fact sheet, guidebook and school calendar. The semester question holds the main dates in English, so rewrite it for the new semester.
 3. Change `checked` in each file to the day you finished.
 4. Run `node --test guide.test.mjs`, then open the guide and read it once.
 
