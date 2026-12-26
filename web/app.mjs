@@ -1139,7 +1139,7 @@ function details(c, tab = 0) {
  <details><summary>Private notes</summary><textarea id="notes" placeholder="Excluded from PDF" aria-label="Private notes">${esc(state.notes[c.code])}</textarea></details></div>
  <div class="pane" hidden>
  <p>${demo ? "Example only · " : ""}${esc(when(s))} · ${esc(termName(s.term))} · ${esc(s.teacher)} ${esc(s.room)} ${audienceTag(s)}</p>
- ${s.exam ? "Exam · " + esc(s.exam) : ""}
+ ${s.exam ? "Exam · " + esc(s.exam.replace("待定", "not announced yet")) : ""}
  ${
    demo
      ? ""
@@ -1151,7 +1151,7 @@ function details(c, tab = 0) {
            )
            .join("")
        : ""
- }${demo || c.sections.some((x) => x.meetings.length) ? "" : `<form id="manual"><h3>ZJU lists no time, so we can't check for clashes. Add one if you know it.</h3><select aria-label="Day">${days.map((d, i) => '<option value="' + i + '">' + d + "</option>").join("")}</select><select aria-label="Term">${[...new Set([data.semester, ...data.semester])].map((t) => '<option value="' + t + '">' + termName(t) + "</option>").join("")}</select> <select aria-label="Starts">${starts.map((t, i) => `<option value="${i + 1}">${t} (period ${i + 1})</option>`).join("")}</select> to <select aria-label="Ends">${starts.map((t, i) => `<option value="${i + 1}" ${i === 2 ? "selected" : ""}>${clock({ start: i + 1, end: i + 1 }).split("–")[1]} (period ${i + 1})</option>`).join("")}</select> <button>Add time</button></form>${state.times[c.code] ? '<button id="reset">Clear times I added</button>' : ""}`}
+ }${demo || c.sections.some((x) => x.meetings.length) ? "" : `<form id="manual"><h3>${state.times[c.code] ? "You added this time. Check it with the teacher or ZJU." : "ZJU lists no time, so we can't check for clashes. Add one if you know it."}</h3><select aria-label="Day">${days.map((d, i) => '<option value="' + i + '">' + d + "</option>").join("")}</select><select aria-label="Term">${[...new Set([data.semester, ...data.semester])].map((t) => '<option value="' + t + '">' + termName(t) + "</option>").join("")}</select> <select aria-label="Starts">${starts.map((t, i) => `<option value="${i + 1}">${t} (period ${i + 1})</option>`).join("")}</select> to <select aria-label="Ends">${starts.map((t, i) => `<option value="${i + 1}" ${i === 2 ? "selected" : ""}>${clock({ start: i + 1, end: i + 1 }).split("–")[1]} (period ${i + 1})</option>`).join("")}</select> <button>Add time</button></form>${state.times[c.code] ? '<button id="reset">Clear times I added</button>' : ""}`}
  <button class="primary" data-toggle="${c.i}">${selected(c) ? "Remove from" : "Add to"} ${esc(demo ? "example" : planName())}</button>
  </div><div class="mapping pane" hidden>
  <h3>Which NUS module could this replace?</h3><p>Pick one for your own planning. Your faculty makes the final decision.${!profile.about.faculty || profile.about.faculty === "Computing" ? ' <a target="_blank" rel="noreferrer" href="https://www.comp.nus.edu.sg/programmes/ug/beyond/global/course-mappings/">Computing students: read your rules ↗</a>' : ""}</p>
