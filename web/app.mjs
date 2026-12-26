@@ -928,7 +928,10 @@ function fromSentence(text) {
       : "")
   );
 }
+// The spelling the last empty search most likely meant.
+let guess = "";
 function nothing(text, filtered) {
+  guess = "";
   const words = text.trim().toLowerCase().split(/\s+/).filter(Boolean);
   // The search may be fine and only the tab too narrow, or the other way round.
   const elsewhere = scope !== "all" && search({ text, ...filters }).length;
@@ -950,6 +953,7 @@ function nothing(text, filtered) {
     fixed && search({ text: fixed.join(" "), scope, ...filters }).length
       ? fixed
       : null;
+  guess = better ? better.join(" ") : "";
   const wider = text && filtered && search({ text }).length;
   // Often one filter is in the way, so offer to drop just that one.
   const single = Object.keys(noFilters)
@@ -996,8 +1000,12 @@ function list() {
       el.selectedOptions[0].textContent = choices[filter][1](el.value);
     el.classList.toggle("on", !!el.value);
   });
-  const items = search({ text, scope, ...filters });
+  let items = search({ text, scope, ...filters });
   const active = Object.keys(noFilters).filter((k) => filters[k]);
+  const empty = items.length ? "" : nothing(text, active.length);
+  // A misspelled search shows what it most likely meant, and says so.
+  const meantText = items.length ? "" : guess;
+  if (meantText) items = search({ text: meantText, scope, ...filters });
   const hidden = active.filter((k) =>
     $("#moreFilters").querySelector(
       `[data-filter="${k}"],[data-switch="${k}"]`,
@@ -1070,18 +1078,25 @@ function list() {
     (items.length === 1 ? " course" : " courses");
   // Filters set long ago can hide the course a student is searching for.
   const filteredOut =
-    text.trim() && active.length && items.length && items.length <= shown
+    text.trim() &&
+    !meantText &&
+    active.length &&
+    items.length &&
+    items.length <= shown
       ? search({ text, scope }).length - items.length
       : 0;
   html(
     "#results",
-    items.slice(0, shown).map(card).join("") +
+    (meantText
+      ? `<p class="hiddenMatches">Nothing says “${esc(text.trim())}”. These match <b>${esc(meantText)}</b>.</p>`
+      : "") +
+      items.slice(0, shown).map(card).join("") +
       (filteredOut > 0
         ? `<p class="hiddenMatches">Your filters hide ${filteredOut.toLocaleString("en")} more for “${esc(text.trim())}”. <button class="text" data-clear="all">Show them</button></p>`
         : "") +
       (items.length > shown
         ? `<button id="more">Show more (${(items.length - shown).toLocaleString("en")} left)</button>`
-        : "") || nothing(text, active.length),
+        : "") || empty,
   );
   if ($("#more"))
     $("#more").onclick = () => {
