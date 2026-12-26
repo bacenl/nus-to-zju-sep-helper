@@ -2187,7 +2187,10 @@ function mappingPanel(c) {
           ...new Map(
             [
               ...oneEach(candidates(c)),
-              ...(suggestions.get(c.code).length ? [] : leads(c)),
+              // Also when the only similar one is already passed.
+              ...(suggestions.get(c.code).some((m) => !done.includes(m.code))
+                ? []
+                : leads(c)),
               ...targetCodes.map((code) => byCode.get(code)).filter(Boolean),
             ].map((m) => [m.code, m]),
           ).values(),
