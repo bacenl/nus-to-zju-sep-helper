@@ -1,0 +1,435 @@
+{
+  "checked": "2026-12-27",
+  "topics": [
+    {
+      "id": "before",
+      "title": "Before you go"
+    },
+    {
+      "id": "arrive",
+      "title": "First days"
+    },
+    {
+      "id": "travel",
+      "title": "Getting around"
+    },
+    {
+      "id": "study",
+      "title": "Classes at ZJU"
+    },
+    {
+      "id": "live",
+      "title": "Living there"
+    },
+    {
+      "id": "nus",
+      "title": "NUS side"
+    }
+  ],
+  "questions": [
+    {
+      "id": "visa",
+      "topic": "before",
+      "q": "Which visa do I need?",
+      "a": "A student visa, even if you could enter China visa-free or as a tourist. X2 covers stays of up to 180 days, which fits most one-semester exchanges. X1 is for longer stays.\n\nApply at the Chinese embassy or consulate with your passport, ZJU admission notice and the study confirmation form ZJU sends you.",
+      "sources": [
+        {
+          "title": "ZJU new student FAQ 12",
+          "url": "https://iczu.zju.edu.cn/admissionsen/2026/0713/c93271a3188758/page.htm"
+        },
+        {
+          "title": "ZJU new student FAQ 1",
+          "url": "https://iczu.zju.edu.cn/admissionsen/2026/0629/c93271a3183437/page.htm"
+        },
+        {
+          "title": "Beijing government: student visas",
+          "url": "https://english.beijing.gov.cn/studyinginbeijing/visaapplications/202306/t20230614_3134241.html"
+        }
+      ]
+    },
+    {
+      "id": "admission",
+      "topic": "before",
+      "q": "When does ZJU send my admission notice?",
+      "a": "Around mid-January for a spring start. You download it from ZJU's application site. The visa form link comes by email.",
+      "sources": [
+        {
+          "title": "ZJU exchange fact sheet, spring and summer 2027 (PDF)",
+          "url": "https://www.zju.edu.cn/_upload/article/files/0a/30/397e0aca4965a0e5f405b758d615/5ec21007-e981-44ac-abd5-780c6f6edadf.pdf"
+        }
+      ]
+    },
+    {
+      "id": "citizenship",
+      "topic": "before",
+      "q": "Can I go if I hold Chinese citizenship?",
+      "a": "ZJU's fact sheet says students with Chinese citizenship can't apply for this exchange. Ask your NUS exchange coordinator if this affects you.",
+      "sources": [
+        {
+          "title": "ZJU exchange fact sheet, spring and summer 2027 (PDF)",
+          "url": "https://www.zju.edu.cn/_upload/article/files/0a/30/397e0aca4965a0e5f405b758d615/5ec21007-e981-44ac-abd5-780c6f6edadf.pdf"
+        }
+      ]
+    },
+    {
+      "id": "room",
+      "topic": "before",
+      "q": "How do I book a room?",
+      "a": "ZJU emails you a booking link before you arrive, and you book and pay online. You can move in up to 3 days before registration day, and you pay for those extra days.",
+      "sources": [
+        {
+          "title": "ZJU exchange fact sheet, spring and summer 2027 (PDF)",
+          "url": "https://www.zju.edu.cn/_upload/article/files/0a/30/397e0aca4965a0e5f405b758d615/5ec21007-e981-44ac-abd5-780c6f6edadf.pdf"
+        },
+        {
+          "title": "ZJU new student FAQ 7",
+          "url": "https://iczu.zju.edu.cn/admissionsen/2026/0713/c93271a3188683/page.htm"
+        }
+      ]
+    },
+    {
+      "id": "roomcost",
+      "topic": "before",
+      "q": "What does a room cost?",
+      "a": "Two examples for stays over three months, charged per room: a twin at the Asian Youth Center on Zijingang is 120 yuan a day, and a single at Chengyue is 80 yuan a day. Water, electricity and bedding are extra.",
+      "sources": [
+        {
+          "title": "ZJU accommodation notice, 4 November 2026",
+          "url": "https://iczu.zju.edu.cn/iczuen/2026/1104/c66169a3223152/page.htm"
+        }
+      ]
+    },
+    {
+      "id": "insurance",
+      "topic": "before",
+      "q": "Do I need ZJU's insurance?",
+      "a": "Yes. Exchange students must buy the insurance ZJU names, and it must cover your whole stay. The 2026 guidebook listed 400 yuan for six months. Buy it at lxbx.net.\n\nIt covers treatment only at public hospitals in mainland China.",
+      "sources": [
+        {
+          "title": "ZJU exchange fact sheet, spring and summer 2027 (PDF)",
+          "url": "https://www.zju.edu.cn/_upload/article/files/0a/30/397e0aca4965a0e5f405b758d615/5ec21007-e981-44ac-abd5-780c6f6edadf.pdf"
+        },
+        {
+          "title": "ZJU guidebook for exchange students, 2026",
+          "url": "https://iczu.zju.edu.cn/iczuen/2026/0303/c90357a3137038/page.htm"
+        },
+        {
+          "title": "ZJU new student FAQ 16",
+          "url": "https://iczu.zju.edu.cn/admissionsen/2026/0714/c93271a3188835/page.htm"
+        }
+      ]
+    },
+    {
+      "id": "apps",
+      "topic": "before",
+      "q": "Which apps should I install?",
+      "a": "WeChat for messages and notices, Alipay for paying, and ZJU DingTalk (浙大钉) for your campus card and ZJU services.\n\nZJU recommends getting Alipay before you arrive. ZJU DingTalk needs a Chinese phone number.",
+      "sources": [
+        {
+          "title": "ZJU guidebook for exchange students, 2026",
+          "url": "https://iczu.zju.edu.cn/iczuen/2026/0303/c90357a3137038/page.htm"
+        }
+      ]
+    },
+    {
+      "id": "register",
+      "topic": "arrive",
+      "q": "What do I bring to registration?",
+      "a": "Your passport, admission notice and two 2-inch photos. In spring 2026, Hangzhou students registered at the International College on Zijingang, nearest South Gate 1. Your admission letter has your date.",
+      "sources": [
+        {
+          "title": "ZJU guidebook for exchange students, 2026",
+          "url": "https://iczu.zju.edu.cn/iczuen/2026/0303/c90357a3137038/page.htm"
+        },
+        {
+          "title": "ZJU exchange fact sheet, spring and summer 2027 (PDF)",
+          "url": "https://www.zju.edu.cn/_upload/article/files/0a/30/397e0aca4965a0e5f405b758d615/5ec21007-e981-44ac-abd5-780c6f6edadf.pdf"
+        }
+      ]
+    },
+    {
+      "id": "police",
+      "topic": "arrive",
+      "q": "Do I have to register my address?",
+      "a": "Yes, within 24 hours of arriving. In a ZJU dorm, take your passport to the front desk and they do it. If you live off campus, register with the local police yourself.",
+      "sources": [
+        {
+          "title": "ZJU guidebook for exchange students, 2026",
+          "url": "https://iczu.zju.edu.cn/iczuen/2026/0303/c90357a3137038/page.htm"
+        },
+        {
+          "title": "National Immigration Administration, 20 March 2026",
+          "url": "https://en.nia.gov.cn/n147413/c196926/content.html"
+        }
+      ]
+    },
+    {
+      "id": "permit",
+      "topic": "arrive",
+      "q": "Do I need a residence permit?",
+      "a": "With an X1 visa, yes. Apply to the Hangzhou police exit and entry office within 30 days of entering China.\n\nWith an X2 visa, usually no. To stay longer, apply at least 7 days before your permitted stay ends.",
+      "sources": [
+        {
+          "title": "ZJU guidebook for exchange students, 2026",
+          "url": "https://iczu.zju.edu.cn/iczuen/2026/0303/c90357a3137038/page.htm"
+        },
+        {
+          "title": "ZJU visa and residence permit guide",
+          "url": "https://iczu.zju.edu.cn/iczuen/wisawandwwesidencewwermit/list.htm"
+        }
+      ]
+    },
+    {
+      "id": "leave",
+      "topic": "arrive",
+      "q": "Can I visit another country and come back?",
+      "a": "Check how many entries your visa allows before you book. If it's used up, leaving China means you need a new visa. A residence permit allows you to leave and return while it is valid.",
+      "sources": [
+        {
+          "title": "ZJU visa and residence permit guide",
+          "url": "https://iczu.zju.edu.cn/iczuen/wisawandwwesidencewwermit/list.htm"
+        }
+      ]
+    },
+    {
+      "id": "medical",
+      "topic": "arrive",
+      "q": "Do I need a medical check?",
+      "a": "For stays over six months, yes, to get a residence permit. ZJU's guidebook for exchange students asks new students in general to do it, so check with ZJU's International College if your stay is shorter.",
+      "sources": [
+        {
+          "title": "ZJU new student FAQ 11",
+          "url": "https://iczu.zju.edu.cn/admissionsen/2026/0713/c93271a3188757/page.htm"
+        },
+        {
+          "title": "ZJU guidebook for exchange students, 2026",
+          "url": "https://iczu.zju.edu.cn/iczuen/2026/0303/c90357a3137038/page.htm"
+        }
+      ]
+    },
+    {
+      "id": "sim",
+      "topic": "arrive",
+      "q": "Where do I get a Chinese SIM card?",
+      "a": "In the dorm lobbies during registration, or at any mobile shop. Do this first, because ZJU DingTalk and bank cards need a Chinese number.",
+      "sources": [
+        {
+          "title": "ZJU guidebook for exchange students, 2026",
+          "url": "https://iczu.zju.edu.cn/iczuen/2026/0303/c90357a3137038/page.htm"
+        }
+      ]
+    },
+    {
+      "id": "bank",
+      "topic": "arrive",
+      "q": "Do I need a Chinese bank card?",
+      "a": "It's optional, and makes paying by phone easier. ZJU suggests Bank of China for undergraduates and ICBC for graduate students.",
+      "sources": [
+        {
+          "title": "ZJU guidebook for exchange students, 2026",
+          "url": "https://iczu.zju.edu.cn/iczuen/2026/0303/c90357a3137038/page.htm"
+        }
+      ]
+    },
+    {
+      "id": "airport",
+      "topic": "travel",
+      "q": "How do I get from Hangzhou airport to campus?",
+      "a": "To Zijingang, about 1.5 hours: Line 19 to Chuangjing Road, then Line 5 to Zhejiang University Zijingang Campus, exit A.\n\nTo Yuquan, about 1 hour 15 minutes: Line 19 to Wensan Road, then Line 10 to Huanglong Sports Center, exit D.",
+      "sources": [
+        {
+          "title": "ZJU travel guide, autumn 2026 (PDF)",
+          "url": "https://iczu.zju.edu.cn/_upload/article/files/42/be/c51588524162b2933aa6e5b0107f/3fcb91a7-0e11-419d-a6a0-fb9809d697c8.pdf"
+        }
+      ]
+    },
+    {
+      "id": "train",
+      "topic": "travel",
+      "q": "How do I get to campus from the train station?",
+      "a": "Hangzhou East to Zijingang, about 50 minutes: Line 1 to Datieguan, then Line 5. To Yuquan, about 35 minutes: Line 1 to Wulin Square, then Line 3 to Huanglong.\n\nHangzhou West to Zijingang, about 30 minutes: Line 19 to Chuangjing Road, then Line 5. To Yuquan, about 36 minutes: Line 19, then Line 10.",
+      "sources": [
+        {
+          "title": "ZJU travel guide, autumn 2026 (PDF)",
+          "url": "https://iczu.zju.edu.cn/_upload/article/files/42/be/c51588524162b2933aa6e5b0107f/3fcb91a7-0e11-419d-a6a0-fb9809d697c8.pdf"
+        }
+      ]
+    },
+    {
+      "id": "bus",
+      "topic": "travel",
+      "q": "Can I take the ZJU bus between campuses?",
+      "a": "Sometimes. Most are staff buses. You may board at the bus's last stop on each campus with your student card, only if seats are left. Nobody may stand, so have another way to get to class.\n\nSee the Buses tab for times.",
+      "sources": [
+        {
+          "title": "ZJU bus timetable and rules, 17 November 2026 (PDF)",
+          "url": "http://www.life.zju.edu.cn/_web/_apps/lightapp/busQuery/mobile/bcskjb1110.pdf"
+        }
+      ]
+    },
+    {
+      "id": "haining",
+      "topic": "travel",
+      "q": "Can I take classes at both Haining and Hangzhou?",
+      "a": "Plan on one or the other. Haining is a separate campus in another city, and ZJU says only that students based in Hangzhou can take courses across Hangzhou's colleges. The Haining shuttle has to be booked.",
+      "sources": [
+        {
+          "title": "ZJU exchange fact sheet, spring and summer 2027 (PDF)",
+          "url": "https://www.zju.edu.cn/_upload/article/files/0a/30/397e0aca4965a0e5f405b758d615/5ec21007-e981-44ac-abd5-780c6f6edadf.pdf"
+        },
+        {
+          "title": "Haining campus shuttle guide, September 2026 (PDF)",
+          "url": "https://coc.intl.zju.edu.cn/sites/default/files/ueditor/152/upload/file/20260903/1788401688215017.pdf"
+        }
+      ]
+    },
+    {
+      "id": "calendar",
+      "topic": "study",
+      "q": "When do classes, exams and holidays start?",
+      "a": "ZJU splits the semester into two halves, and each has its own classes and exams. Open ZJU's calendar for the dates. Make-up days for public holidays are announced later. Haining has its own calendar.",
+      "sources": [
+        {
+          "title": "ZJU 2026–27 school calendar (Chinese)",
+          "url": "https://ugrs.zju.edu.cn/2026/0710/c28218a3187939/page.htm"
+        }
+      ]
+    },
+    {
+      "id": "enrol",
+      "topic": "study",
+      "q": "When do I choose my ZJU courses?",
+      "a": "In the first week of the semester, on ZJU's own site, after you register on campus. The final course list appears only then, so keep a backup plan.\n\nAdding a course in Crossing does not enrol you.",
+      "sources": [
+        {
+          "title": "ZJU exchange fact sheet, spring and summer 2027 (PDF)",
+          "url": "https://www.zju.edu.cn/_upload/article/files/0a/30/397e0aca4965a0e5f405b758d615/5ec21007-e981-44ac-abd5-780c6f6edadf.pdf"
+        }
+      ]
+    },
+    {
+      "id": "english",
+      "topic": "study",
+      "q": "Are there courses in English?",
+      "a": "Some. Most ZJU programmes are taught in Chinese, with several English-taught courses. For Chinese-taught courses ZJU generally asks for HSK 5 with more than 180 points.",
+      "sources": [
+        {
+          "title": "ZJU exchange fact sheet, spring and summer 2027 (PDF)",
+          "url": "https://www.zju.edu.cn/_upload/article/files/0a/30/397e0aca4965a0e5f405b758d615/5ec21007-e981-44ac-abd5-780c6f6edadf.pdf"
+        }
+      ]
+    },
+    {
+      "id": "load",
+      "topic": "study",
+      "q": "How many ZJU credits must I take?",
+      "a": "ZJU sets no minimum for exchange students. One ZJU credit is 16 teaching hours. Check your NUS faculty's minimum separately.",
+      "sources": [
+        {
+          "title": "ZJU exchange fact sheet, spring and summer 2027 (PDF)",
+          "url": "https://www.zju.edu.cn/_upload/article/files/0a/30/397e0aca4965a0e5f405b758d615/5ec21007-e981-44ac-abd5-780c6f6edadf.pdf"
+        }
+      ]
+    },
+    {
+      "id": "wifi",
+      "topic": "live",
+      "q": "How do I get on the campus Wi-Fi?",
+      "a": "Activate your network account at myvpn.zju.edu.cn, then join ZJUWLAN and sign in with your student number. The basic plan was 10 yuan a month in 2026, after a free trial.",
+      "sources": [
+        {
+          "title": "ZJU guidebook for exchange students, 2026",
+          "url": "https://iczu.zju.edu.cn/iczuen/2026/0303/c90357a3137038/page.htm"
+        }
+      ]
+    },
+    {
+      "id": "card",
+      "topic": "live",
+      "q": "What is the campus card for?",
+      "a": "Dorm and library entry, canteens and campus shops. Top it up in ZJU DingTalk or Alipay. There's also a digital card in ZJU DingTalk. A replacement card costs 20 yuan.",
+      "sources": [
+        {
+          "title": "ZJU guidebook for exchange students, 2026",
+          "url": "https://iczu.zju.edu.cn/iczuen/2026/0303/c90357a3137038/page.htm"
+        }
+      ]
+    },
+    {
+      "id": "doctor",
+      "topic": "live",
+      "q": "Where do I go if I'm sick?",
+      "a": "The campus hospital for everyday care, or a public hospital in the city with your passport. Call 120 for an ambulance.",
+      "sources": [
+        {
+          "title": "ZJU guidebook for exchange students, 2026",
+          "url": "https://iczu.zju.edu.cn/iczuen/2026/0303/c90357a3137038/page.htm"
+        }
+      ]
+    },
+    {
+      "id": "transcript",
+      "topic": "live",
+      "q": "When do I get my ZJU transcript?",
+      "a": "ZJU emails it to your NUS coordinator at the start of the next semester. If you graduate right after exchange, ask NUS early whether that is soon enough.",
+      "sources": [
+        {
+          "title": "ZJU exchange fact sheet, spring and summer 2027 (PDF)",
+          "url": "https://www.zju.edu.cn/_upload/article/files/0a/30/397e0aca4965a0e5f405b758d615/5ec21007-e981-44ac-abd5-780c6f6edadf.pdf"
+        }
+      ]
+    },
+    {
+      "id": "mapping",
+      "topic": "nus",
+      "q": "How do I get a mapping approved?",
+      "a": "Submit it in EduRec with the ZJU syllabus, teaching hours and assessment weights. Computing asks for at least 70% overlap and one ZJU course for each NUS course, and takes at least 4 weeks.\n\nThese are School of Computing rules. Other faculties may differ.",
+      "sources": [
+        {
+          "title": "NUS Computing: course mappings",
+          "url": "https://www.comp.nus.edu.sg/programmes/ug/beyond/global/course-mappings/"
+        }
+      ]
+    },
+    {
+      "id": "early",
+      "topic": "nus",
+      "q": "Can I wait until I arrive to get mappings approved?",
+      "a": "Computing says to get approval before you commit to travel. After you leave, it takes new requests only when a course clashes or isn't offered. Get spare mappings approved too.\n\nA mapping approved for someone else before doesn't carry over to you.",
+      "sources": [
+        {
+          "title": "NUS Computing: course mappings",
+          "url": "https://www.comp.nus.edu.sg/programmes/ug/beyond/global/course-mappings/"
+        }
+      ]
+    },
+    {
+      "id": "passfail",
+      "topic": "nus",
+      "q": "Can I map a pass/fail or online course?",
+      "a": "Not at Computing. Every course you transfer must be graded. Other faculties may differ.",
+      "sources": [
+        {
+          "title": "NUS Computing: course mappings",
+          "url": "https://www.comp.nus.edu.sg/programmes/ug/beyond/global/course-mappings/"
+        },
+        {
+          "title": "NUS Computing: credit transfer",
+          "url": "https://www.comp.nus.edu.sg/programmes/ug/beyond/global/credit-transfer/"
+        }
+      ]
+    },
+    {
+      "id": "transfer",
+      "topic": "nus",
+      "q": "How do I transfer credits afterwards?",
+      "a": "Send a Credit Transfer Request in EduRec, with your official ZJU transcript. Computing students upload the transcript through the School of Computing portal.",
+      "sources": [
+        {
+          "title": "NUS Computing: credit transfer",
+          "url": "https://www.comp.nus.edu.sg/programmes/ug/beyond/global/credit-transfer/"
+        }
+      ]
+    }
+  ]
+}

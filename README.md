@@ -27,6 +27,8 @@ Run `node server.mjs` and open [Crossing](http://127.0.0.1:4180/). Stop with Ctr
 
 6. **Send feedback** (bottom left) opens a prefilled public GitHub issue that you check and submit. Until a repository is set in `web/config.json`, it saves to `data/feedback.jsonl` on this computer. **Ask AI** (bottom right) answers questions about the catalogue using your own ChatGPT Plus or Pro plan. It is optional. See [feedback and AI chat](docs/assistant.md).
 
+**ZJU guide** (top right) answers common questions about visas, arriving, ZJU classes and the NUS side, each with its official source. Its **Buses** tab finds buses between campuses that students may board. See [how to update it](docs/guide.md).
+
 The planner stores plans, profile codes and notes in this browser at this address. Clearing site data removes them. Using another browser or port creates a separate store. **See an example** uses made-up class times and leaves your plan alone. Mappings, saved courses and your modules are shared between plans.
 
 ## Credit calculator

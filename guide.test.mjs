@@ -1,0 +1,129 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
+import { busesBetween, findAnswers } from "./web/guide.mjs";
+const read = (name) => JSON.parse(readFileSync("web/" + name, "utf8"));
+const bus = read("bus.json");
+const guide = read("guide.json");
+const day = /^20\d\d-\d\d-\d\d$/;
+const time = /^([01]\d|2[0-3]):[0-5]\d$/;
+const sourced = (list) => {
+  assert.ok(list.length);
+  for (const { title, url } of list) {
+    assert.ok(title);
+    assert.match(
+      url,
+      /^https?:\/\/[^/]+\.(zju\.edu\.cn|gov\.cn|nus\.edu\.sg)\//,
+    );
+  }
+};
+
+test("the bus timetable is complete and in time order", () => {
+  assert.match(bus.checked, day);
+  assert.match(bus.updated, day);
+  sourced(bus.sources);
+  for (const trip of bus.trips) {
+    const where = JSON.stringify(trip);
+    assert.ok(
+      ["weekday", "weekend", "daily", "mon-thu"].includes(trip.days),
+      where,
+    );
+    assert.ok(bus.riders[trip.rider], where);
+    assert.ok(trip.stops.length > 1, where);
+    for (const [id] of trip.stops) assert.ok(bus.campuses[id], where);
+    const times = trip.stops.map(([, at]) => at).filter((at) => at !== null);
+    assert.ok(times.length, where);
+    for (const at of times) assert.match(at, time, where);
+    assert.deepEqual(times, [...times].sort(), where);
+  }
+  for (const loop of bus.loops)
+    for (const at of loop.times) assert.match(at, time);
+});
+
+test("every answer has a topic, a source and a plain id", () => {
+  assert.match(guide.checked, day);
+  const topics = guide.topics.map((t) => t.id);
+  const ids = guide.questions.map((item) => item.id);
+  assert.equal(new Set(ids).size, ids.length);
+  for (const item of guide.questions) {
+    assert.ok(topics.includes(item.topic), item.id);
+    assert.ok(item.q.endsWith("?") && item.a, item.id);
+    sourced(item.sources);
+  }
+  for (const id of topics)
+    assert.ok(
+      guide.questions.some((item) => item.topic === id),
+      id,
+    );
+});
+
+const small = {
+  trips: [
+    {
+      bus: "B",
+      days: "weekday",
+      rider: "spare",
+      stops: [
+        ["x", "09:00"],
+        ["y", "09:40"],
+      ],
+    },
+    {
+      bus: "A",
+      days: "mon-thu",
+      rider: "student",
+      stops: [
+        ["x", "08:00"],
+        ["z", null],
+        ["y", "08:40"],
+      ],
+    },
+    {
+      bus: "C",
+      days: "daily",
+      rider: "staff",
+      stops: [
+        ["x", "07:00"],
+        ["y", "07:40"],
+      ],
+    },
+    {
+      bus: "D",
+      days: "weekend",
+      rider: "grad",
+      stops: [
+        ["y", "10:00"],
+        ["x", "10:40"],
+      ],
+    },
+  ],
+};
+const names = (...args) => busesBetween(small, ...args).map((b) => b.bus);
+test("bus search respects direction, day, time and who may ride", () => {
+  assert.deepEqual(names("x", "y", { day: 0 }), ["A", "B"]);
+  assert.deepEqual(names("x", "y", { day: 4 }), ["B"]);
+  assert.deepEqual(names("x", "y", { day: 0, after: "08:30" }), ["B"]);
+  assert.deepEqual(names("x", "y", { day: 6 }), []);
+  assert.deepEqual(names("y", "x", { day: 5 }), []);
+  assert.deepEqual(names("y", "x", { day: 5, riders: ["grad"] }), ["D"]);
+  assert.deepEqual(names("x", "x"), []);
+  assert.deepEqual(names("x", "nowhere"), []);
+});
+test("a stop without a time stays unknown and keeps its place", () => {
+  const [found] = busesBetween(small, "z", "y", { day: 1 });
+  assert.equal(found.depart, null);
+  assert.equal(found.arrive, "08:40");
+  assert.deepEqual(names("z", "y", { after: "08:41" }), []);
+});
+
+test("search finds the question a student means", () => {
+  const first = (query) => findAnswers(guide, query)[0]?.id;
+  assert.equal(first("Which visa?"), "visa");
+  assert.equal(first("wifi"), "wifi");
+  assert.equal(first("how do I get a mappings approved"), "mapping");
+  assert.equal(first("Wi-Fi"), "wifi");
+  assert.equal(first("airport"), "airport");
+  assert.equal(first("sick"), "doctor");
+  assert.deepEqual(findAnswers(guide, "zzzz"), []);
+  assert.equal(findAnswers(guide, " ").length, guide.questions.length);
+});
