@@ -1,6 +1,7 @@
 import { limit, projection, range, roughly, roughTotal } from "./credits.mjs";
 import { openBuilder } from "./builder.mjs";
 import { backupsFor, openBackups } from "./backup.mjs";
+import { leadsFor } from "./leads.mjs";
 import { busFor, tripText, trips } from "./travel.mjs";
 import { openPack } from "./mapping.mjs";
 import { onboarding, summary } from "./onboard.mjs";
@@ -598,6 +599,14 @@ const noFilters = {
 const looked = JSON.parse(sessionStorage.getItem("looked") || "{}");
 let filters = { ...noFilters, ...looked.filters },
   shown = 40;
+// ZJU courses to compare with an NUS module, in the student's own field first.
+const leadLists = new Map();
+function zjuFor(m) {
+  const key = m.code + JSON.stringify(profile.about);
+  if (!leadLists.has(key))
+    leadLists.set(key, leadsFor(m, courses, closeTo(profile.about)));
+  return leadLists.get(key);
+}
 function search({ text = "", scope = "all", ...f } = {}) {
   const near = f.department === "near" && closeTo(profile.about);
   // Not a department: general education, which has no degree behind it.
@@ -633,7 +642,7 @@ function search({ text = "", scope = "all", ...f } = {}) {
         .toLowerCase();
       if (
         !words.every((w) => holds(hay, w)) &&
-        !(module && related(c, module)) &&
+        !(module && (related(c, module) || zjuFor(module).includes(c))) &&
         !(part && candidates(c).some((m) => m.code.startsWith(part)))
       )
         return false;
@@ -670,6 +679,10 @@ function search({ text = "", scope = "all", ...f } = {}) {
       (scope === "ready" && wantedMatch(c) ? 200 : 0) +
         (own.size && forMe(c) ? 4 : 0) +
         (inTitle(c) ? (wholeWord(c) ? 100 : 50) : 0) +
+        // Typing a module's code lists the closest courses in order.
+        (module && zjuFor(module).includes(c)
+          ? 40 - 4 * zjuFor(module).indexOf(c)
+          : 0) +
         usefulness(c, sectionsOf(c), profile.about.chinese === "class") +
         (home && sectionsOf(c).some((s) => campusOf(s) === home) ? 1.5 : 0) +
         // The student's own subject, then general courses anyone can follow.
@@ -1013,6 +1026,9 @@ function list() {
         : "") +
       (filters.wanted && !goals.length
         ? ' <button class="text" data-profile="goals">Add the modules you want to map</button> first.'
+        : "") +
+      (byCode.has(text.trim().toUpperCase()) && items.length
+        ? ` Courses closest to ${esc(byCode.get(text.trim().toUpperCase()).title)}. Compare the outlines before you choose one.`
         : "") +
       (untimed
         ? ` ${untimed.toLocaleString("en")} ${untimed > 1 ? "courses have" : "course has"} no listed time and ${untimed > 1 ? "are" : "is"} hidden.`

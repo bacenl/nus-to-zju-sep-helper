@@ -11,7 +11,9 @@ const latin = (bytes) => {
 const inflate = async (bytes) =>
   new Uint8Array(
     await new Response(
-      new Blob([bytes]).stream().pipeThrough(new DecompressionStream("deflate")),
+      new Blob([bytes])
+        .stream()
+        .pipeThrough(new DecompressionStream("deflate")),
     ).arrayBuffer(),
   );
 
@@ -113,7 +115,7 @@ async function load(bytes) {
   };
   if (/trailer\s*<<(?:(?!startxref)[\s\S])*?\/Encrypt\b/.test(s)) locked();
   const head = /(\d+)\s+\d+\s+obj\b/g;
-  for (let m; (m = head.exec(s)); ) {
+  for (let m; (m = head.exec(s));) {
     const first = read(s, head.lastIndex).next().value;
     if (!first) continue;
     const object = { value: first.value };
@@ -158,8 +160,7 @@ async function load(bytes) {
   return { objects, unpack };
 }
 
-const number = (str) =>
-  [...str].reduce((n, c) => n * 256 + c.charCodeAt(0), 0);
+const number = (str) => [...str].reduce((n, c) => n * 256 + c.charCodeAt(0), 0);
 const utf16 = (str) =>
   (str.match(/[\s\S]{2}/g) || [])
     .map((pair) => String.fromCharCode(number(pair)))
@@ -180,13 +181,16 @@ function unicodeMap(text) {
           high = Math.min(number(to.str), low + 65535);
         for (let code = low; code <= high; code++)
           if (Array.isArray(target)) {
-            if (target[code - low]) map.set(code, utf16(target[code - low].str));
+            if (target[code - low])
+              map.set(code, utf16(target[code - low].str));
           } else {
             const base = utf16(target.str);
             map.set(
               code,
               base.slice(0, -1) +
-                String.fromCharCode(base.charCodeAt(base.length - 1) + code - low),
+                String.fromCharCode(
+                  base.charCodeAt(base.length - 1) + code - low,
+                ),
             );
           }
       }
@@ -213,7 +217,7 @@ export async function pdfText(bytes) {
       const child = get(get(dict.get("DescendantFonts"))?.[0]);
       made.other = child?.get("DW") ?? 1000;
       const w = get(child?.get("W")) || [];
-      for (let i = 0; i < w.length; ) {
+      for (let i = 0; i < w.length;) {
         const next = get(w[i + 1]);
         if (Array.isArray(next)) {
           next.forEach((n, j) => made.widths.set(w[i] + j, n));
@@ -260,7 +264,8 @@ export async function pdfText(bytes) {
       const step = face.wide ? 2 : 1;
       for (let i = 0; i + step <= str.length; i += step) {
         const code = number(str.slice(i, i + step));
-        out += face.map.get(code) ?? (face.wide ? "" : String.fromCharCode(code));
+        out +=
+          face.map.get(code) ?? (face.wide ? "" : String.fromCharCode(code));
         pen += ((face.widths.get(code) ?? face.other) / 1000) * size;
       }
       end = place();
@@ -315,7 +320,8 @@ export async function pdfText(bytes) {
     const contents = value.get("Contents");
     const parts = Array.isArray(get(contents)) ? get(contents) : [contents];
     let text = "";
-    for (const part of parts) text += (await unpack(objects.get(part?.ref))) + "\n";
+    for (const part of parts)
+      text += (await unpack(objects.get(part?.ref))) + "\n";
     await draw(text, get(owner?.get("Resources")));
   }
   if (!/\w{3}/.test(out))
