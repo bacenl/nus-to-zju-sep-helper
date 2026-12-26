@@ -313,22 +313,25 @@ export function findModules(list, query) {
       .map(([, m]) => m);
   };
   if (/\p{Script=Han}/u.test(q)) {
-    // All the subject words first, then titles that share the most of them.
+    // Titles that share the most subject words, undergraduate ones first.
     const parts = subjectWords(q);
     const hits = (m) =>
-      parts.filter((w) => m.title.toLowerCase().includes(w)).length;
-    const most = Math.max(0, ...list.map(hits));
-    return most
-      ? list
-          .filter((m) => hits(m) === most)
+      parts.filter((w) => m.title.toLowerCase().includes(w)).length -
+      (senior(m) ? 1.5 : 0);
+    const scored = list.map((m) => [hits(m), m]);
+    const most = Math.max(...scored.map(([n]) => n));
+    return most < 0.5
+      ? []
+      : scored
+          .filter(([n]) => n >= Math.max(0.5, most - 0.5))
           .sort(
-            (a, b) =>
-              senior(a) - senior(b) ||
+            ([n, a], [k, b]) =>
+              k - n ||
               a.title.length - b.title.length ||
               a.code.localeCompare(b.code),
           )
           .slice(0, 40)
-      : [];
+          .map(([, m]) => m);
   }
   const words = q.split(/\s+/);
   const found = look(words);
