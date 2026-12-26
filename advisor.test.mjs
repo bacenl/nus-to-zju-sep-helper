@@ -3,6 +3,7 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import {
   assessment,
+  outlineLanguage,
   campuses,
   language,
   placesLeft,
@@ -297,6 +298,8 @@ test("a short outline leaves out the weekly schedule", () => {
   assert.equal(shortOutline(text).replace(/[^A-H]/g, ""), "ACF");
   assert.equal(assessment(text), "H");
   assert.equal(assessment("no such part"), "");
+  assert.equal(outlineLanguage("英文教学大纲\n其他"), "");
+  assert.match(outlineLanguage("介绍。本课采用全英文授课。"), /全英文授课/);
 });
 test("full classes are marked and come last", () => {
   assert.equal(placesLeft({ places: "-9/48" }), 0);

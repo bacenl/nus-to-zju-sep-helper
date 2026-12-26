@@ -161,6 +161,7 @@ function grid(parts, term) {
         className: "aiBlock" + colour(c) + (m.weeks ? " " + m.weeks : ""),
         title: `${c.title} · ${days[m.day]} ${clock(m)}${m.weeks ? " · " + m.weeks + " weeks" : ""}`,
         data: { open: c.i },
+        lang: "en",
       },
       el("span", { textContent: c.title }),
       el("small", { textContent: clock(m).split("–")[0] }),
@@ -367,7 +368,23 @@ function buses(view) {
       x.classOnly && chip("Class days only", "warn"),
       x.note && el("small", { textContent: x.note }),
     );
-  const rows = view.trips.map(row);
+  // Two buses that differ only in where they go next read as one.
+  const same = (a, b) =>
+    ["bus", "depart", "arrive", "rider"].every((k) => a[k] === b[k]) &&
+    (view.day || a.days === b.days);
+  const rows = view.trips
+    .filter((x, i, all) => !all.slice(0, i).some((y) => same(x, y)))
+    .map((x) => {
+      const both = view.trips.filter((y) => same(x, y));
+      return row({
+        ...x,
+        classOnly: both.every((y) => y.classOnly),
+        note: both
+          .map((y) => y.note)
+          .filter(Boolean)
+          .join(" "),
+      });
+    });
   if (!rows.length)
     box.append(
       el("p", {
