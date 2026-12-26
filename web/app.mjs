@@ -958,12 +958,17 @@ function render() {
     active = all.filter((c) => section(c).term.includes(term)),
     unknown = all.filter((c) => !section(c).meetings.length);
   $("#year").textContent = data.year + "   /   " + termName(data.semester);
+  // Once a plan differs between the halves, say how many classes each one has.
+  const inTerm = (t) => all.filter((c) => section(c).term.includes(t)).length;
+  const halves = [...data.semester].map(inTerm);
+  const count = (t) =>
+    new Set(halves).size > 1 ? ` <small>${inTerm(t)}</small>` : "";
   html(
     "#terms",
     [...data.semester]
       .map(
         (t) =>
-          `<button data-term="${t}" aria-pressed="${term === t}">${terms[t]}</button>`,
+          `<button data-term="${t}" aria-pressed="${term === t}">${terms[t]}${count(t)}</button>`,
       )
       .join(""),
   );
