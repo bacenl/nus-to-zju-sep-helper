@@ -34,13 +34,14 @@ export function openBuilder(app) {
   const { show, esc, pool, isLocked, lock, sectionsOf, keep } = app;
   const chip = (attr, on, label) =>
     `<button ${attr} aria-pressed="${on}">${label}</button>`;
+  // With little to work with, offer courses instead of an empty window. The list
+  // stays put while the window is open, so nothing moves under the cursor.
+  const ideas = pool().length < 4 ? app.ideas(pool()) : [];
   function draw(focus) {
     const all = pool();
     const must = all.filter(isLocked),
       maybe = all.filter((c) => !isLocked(c));
-    extra = Math.min(extra, maybe.length);
-    // With little to work with, offer courses instead of an empty window.
-    const ideas = all.length < 4 ? app.ideas(all) : [];
+    extra = Math.max(0, Math.min(extra, maybe.length));
     const { plans, blocked, complete } = build(
       { must, maybe, extra, sectionsOf },
       wishes,
@@ -66,6 +67,7 @@ export function openBuilder(app) {
             ? "These can't all fit in one week. Unlock a course or add fewer."
             : "";
     const content = `<div id="builder"><h2>Build plans for me</h2>
+    ${ideas.length ? `<h3>Ideas close to your degree</h3><p>Tap any you like. They go to Saved and into the plans below.</p><div class="chips">${ideas.map((c) => chip(`data-idea="${esc(c.code)}" title="${esc(app.when(c))}"`, all.includes(c), (all.includes(c) ? "✓ " : "+ ") + esc(c.title))).join("")}</div>` : ""}
     ${
       all.length
         ? `<h3>Must have</h3><p>Tap a course to lock it into every plan.</p>
@@ -77,7 +79,6 @@ export function openBuilder(app) {
     </div>`
         : ""
     }
-    ${ideas.length ? `<h3>Ideas close to your degree</h3><p>Tap any you like. They go to Saved and into the plans below.</p><div class="chips">${ideas.map((c) => chip(`data-idea="${esc(c.code)}" title="${esc(app.when(c))}"`, false, "+ " + esc(c.title))).join("")}</div>` : ""}
     <div role="status">${problem ? `<p class="problem">${problem}</p>` : ""}</div>
     ${swaps.length ? `<div class="chips">${swaps.map(({ from, course: c, why }, i) => chip(`data-instead="${i}" title="${esc(why)}"`, false, `${esc(c.title)} <small>instead of ${esc(from.title)}</small>`)).join("")}</div>` : ""}
     <div class="planCards">${plans
@@ -103,8 +104,7 @@ export function openBuilder(app) {
       if (!b) return;
       if (b.keep) return keep(plans[b.keep].sections);
       if (b.idea) {
-        app.take(b.idea);
-        extra++;
+        extra += app.take(b.idea) ? 1 : -1;
       } else if (b.instead) {
         const { from, course } = swaps[b.instead];
         lock(from.code);

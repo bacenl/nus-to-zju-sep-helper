@@ -1395,8 +1395,14 @@ $("#build").onclick = () =>
         .slice(0, 6);
     },
     take: (code) => {
-      state.short.push(code);
+      const saved = !state.short.includes(code);
+      if (saved) state.short.push(code);
+      else {
+        state.short = state.short.filter((x) => x !== code);
+        state.locked = state.locked.filter((x) => x !== code);
+      }
       save();
+      return saved;
     },
     keep: (sections) => {
       modal.close();
