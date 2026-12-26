@@ -904,6 +904,9 @@ aside #results {
   overflow: hidden;
   color: inherit;
 }
+.block .narrow {
+  display: none;
+}
 .block small {
   display: block;
   color: inherit;
@@ -1460,6 +1463,20 @@ article #calc {
   }
   .block small {
     font-size: 10px;
+  }
+  /* The rows give the times and the cards below give the room, so the name
+     gets the space here. */
+  .block .wide {
+    display: none;
+  }
+  .block .narrow {
+    display: block;
+  }
+  .block b {
+    font-size: 10.5px;
+    line-height: 1.2;
+    -webkit-line-clamp: none;
+    hyphens: manual;
   }
 }
 

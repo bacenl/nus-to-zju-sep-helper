@@ -202,6 +202,15 @@ export const campusNames = {
   zhijiang: "Zhijiang",
   zhoushan: "Zhoushan",
 };
+// Marks likely syllable breaks, for names in a phone's narrow timetable columns.
+// The browser shows a hyphen only where it breaks.
+export const softHyphens = (title) =>
+  title.replace(/[a-z]{7,}/gi, (word) =>
+    word.replace(
+      /(?<=..)(?<=[aeiouy][^aeiouy]?)(?=[^aeiouyh][aeiouy].)/gi,
+      "\u00ad",
+    ),
+  );
 // Two campuses are in cities of their own. The rest are in Hangzhou.
 export const cityOf = (campus) =>
   ({ zhoushan: "Zhoushan", haining: "Haining" })[campus] || "Hangzhou";

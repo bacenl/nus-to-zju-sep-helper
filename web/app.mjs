@@ -29,6 +29,7 @@ import {
   campusNames,
   campusOf,
   cityOf,
+  softHyphens,
   classMatches,
   clash,
   completed,
@@ -1292,12 +1293,12 @@ function render() {
         { length: long - 1 },
         (_, n) => `<i style="grid-row:${2 * n + 2}"></i>`,
       ).join("") +
-      `<span><b>${esc(c.title)}</b>${m.times
+      `<span><b>${esc(softHyphens(c.title))}</b>${m.times
         .map(
           (t) =>
-            `<small>${clock(t)}${t.weeks ? ` ${t.weeks} weeks` : ""}</small>`,
+            `<small class="wide">${clock(t)}${t.weeks ? ` ${t.weeks} weeks` : ""}</small>${t.weeks ? `<small class="narrow">${t.weeks} weeks</small>` : ""}`,
         )
-        .join("")}<small>${esc(room)}</small></span>`;
+        .join("")}<small class="wide">${esc(room)}</small></span>`;
     events += `<button data-open="${c.i}" title="${esc(c.code + " · " + c.title + " · " + clock(m))}" class="block c${hue(c)}" style="grid-column:${m.day + 2};grid-row:${2 * m.start}/span ${2 * long - 1};width:calc(${100 / lanes.length}% - 6px);margin-left:calc(${(m.lane * 100) / lanes.length}% + 3px)">${cells}</button>`;
   });
   $("#grid").style.setProperty("--n", width);
@@ -1512,13 +1513,13 @@ function print(title, content) {
 }
 const mappingPack = (all) =>
   openPack({
-    rules: mappingAnswer(profile.about),
     use(c, code) {
       state.maps[c.code] = [code];
       delete state.legacy[c.code];
       save();
       mappingPack(all);
     },
+    rules: mappingAnswer(profile.about),
     show,
     hue,
     esc,
