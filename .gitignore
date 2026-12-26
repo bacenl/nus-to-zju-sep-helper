@@ -1,0 +1,17 @@
+# Generated or downloaded
+node_modules/
+scratch/
+modules.json
+web/nus.json
+
+# Private or account-specific. Never commit these.
+course-data/
+data/
+web/local.json
+.playwright-mcp/
+.claude/*.local.json
+.claude/worktrees/
+.crossing/
+chatgpt.json
+*.har
+.env*

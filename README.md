@@ -1,0 +1,55 @@
+# Crossing | NUS → Zhejiang University
+
+Find ZJU classes, compare backup timetables and prepare NUS mapping requests. This is a local planning tool for exchange students. It never enrols you or submits a mapping.
+
+**Start here** · [Student workflow](#plan-your-exchange) · [Collect courses](docs/update-courses.md) · [Rules and design](docs/design.md) · [Update or improve it](CONTRIBUTING.md) · [Developer handover](AGENTS.md)
+
+## Start on Windows
+
+Use Node 22. Chrome is needed for collection and browser tests. In PowerShell at the project root, run these commands once for a fresh clone. Keep the project and its scratch directory on D: when available.
+
+```powershell
+New-Item -ItemType Directory -Force scratch
+$env:TEMP = $env:TMP = "$PWD\scratch"
+npm.cmd ci --cache ./scratch/npm
+node nus.mjs 2026-2027
+```
+
+Run `node server.mjs` and open [Crossing](http://127.0.0.1:4180/). Stop with Ctrl+C. A ZJU account is needed only to refresh ZJU data. With no NUS download the ZJU timetable still works.
+
+## Plan your exchange
+
+1. **My NUS modules** is where you say what you have taken. Search by name or code and press the module to add it. To add many at once, paste a list into the search box, or open **Fill it in from my transcript or NUSMods** and paste the whole page. Only module codes are kept. A code we don't recognise is pointed out with the closest real ones. Use the tabs for modules you completed, are taking now, want to map at ZJU, or will take later at NUS. Star a module you must have. Changes save as you make them.
+2. **Find ZJU courses** lists everything. Filter by department, day and time, or open **More filters** for credits, term, course type and teaching language. **Fits my timetable** shows only courses with a class that doesn't clash with your current plan. Classes with no listed time are hidden by these filters, and the page says how many. ☆ saves a course for later without adding it to a plan. **+ Add** puts it in your plan. **My semester plan** shows your selected courses, clashes and the week in clock times. **+ New plan** or **Copy this plan** makes a backup version. On phones, use the **My plan** tab.
+3. **Mappable courses** shows ZJU courses whose title looks like an NUS module you can take. Modules you want to map come first. Before you add your modules, it shows every title match and says prerequisites are not checked. It can miss relevant courses. You can also search the finder for an NUS code such as CS2105. A similar title never proves content overlap.
+4. **Check prerequisites** shows required groups and alternatives. Tick course codes you completed. **Save ticks to My NUS modules** records a partial or complete selection without choosing a mapping. **Confirm mapping** sets one planning choice without saving your tick changes. Closing discards unsaved ticks. If the saved codes already qualify, click **Map to …** directly. Remove a mapping to keep the class for interest. See [limits and official guidance](docs/design.md#mapping-policy).
+5. Open **数据通信与计算机网络** for a real bilingual example. **Export outline PDF** opens the print dialog. Choose Save as PDF. Only the course identifiers and course text are included. For missing outlines use **Import ZJU course text** or refresh the catalogue. Notes are private to the browser. No PDFs are created during normal scraping.
+
+6. **Send feedback** (bottom left) opens a prefilled public GitHub issue that you check and submit. Until a repository is set in `web/config.json`, it saves to `data/feedback.jsonl` on this computer. **Ask AI** (bottom right) answers questions about the catalogue using your own ChatGPT Plus or Pro plan. It is optional. See [feedback and AI chat](docs/assistant.md).
+
+The planner stores plans, profile codes and notes in this browser at this address. Clearing site data removes them. Using another browser or port creates a separate store. **See an example** uses made-up class times and leaves your plan alone. Mappings, saved courses and your modules are shared between plans.
+
+## Credit calculator
+
+Open the NUS units counter under your selected courses. Enter the individual results from the [NUS SEP calculator](https://myportal.nus.edu.sg/studentportal/academics/ug/) or choose a custom estimate. [Credit rules and examples](docs/credits.md) explain rounding, the 24-unit semester exchange limit, and the difference between a target, a chosen pairing and an approved transfer.
+
+## Privacy
+
+- There is no Crossing account, tracking or advertising. Modules, plans and notes are saved only in your browser.
+- The browser blocks the page from fetching or sending data to any site except the one it came from and NUSMods. A prerequisite lookup tells NUSMods which public module code you asked about.
+- Information leaves your computer in two other cases, both started by you. **Ask AI** sends your questions to OpenAI, with your modules and plans while that box is ticked. **Send feedback** opens a public GitHub issue once a repository is set, and otherwise saves a file on your computer.
+- The local app listens only on your own computer and refuses requests from other websites. It never asks for your ZJU password. You type that into ZJU's own page when collecting courses.
+- Collected ZJU data, sign-ins and feedback are ignored by git. `node check-private.mjs` checks everything git would publish.
+
+### Web page or download
+
+The planner also works as a plain web page. AI chat and course collection need the download. If you'd rather not trust a web page, read the code and run it yourself with the steps above. GitHub can see visits to a page it hosts, as with any website. Pages under the same `name.github.io` address share browser storage, so the owner should not publish untrusted pages there.
+
+Maintainers publish with the **Publish page** action, which runs only when started by hand. First choose GitHub Actions under Settings, Pages.
+
+## Pilot coverage
+
+The bundled 2026–27 spring/summer sample has 23 course headings, two sections and one full captured outline. It combines 20 economics results with three network results. The exact 计算机视觉 search returned no selectable courses for this account at the time. That does not establish university-wide absence. Most English display titles are working translations. Review eligibility and times in [ZJU](https://zdbk.zju.edu.cn/).
+
+Crossing is meant to be kept up by each new group of exchange students. [CONTRIBUTING.md](CONTRIBUTING.md) covers updating it for a new semester, fixing translations and handing it over. Use [the course update guide](docs/update-courses.md) to collect every course for a term. Use [AGENTS.md](AGENTS.md) to continue development or verify a change.
+

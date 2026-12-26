@@ -1,0 +1,289 @@
+{
+  "year": "2026-2027",
+  "semester": "春夏",
+  "date": "2026-12-26",
+  "courses": [
+    {
+      "code": "OPT2020M",
+      "zh": "数据通信与计算机网络",
+      "title": "Data Communications and Computer Networks",
+      "old": "66190031",
+      "requires": true,
+      "credit": 1.5,
+      "outline": "数据通信与计算机网络\n课程代码\nOPT2020M\n课程英文名称\nData Communications And Computer Networks\n开课学院\n光电科学与工程学院\n学分\n1.5\n周学时\n1.5-0.0\n权重系数\n课程归属\n预修要求\n数字电子技术\n课程简介\n本课程详细介绍了数据通信和计算机网络有关的分析认知模型－即计算机网络的体系结构，全面阐述了主流网络协议体系的物理层，数字链路层，网络层，传输层及应用层的协议定义和实现算法、分析模型以及控制策略，介绍了目前主要的Internet网络应用的工作机理和实现过程，最后描述了网络发展的技术动向和趋势。\n教学大纲\n一、教学目标 （一）学习目标 通过本课程学习，了解有关数据通信和计算机网络系统基本原理、实现机制、网络工程的概念，掌握主流网络协议系统的架构、配置以及网络应用开发方法的全过程；培养常用的计算机网络应用服务系统的创建、维护、管理、使用的方法和能力，了解最新网络技术的发展趋势及应用前景。为学生结合自己的专业创建相关的网络应用服务打下基础。 （二）育人目标 由计算机网络技术新时代发展现状，提炼信息技术飞速发展中所蕴含的思政价值和精神内涵，适当增加课程的人文性，提升时代性和开放性。把学科方法论教学与科学精神的培养结合起来，提高学生正确认识、分析和解决问题的能力。注重科学思维的训练和科学伦理的教育，培养学生探索未知、追求真理、勇攀科学高峰的责任感和使命感，努力促进学生在自主学习、健康成长、责任担当、实践创新等方面得到发展。 （三）可测量结果 1）掌握计算机网络及数据通信的基本概念； 2）全面系统了解物理层、数据链路层、网络层、运输层和应用层的协议或服务； 3）深入了解以太网和局域网的基本原理、构成以及多种网络应用服务； 4）掌握主流网络协议系统的架构、配置以及网络应用开发方法的全过程； 5）对网络安全、密钥及加密、下一代因特网有初步认识与了解； 6）初步掌握常用的计算机网络应用服务系统的创建、维护、管理、使用的方法和能力； 7）能够理解计算机网络知识和规律中所蕴含的丰富哲理和思政内涵。 注：以上结果可以通过课堂讨论、课程作业、课后实践以及笔试等环节测量。 二、课程要求 （一）授课方式与要求 1）课内教师讲授与课外学生自主学习相结合，引导学生跳出课本，开拓科学视野，培养自主学习的能力。 2）课堂授课采用多媒体，理论教学与课后实践作业相结合，课程思政内容有机融入其中。 3）课后实践辅助教学，加深理解，进行三组共计5个实践作业，完成实践报告，提高学生实际动手操作能力。 4）期末闭卷考试。 （二）考试评分与建议 考试形式：笔试，闭卷。 成绩构成：平时成绩占60％（其中课后实践占30%），期末考试占40%。 三、教学安排 （一）课堂授课每周3学时，共计24学时。 第一周：数据通信及计算机网络概述 1、课堂讲授主要内容：\n（1）课程介绍 本课程向学生介绍数据通信及计算机网络的基础知识和应用，使学生初步认识 1）计算机网络的体系结构，网络应用的工作机理和实现过程，网络发展的技术动向和趋势。 2）本课程的学习方法和学习要求。 （2）数据通信及计算机网络概述 计算机网络的发展及其在新时代中的作用、因特网概述、因特网发展的三个阶段、因特网的组成（边缘部分和核心部分）、计算机网络在新时代的发展、计算机网络的类别、计算机网络的性能指标与非性能特征、计算机网络体系结构、协议与划分层次、TCP/IP的体系结构。 2、课程思政融入点：科技发展案例①：我国计算机网络的飞速发展现状及趋势 3、完成课后习题；理解IP over everything和everything over IP。 第二周：物理层 1、课堂讲授主要内容：物理层的基本概念、数据通信的基础知识、数据通信系统的模型、有关信道的几个基本概念、信道的极限容量、物理层下面的传输媒体、信道复用技术、频分复用、时分复用和统计时分复用、波分复用、码分复用、xDSL技术、光纤同轴混合网(HFC网)、 FTTx技术。 2、完成课后习题；思考为什么有时从因特网下载文件特别慢？ 第三周：数据链路层 1、课堂讲授主要内容：数据链路和帧、三个基本问题、PPP协议的特点、帧格式、工作状态、局域网的数据链路层、CSMA/CD协议、使用广播信道的以太网、以太网的信道利用率、扩展的以太网、在物理层扩展以太网、在数据链路层扩展以太网、高速以太网、100BASE-T以太网、吉比特以太网、10吉比特以太网。 2、完成课后习题；思考为什么PPP协议不能使数据链路层实现可靠传输？ 第四周：网络层 1、课堂讲授主要内容：网际协议IP、虚拟互连网络分类的IP地址、IP地址与硬件地址、地址解析协议ARP和逆地址解析协议RARP、IP数据报的格式、IP层转发分组的流程、划分子网和构造超网、划分子网、使用子网时分组的转发、无分类编址CIDR(构造超网)、网际控制报文协议ICMP、ICMP报文的种类、内部网关协议RIP、内部网关协议OSPF、外部网关协议BGP路由器的构成、IP多播的基本概念、虚拟专用网VPN。 2、完成课后习题；思考“转发”和“路由选择”的区别。 第五周：运输层 1、课堂讲授主要内容：运输层协议概述、进程之间的通信、运输层的两个主要协议、运输层的端口、用户数据报协议UDP概述、TCP最主要的特点、TCP的连接、可靠传输的工作原理、停止等待协议、TCP报文段、TCP可靠传输的实现、滑动窗口、超时重传时间的选择、TCP的流量控制、利用滑动窗口实现流量控制、TCP的拥塞控制、拥塞控制的一般原理、几种拥塞控制方法、TCP的连接建立与释放。 2、完成课后习题；巩固掌握拥塞控制方法及乘法减小与加法增大。 第六周：应用层 1、课堂讲授主要内容：域名系统DNS概述、因特网的域名结构、域名服务器、文件传送协议、FTP概述、FTP的基本工作原理、万维网概述、统一资源定位符URL、超文本传送协议HTTP、万维网的文档、万维网的信息检索系统、电子邮件概述、 简单邮件传送协议SMTP、电子邮件的信息格式、邮件读取协议POP3和IMAP、基于万维网的电子邮件、通用因特网邮件扩充MIME、动态主机配置协议DHCP。 2、完成课后习题；思考ARP和DNS是否有些相似？它们有何区别？ 第七周：网络安全、无线网络与下一代因特网\n1、课堂讲授主要内容：网络安全问题概述、计算机网络面临的安全性威胁、计算机网络安全的内容、一般的数据加密模型、密码体制、对称密钥密码体制、公钥密码体制、数字签名、报文鉴别、实体鉴别、对称密钥的分配、公钥的分配、因特网使用的安全协议、网络层安全协议、运输层安全协议、应用层的安全协议、防火墙、无线局域网WLAN的组成、802.11局域网的MAC层协议、802.11局域网的MAC帧、无线个人区域网WPAN、无线城域网WMAN、下一代网际协议IPv6 (IPng)。 2、完成课后习题；思考各类密钥密码体制的异同、IPv6与IPv4的异同。 第八周：习题讲解及课外实践分享。 1、课后习题讲解； 2、10组同学分享课后实践作业的ppt； 3、课程思政融入点：家国情怀、责任担当，案例②：为祖国信息技术发展乃至科技发展贡献自己力量。 4、完成课外实践报告，学习体会。 5、总体复习，巩固掌握重点知识。 （二）课后实践作业，完成三组共计5个实践。\n第一组 基础组网（选做其二）\n实践一\n以太网组网\n实践二\n光纤以太网组网\n实践三\n虚拟网络（VALN）组网\n实践四\n基本构架无线局域网\n实践五\n无中心无线局域网Ad Hoc构架\n实践六\n路由配置\n第二组 网络应用服务构架（选做其二）\n实践七\n拨号方式INTERNET接入服务\n实践八\nWWW服务器架构\n实践九\nFTP服务架构\n实践十\n电子邮件服务架构\n实践十一\n基于TCP/IP协议的程序设计\n实践十二\n防火墙构建和测试\n实践十三\n其他网络应用服务\n第三组 研究性实践（选做其一）\n实践十四\nVPN构架及服务应用\n实践十五\n基于INTERNET的远程控制\n实践十六\n网络数据监测与分析\n实践十七\nAd Hoc与Internet互联网络构架\n实践十八\n自创实验\n四、参考教材及相关资料 谢希仁，《计算机网络》，电子工业出版社，2021年，第8版\n五、课程教学网站\nhttps://courses.zju.edu.cn/course/70171\n英文课程简介\nFirstly, the course proposes an analysis model about data communications and computer networks, namely the architecture of computer networks. The course elaborates the definition, arithmetic, analysis model and control strategy of the protocols according to their physical layer, data layer, network layer, transport layer and application layer. The principle and the process of implementation of the current primary Internet network application are introduced in the course, which also describes the developing trend of network technique at last.",
+      "sections": [
+        {
+          "term": "春",
+          "teacher": "胡骏",
+          "raw": "周一第3,4,5节",
+          "room": "紫金港西2-317",
+          "exam": "2027年04月18日(08:00-10:00)",
+          "meetings": [
+            {
+              "day": 0,
+              "start": 3,
+              "end": 5
+            }
+          ]
+        }
+      ],
+      "department": "光电科学与工程学院",
+      "type": "专业课"
+    },
+    {
+      "code": "CSE2025M",
+      "zh": "计算机网络原理",
+      "old": "86120520",
+      "credit": 2.5,
+      "title": "Principles of Computer Networks",
+      "sections": [],
+      "department": "控制科学与工程学院",
+      "type": "专业课"
+    },
+    {
+      "code": "EE2661M",
+      "zh": "计算机网络原理",
+      "old": "",
+      "credit": 2.5,
+      "title": "Principles of Computer Networks",
+      "sections": [],
+      "department": "电气工程学院",
+      "type": "专业课"
+    },
+    {
+      "code": "ECON3028M",
+      "old": "01102081",
+      "zh": "经济法",
+      "title": "Economic Law",
+      "credit": 3,
+      "requires": false,
+      "sections": [
+        {
+          "teacher": "周黎明",
+          "term": "春夏",
+          "raw": "周一第6,7,8节",
+          "room": "紫金港北2-114",
+          "exam": "2027年06月16日(10:30-12:30)",
+          "meetings": [
+            {
+              "day": 0,
+              "start": 6,
+              "end": 8
+            }
+          ]
+        }
+      ],
+      "department": "经济学院",
+      "type": "专业课"
+    },
+    {
+      "code": "ECON2007M",
+      "old": "01120260",
+      "zh": "国际金融学",
+      "title": "International Finance",
+      "credit": 3,
+      "requires": false,
+      "sections": [],
+      "department": "经济学院",
+      "type": "专业课"
+    },
+    {
+      "code": "ECON2009M",
+      "old": "01120320",
+      "zh": "国际贸易实务",
+      "title": "International Trade Practice",
+      "credit": 3,
+      "requires": false,
+      "sections": [],
+      "department": "经济学院",
+      "type": "专业课"
+    },
+    {
+      "code": "ECON3024M",
+      "old": "01120400",
+      "zh": "金融工程学",
+      "title": "Financial Engineering",
+      "credit": 3,
+      "requires": false,
+      "sections": [],
+      "department": "经济学院",
+      "type": "专业课"
+    },
+    {
+      "code": "ECON2016M",
+      "old": "01120730",
+      "zh": "证券投资学",
+      "title": "Securities Investment",
+      "credit": 3,
+      "requires": true,
+      "sections": [],
+      "department": "经济学院",
+      "type": "专业课"
+    },
+    {
+      "code": "ECON3012M",
+      "old": "01120740",
+      "zh": "公债学",
+      "title": "Public Debt",
+      "credit": 3,
+      "requires": false,
+      "sections": [],
+      "department": "经济学院",
+      "type": "专业课"
+    },
+    {
+      "code": "ECON3005M",
+      "old": "01120880",
+      "zh": "产业组织理论",
+      "title": "Industrial Organisation",
+      "credit": 3,
+      "requires": false,
+      "sections": [],
+      "department": "经济学院",
+      "type": "专业课"
+    },
+    {
+      "code": "ECON2022M",
+      "old": "01120990",
+      "zh": "中级财务会计学",
+      "title": "Intermediate Financial Accounting",
+      "credit": 3,
+      "requires": false,
+      "sections": [],
+      "department": "经济学院",
+      "type": "专业课"
+    },
+    {
+      "code": "ECON3052M",
+      "old": "01121020",
+      "zh": "中级计量经济学",
+      "title": "Intermediate Econometrics",
+      "credit": 3,
+      "requires": false,
+      "sections": [],
+      "department": "经济学院",
+      "type": "专业课"
+    },
+    {
+      "code": "ECON2010M",
+      "old": "01121090",
+      "zh": "国际贸易学",
+      "title": "International Trade",
+      "credit": 3,
+      "requires": false,
+      "sections": [],
+      "department": "经济学院",
+      "type": "专业课"
+    },
+    {
+      "code": "ECON3042M",
+      "old": "01121140",
+      "zh": "数理经济学",
+      "title": "Mathematical Economics",
+      "credit": 3,
+      "requires": false,
+      "sections": [],
+      "department": "经济学院",
+      "type": "专业课"
+    },
+    {
+      "code": "ECON3040M",
+      "old": "01121160",
+      "zh": "实验经济学",
+      "title": "Experimental Economics",
+      "credit": 2,
+      "requires": false,
+      "sections": [],
+      "department": "经济学院",
+      "type": "专业课"
+    },
+    {
+      "code": "ECON2006M",
+      "old": "01121201",
+      "zh": "国际服务贸易",
+      "title": "International Trade in Services",
+      "credit": 3,
+      "requires": false,
+      "sections": [],
+      "department": "经济学院",
+      "type": "专业课"
+    },
+    {
+      "code": "ECON3047M",
+      "old": "01121220",
+      "zh": "行为金融",
+      "title": "Behavioural Finance",
+      "credit": 3,
+      "requires": false,
+      "sections": [],
+      "department": "经济学院",
+      "type": "专业课"
+    },
+    {
+      "code": "ECON2002F",
+      "old": "01121230",
+      "zh": "政治经济学",
+      "title": "Political Economy",
+      "credit": 3,
+      "requires": false,
+      "sections": [],
+      "department": "经济学院",
+      "type": "专业基础课程"
+    },
+    {
+      "code": "ECON2011M",
+      "old": "01121240",
+      "zh": "经济思想史",
+      "title": "History of Economic Thought",
+      "credit": 3,
+      "requires": false,
+      "sections": [],
+      "department": "经济学院",
+      "type": "专业课"
+    },
+    {
+      "code": "ECON3049M",
+      "old": "01122220",
+      "zh": "衍生品与风险管理",
+      "title": "Derivatives and Risk Management",
+      "credit": 3,
+      "requires": false,
+      "sections": [],
+      "department": "经济学院",
+      "type": "专业课"
+    },
+    {
+      "code": "ECON3013M",
+      "old": "01122240",
+      "zh": "固定收益证券分析和模型",
+      "title": "Fixed Income Analysis and Modelling",
+      "credit": 3,
+      "requires": false,
+      "sections": [],
+      "department": "经济学院",
+      "type": "专业课"
+    },
+    {
+      "code": "ECON3020M",
+      "old": "01122290",
+      "zh": "国际商务英语",
+      "title": "International Business English",
+      "credit": 3,
+      "requires": false,
+      "sections": [],
+      "department": "经济学院",
+      "type": "专业课"
+    },
+    {
+      "code": "ECON1003F",
+      "old": "01122300",
+      "zh": "会计学",
+      "title": "Accounting",
+      "credit": 3,
+      "requires": false,
+      "sections": [],
+      "department": "经济学院",
+      "type": "专业基础课程"
+    }
+  ]
+}

@@ -1,0 +1,5 @@
+# One literal course title fragment per line. Keep the default course-name contains filter.
+计算机网络
+计算机视觉
+国际金融学
+经济法

@@ -1,0 +1,139 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import { toApp } from "./to-app.mjs";
+import { parseDetails, pickClass, plain, readTerm, sweep } from "./collect.mjs";
+
+// Behaves like the portal search: prefix filters and a hard 50-row cap.
+function fakeSearch(codes) {
+  const query = async (conditions) => {
+    query.calls++;
+    return codes
+      .filter((c) =>
+        conditions.every(
+          ([how, v]) => c.startsWith(v) === (how === "leftlike"),
+        ),
+      )
+      .slice(0, 50)
+      .map((kcdm) => ({ kcdm }));
+  };
+  query.calls = 0;
+  return query;
+}
+test("sweep gets past the cap and finds prefixes it was never told about", async () => {
+  const codes = [];
+  for (const p of ["ECON", "ECE", "CS", "MATH", "ZZ9"])
+    for (let i = 0; i < 180; i++) codes.push(p + (1000 + i * 7) + "M");
+  const known = new Map();
+  const query = fakeSearch(codes);
+  assert.deepEqual(await sweep(query, known), []);
+  assert.deepEqual([...known.keys()].sort(), codes.sort());
+});
+test("sweep handles a code that is itself a prefix", async () => {
+  const codes = [
+    "AB",
+    ...Array.from({ length: 60 }, (_, i) => "AB" + (10 + i)),
+  ];
+  const known = new Map();
+  assert.deepEqual(await sweep(fakeSearch(codes), known), []);
+  assert.equal(known.size, 61);
+});
+test("details are unescaped once per layer and keep English spaces", () => {
+  const inner = `<span id="kczwmc">经济法</span><span id="kcdm">ECON3028M</span>
+    <span id="kcywmc">Economic Law</span><td class="label">课程简介</td>
+    <td><textarea name="kcjj">第一行
+A &lt; B &amp; C</textarea></td><td class="label">教学大纲</td>
+    <td><div class="jxdg-div"><style>td{x:1}</style><p>第一章</p><p>第二章</p></div></td>
+    <td class="label">英文课程简介</td><td><textarea name="ywkcjj">Basic law</textarea></td>
+    <td class="label">英文教学大纲</td><td><div></div></td>`;
+  const esc = (s) =>
+    s
+      .replaceAll("&", "&amp;")
+      .replaceAll("<", "&lt;")
+      .replaceAll('"', "&quot;");
+  const d = parseDetails(
+    `<input type="text" name="xkjjHtml" value="${esc(inner)}">`,
+  );
+  assert.equal(d.en, "Economic Law");
+  assert.equal(d.summaryZh, "第一行\nA < B & C");
+  assert.equal(d.summaryEn, "Basic law");
+  assert.equal(d.syllabusZh, "第一章\n第二章");
+  assert.equal(d.syllabusEn, "");
+});
+test("class rows drop personal status and placeholder dashes", () => {
+  const c = pickClass({
+    xkkh: "x",
+    sksj: "周一第1,2节<br/>周三第3节",
+    sfxz: "1",
+    mxdx: "--",
+  });
+  assert.equal(c.time, "周一第1,2节\n周三第3节");
+  assert.equal(c.audience, "");
+  assert.ok(!("sfxz" in c) && !("id" in c));
+  assert.equal(plain("a&nbsp;b"), "a b");
+  assert.equal(
+    plain("1.&ensp;&ldquo;x&rdquo; &mdash; y&sup2; &foo;"),
+    "1. “x” — y² &foo;",
+  );
+});
+test("the term and tabs come from the page, not from this year", () => {
+  const page = `<input type="hidden" id="xn" value="2031-2032"/>
+    <input type="hidden" id="xq" value="1"/><input id="nj" value="2030"/>
+    <input id="zydm" value="0001"/><ul>
+    <li title="通识选修课程"><a>通识</a><ul>
+    <li title="全部课程" kclbmc="通识选修" kcbs=""><a onclick="categroyClick(this,'xk_n','bl')">全部</a></li>
+    <li title="搜索引擎"><a onclick="categroyClick(this,'xk_9','bl')">搜索</a></li></ul></li></ul>`;
+  const t = readTerm(page);
+  assert.equal(t.xn + "-" + t.xq, "2031-2032-1");
+  assert.deepEqual(t.tabs, [
+    { dl: "xk_n", lx: "bl", xkmc: "通识选修", kcbs: "" },
+  ]);
+  assert.throws(() => readTerm("<html>closed</html>"), /course selection open/);
+});
+test("conversion keeps class details and reads odd weeks", () => {
+  const k = {
+    teacher: "甲\n乙",
+    term: "春",
+    time: "周一第1,2节\n周三第3节",
+    room: "A\nB",
+    exam: "",
+    places: "3/40",
+    textbook: "",
+    teachingMode: "全英文",
+    format: "",
+    audience: "",
+    international: "否",
+  };
+  const app = toApp({
+    year: "2031-2032",
+    semester: "2",
+    date: "2032-01-02T00:00:00Z",
+    courses: [
+      {
+        code: "AB1000M",
+        old: "",
+        zh: "例",
+        credits: "2.0",
+        weeklyHours: "2.0-0.0",
+        requires: false,
+        type: "",
+        group: "",
+        tag: "",
+        department: "化学系",
+        classes: [k, { ...k, term: "夏", time: "周一第1,2节{单周}" }],
+        details: null,
+      },
+    ],
+  });
+  const [a, b] = app.courses[0].sections;
+  assert.equal(app.semester, "春夏");
+  assert.equal(app.courses[0].credit, 2);
+  assert.deepEqual(a.meetings, [
+    { day: 0, start: 1, end: 2 },
+    { day: 2, start: 3, end: 3 },
+  ]);
+  assert.equal(a.teacher, "甲；乙");
+  assert.equal(a.teachingMode, "全英文");
+  assert.equal(a.places, "3/40");
+  assert.deepEqual(b.meetings, [{ day: 0, start: 1, end: 2, weeks: "odd" }]);
+  assert.equal(b.raw, "周一第1,2节{单周}");
+});

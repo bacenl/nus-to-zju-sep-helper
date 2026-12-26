@@ -1,0 +1,1363 @@
+import { projection, limit } from "./credits.mjs";
+import {
+  normalize,
+  assess,
+  ready,
+  related,
+  keywords,
+} from "./requirements.mjs";
+import {
+  days,
+  terms,
+  starts,
+  clock,
+  clash,
+  completed,
+  rank,
+  matches,
+  fitting,
+  readCodes,
+  findModules,
+  parseTime,
+} from "./core.mjs";
+import { departments, types, headings, englishPart } from "./zju.mjs";
+const $ = (s) => document.querySelector(s),
+  html = (s, v) => ($(s).innerHTML = v);
+const esc = (s) =>
+  String(s ?? "")
+    .replaceAll("&", "&amp;")
+    .replaceAll("<", "&lt;")
+    .replaceAll(">", "&gt;")
+    .replaceAll('"', "&quot;");
+const json = async (name) => (await fetch(name + ".json")).json();
+const pilot = await json("pilot"),
+  data = await json("local").catch(() => pilot);
+const nus = await json("nus").catch(() => ({ courses: [] }));
+const trees = await json("trees").catch(() => ({}));
+const byCode = new Map(
+  nus.courses.map((m) => {
+    m.rule = normalize(trees.year === nus.year ? trees.trees?.[m.code] : null);
+    return [m.code, m];
+  }),
+);
+// Older modules are missing from this year's list but still count as prerequisites.
+const older = new Set(
+  nus.courses.flatMap((m) =>
+    completed((m.prerequisite || "") + " " + (m.preclusion || "")).filter(
+      (code) => !byCode.has(code),
+    ),
+  ),
+);
+const known = new Set([...byCode.keys(), ...older]);
+const courses = data.courses.map((c, i) => ({
+  ...c,
+  // Older downloads may hold times that an earlier version could not read.
+  sections: c.sections.map((s) =>
+    s.meetings.length || !s.raw ? s : { ...s, meetings: parseTime(s.raw) },
+  ),
+  i,
+  title:
+    c.title ||
+    pilot.courses.find((p) => p.code === c.code && p.zh === c.zh)?.title ||
+    c.zh,
+}));
+const key =
+  "crossing-" +
+  data.year +
+  data.semester +
+  (data === pilot ? "-pilot" : "-local");
+let state = JSON.parse(
+  localStorage.getItem(key) || '{"picked":{},"notes":{},"maps":{},"times":{}}',
+);
+state.outlines ??= {};
+state.short ??= [];
+state.plans ??= [state.picked];
+state.active ??= 0;
+state.names ??= [];
+state.plans.forEach((_, i) => (state.names[i] ||= "Plan " + (i + 1)));
+state.picked = state.plans[state.active];
+state.legacy ??= {};
+for (const [key, arr] of Object.entries(state.maps)) {
+  if (arr.length > 1) {
+    state.legacy[key] = arr;
+    state.maps[key] = [];
+  }
+}
+let goals = completed(localStorage.getItem("targets") || ""),
+  scope = "all";
+const profile = JSON.parse(localStorage.getItem("nusProfile") || "{}");
+profile.current ??= [];
+profile.planned ??= [];
+profile.must ??= [];
+state.units ??= {};
+const priority = (code) =>
+  profile.must.includes(code) ? "Must have" : "Nice to have";
+function orderedTargets() {
+  return [...goals].sort(
+    (a, b) => +profile.must.includes(b) - +profile.must.includes(a),
+  );
+}
+const suggestions = new Map();
+const postings = new Map();
+for (const m of nus.courses) {
+  for (const w of new Set(m.title.toLowerCase().match(/[a-z]{3,}/g) || [])) {
+    if (!postings.has(w)) postings.set(w, []);
+    postings.get(w).push(m);
+  }
+}
+// related() needs every keyword, so the rarest one already narrows the search.
+function titlePool(c) {
+  const words = [...keywords(c.title)];
+  if (/计算机网络/.test(c.zh)) words.splice(0, words.length, "networks");
+  if (/计算机视觉/.test(c.zh)) words.splice(0, words.length, "vision");
+  return (
+    words
+      .map((w) => postings.get(w) || [])
+      .sort((a, b) => a.length - b.length)[0] || []
+  );
+}
+function candidates(c) {
+  if (!suggestions.has(c.code))
+    suggestions.set(
+      c.code,
+      rank(titlePool(c), c.title, "").filter(
+        (m) => related(c, m) && /^[A-Z]{2,6}[1-4]/.test(m.code),
+      ),
+    );
+  return [
+    ...new Set([
+      ...(state.maps[c.code] || []),
+      ...orderedTargets().filter(
+        (code) => byCode.has(code) && related(c, byCode.get(code)),
+      ),
+      ...suggestions.get(c.code).map((m) => m.code),
+    ]),
+  ]
+    .map((code) => byCode.get(code))
+    .filter(Boolean);
+}
+function possible(c) {
+  return candidates(c).filter((m) => ready(assess(m, done)));
+}
+// Before any modules are saved we cannot check prerequisites, so show every title match.
+const suggested = (c) => (done.length ? possible(c) : candidates(c));
+function fitNote(m) {
+  if (!done.length && (m.rule || m.prerequisite))
+    return "Prerequisites not checked";
+  return statusText(assess(m, done));
+}
+const statusText = (status) =>
+  status === "Codes met" ? "Prerequisites met" : status;
+function mappingRow(c) {
+  const code = state.maps[c.code]?.[0];
+  const row = (label, code, title, note, kind = "") =>
+    `<button class="association ${kind}" data-assoc="${c.i}"><span>${label}</span><strong>${esc(code)}${title ? " · " + esc(title) : ""}</strong><small>${esc(note)} ›</small></button>`;
+  if (code)
+    return row(
+      "Your NUS match",
+      code,
+      byCode.get(code)?.title,
+      goals.includes(code) ? priority(code) : "Change",
+      "mapped",
+    );
+  const all = candidates(c);
+  const wanted = all.find((m) => goals.includes(m.code));
+  const m = wanted || suggested(c)[0] || all[0];
+  return m
+    ? row(
+        wanted ? "May match a module you want" : "May match",
+        m.code,
+        m.title,
+        fitNote(m),
+      )
+    : `<button class="association none" data-assoc="${c.i}">+ Find an NUS match</button>`;
+}
+function card(c) {
+  const saved = state.short.includes(c.code);
+  // With the timetable filter on, show the class that fits, not just the first.
+  const free = filters.fits && !selected(c) ? openClasses(c)[0] : undefined;
+  const more = c.sections.length - 1;
+  const place = departments[c.department] || c.department;
+  return `<div class="course finderRow ${selected(c) ? "chosen" : ""}"><div class="info"><div class="meta"><b>${esc(c.code)}</b><span>${c.credit} ZJU credits</span>${place ? "<span>" + esc(place) + "</span>" : ""}</div><button class="link" data-open="${c.i}"><span lang="zh">${esc(c.zh)}</span>${c.zh !== c.title ? "<span>" + esc(c.title) + "</span>" : ""}</button><small>${esc(when(section(c, free)))}${more > 0 ? " · " + more + (more > 1 ? " more classes" : " more class") : ""}${c.requires ? " <em>Has ZJU prerequisites</em>" : ""}</small></div>
+ <div class="actions"><button class="star" data-star="${c.i}" aria-pressed="${saved}" title="${saved ? "Remove from saved" : "Save for later"}" aria-label="${saved ? "Unsave" : "Save"} ${esc(c.title)}">${saved ? "★" : "☆"}</button>${toggle(c)}</div>
+ ${mappingRow(c)}</div>`;
+}
+const outline = (c) => state.outlines[c.code] || c.outline || "";
+let done = completed(localStorage.getItem("completed") || ""),
+  term = data.semester[0],
+  demo = false;
+const sampleTimes = [
+  [0, 6],
+  [1, 2],
+  [3, 6],
+  [2, 9],
+  [1, 3],
+  [4, 2],
+  [0, 1],
+  [3, 10],
+];
+let example = Object.fromEntries(courses.slice(0, 4).map((c) => [c.code, 0]));
+const picked = () => (demo ? example : state.picked);
+const selected = (c) => Object.hasOwn(picked(), c.code);
+function section(c, index = picked()[c.code] ?? 0) {
+  if (demo) {
+    const [day, start] = sampleTimes[c.i % sampleTimes.length];
+    return {
+      term: data.semester,
+      meetings: [{ day, start, end: start + 2 }],
+      room: "Example only",
+    };
+  }
+  return (
+    c.sections[index] ||
+    state.times[c.code] || { term: data.semester, meetings: [] }
+  );
+}
+const termName = (t) => [...t].map((k) => terms[k]).join(" + ");
+const when = (s) =>
+  s.meetings
+    .map(
+      (m) =>
+        `${days[m.day]} ${clock(m)} (period ${span(m)}${m.weeks ? ", " + m.weeks + " weeks only" : ""})`,
+    )
+    .join(", ") ||
+  s.raw ||
+  "Time not listed";
+const span = (m) => (m.start === m.end ? m.start : m.start + "–" + m.end);
+const toggle = (c) => {
+  const on = selected(c),
+    name = esc(demo ? "example" : planName());
+  return `<button class="toggle ${on ? "added" : ""}" data-toggle="${c.i}" aria-label="${on ? "Remove" : "Add"} ${esc(c.title)} ${on ? "from" : "to"} ${name}">${on ? "✓ Added" : "+ Add"}</button>`;
+};
+const planName = (i = state.active) => state.names[i] || "Plan " + (i + 1);
+const sectionsOf = (c) =>
+  c.sections.length
+    ? c.sections
+    : state.times[c.code]
+      ? [state.times[c.code]]
+      : [];
+// Classes of this course that do not clash with the rest of the current plan.
+function openClasses(c, plan = state.picked) {
+  const taken = courses
+    .filter((x) => x !== c && Object.hasOwn(plan, x.code))
+    .map((x) => sectionsOf(x)[plan[x.code]])
+    .filter(Boolean);
+  return fitting(sectionsOf(c), taken);
+}
+function save() {
+  try {
+    localStorage.setItem(key, JSON.stringify(state));
+    localStorage.setItem("completed", done.join(" "));
+    localStorage.setItem("targets", goals.join(" "));
+    localStorage.setItem("nusProfile", JSON.stringify(profile));
+  } catch {
+    $("#status").textContent = "Browser storage full • changes unsaved";
+  }
+  render();
+}
+// Every finder filter. The AI chat can call search() with the same names.
+const noFilters = {
+  department: "",
+  type: "",
+  day: "",
+  time: "",
+  term: "",
+  credits: "",
+  language: "",
+  free: false,
+  timed: false,
+  fits: false,
+  outline: false,
+  wanted: false,
+};
+let filters = { ...noFilters },
+  shown = 40;
+function search({ text = "", scope = "all", ...f } = {}) {
+  const words = text.trim().toLowerCase().split(/\s+/).filter(Boolean);
+  const module = byCode.get(text.trim().toUpperCase());
+  const found = courses.filter((c) => {
+    if (scope === "short" && !state.short.includes(c.code)) return false;
+    if (!matches(c, sectionsOf(c), f)) return false;
+    if (f.outline && !outline(c)) return false;
+    if (words.length) {
+      const hay = [
+        c.code,
+        c.old,
+        c.zh,
+        c.title,
+        c.department,
+        departments[c.department],
+        ...(state.maps[c.code] || []),
+        ...c.sections.map((s) => s.teacher),
+      ]
+        .join(" ")
+        .toLowerCase();
+      if (
+        !words.every((w) => hay.includes(w)) &&
+        !(module && related(c, module))
+      )
+        return false;
+    }
+    if (f.fits && !openClasses(c).length) return false;
+    if (f.wanted && !wantedMatch(c)) return false;
+    return scope !== "ready" || state.maps[c.code]?.length || suggested(c).length;
+  });
+  // Modules the student asked for come first among possible matches.
+  return scope === "ready"
+    ? found.sort((a, b) => wantedMatch(b) - wantedMatch(a))
+    : found;
+}
+const wantedMatch = (c) =>
+  goals.length > 0 && candidates(c).some((m) => goals.includes(m.code));
+const kind = (value) =>
+  value
+    .split("/")
+    .map((x) => types[x] || x)
+    .join(" · ");
+const choices = {
+  department: ["Department", (v) => departments[v] || v],
+  day: ["Any day", (v) => days[v]],
+  time: [
+    "Any time",
+    (v) =>
+      ({
+        morning: "Morning (before 12:30)",
+        afternoon: "Afternoon (13:25–17:50)",
+        evening: "Evening (from 18:50)",
+      })[v],
+  ],
+  credits: [
+    "Any credits",
+    (v) =>
+      ({ "0-2": "Under 2", "2-3": "2 to 2.5", "3-99": "3 or more" })[v] +
+      " ZJU credits",
+  ],
+  term: [
+    "Any term",
+    (v) => (v.length > 1 ? "All of " : "Only ") + termName(v),
+  ],
+  type: ["Any course type", kind],
+  language: [
+    "Any teaching language",
+    (v) =>
+      ({ 全外文: "Taught in a foreign language", 双语: "Bilingual" })[v],
+  ],
+};
+const switches = {
+  fits: "Fits my timetable",
+  free: "No ZJU prerequisites",
+  timed: "Has class times",
+  outline: "Has a course outline",
+  wanted: "Matches a module I want",
+};
+function buildFilters() {
+  const distinct = (values) => [...new Set(values.filter(Boolean))];
+  const options = {
+    department: distinct(courses.map((c) => c.department)).sort((a, b) =>
+      choices.department[1](a).localeCompare(choices.department[1](b)),
+    ),
+    day: ["0", "1", "2", "3", "4", "5", "6"],
+    time: ["morning", "afternoon", "evening"],
+    credits: ["0-2", "2-3", "3-99"],
+    term: distinct(courses.flatMap((c) => c.sections.map((s) => s.term))),
+    type: distinct(
+      courses.flatMap((c) => [c.type, c.group && c.type + "/" + c.group]),
+    ).sort(),
+    language: ["全外文", "双语"].filter((v) =>
+      courses.some((c) => c.sections.some((s) => s.teachingMode?.includes(v))),
+    ),
+  };
+  const select = (name) => {
+    const [any, label] = choices[name];
+    // One option filters nothing.
+    if (options[name].length < (name === "language" ? 1 : 2)) return "";
+    return `<select data-filter="${name}" aria-label="${any}"><option value="">${name === "department" ? "All departments" : any}</option>${options[name]
+      .map((v) => {
+        const own = name === "department" && departments[v] ? " " + v : "";
+        return `<option value="${esc(v)}">${esc(label(v) + own)}</option>`;
+      })
+      .join("")}</select>`;
+  };
+  html(
+    "#filters",
+    `<div class="filterRow">${["department", "day", "time"].map(select).join("")}</div>
+    <div class="filterRow"><button data-switch="fits" aria-pressed="false">${switches.fits}</button><button id="moreBtn" aria-expanded="false" aria-controls="moreFilters">More filters</button></div>
+    <div id="moreFilters" hidden><div class="filterRow">${["language", "credits", "term", "type"].map(select).join("")}</div>
+    <div class="filterRow">${["free", "timed", "outline", "wanted"].map((k) => `<button data-switch="${k}" aria-pressed="false">${switches[k]}</button>`).join("")}</div></div>`,
+  );
+  $("#moreBtn").onclick = () => {
+    const open = $("#moreFilters").hidden;
+    $("#moreFilters").hidden = !open;
+    $("#moreBtn").setAttribute("aria-expanded", open);
+  };
+  document.querySelectorAll("[data-filter]").forEach(
+    (el) =>
+      (el.onchange = () => {
+        filters[el.dataset.filter] = el.value;
+        restart();
+      }),
+  );
+}
+function restart() {
+  shown = 40;
+  list();
+  $("#results").scrollTop = 0;
+}
+function list() {
+  const text = $("#search").value;
+  document
+    .querySelectorAll("[data-scope]")
+    .forEach((b) => b.setAttribute("aria-pressed", scope === b.dataset.scope));
+  $('[data-scope="short"]').textContent = state.short.length
+    ? "Saved (" + state.short.length + ")"
+    : "Saved";
+  document
+    .querySelectorAll("[data-switch]")
+    .forEach((b) => b.setAttribute("aria-pressed", filters[b.dataset.switch]));
+  document.querySelectorAll("[data-filter]").forEach((el) => {
+    el.value = filters[el.dataset.filter];
+    el.classList.toggle("on", !!el.value);
+  });
+  const items = search({ text, scope, ...filters });
+  const active = Object.keys(noFilters).filter((k) => filters[k]);
+  const hidden = active.filter((k) =>
+    $("#moreFilters").querySelector(`[data-filter="${k}"],[data-switch="${k}"]`),
+  ).length;
+  $("#moreBtn").textContent = "More filters" + (hidden ? ` (${hidden})` : "");
+  // Say what a time filter leaves out, since many classes have no listed time.
+  const untimed = ["day", "time", "timed", "fits", "term"].some(
+    (k) => filters[k],
+  )
+    ? search({
+        text,
+        scope,
+        ...filters,
+        day: "",
+        time: "",
+        term: "",
+        timed: false,
+        fits: false,
+      }).filter((c) => !sectionsOf(c).some((s) => s.meetings.length)).length
+    : 0;
+  const unchecked = courses.filter(
+    (c) =>
+      Object.hasOwn(state.picked, c.code) &&
+      !sectionsOf(c)[state.picked[c.code]]?.meetings.length,
+  ).length;
+  html(
+    "#hint",
+    (scope === "ready"
+      ? done.length
+        ? "ZJU courses with a title like an NUS module you can take. NUS makes the final decision."
+        : 'These match by title only. <button class="text" data-profile="done">Add your NUS modules</button> to check prerequisites.'
+      : scope === "short" && !state.short.length
+        ? "Press ☆ on a course to save it for later. Saving does not add it to a plan."
+        : "") +
+      (filters.wanted && !goals.length
+        ? ' <button class="text" data-profile="goals">Add the modules you want to map</button> first.'
+        : "") +
+      (untimed
+        ? ` ${untimed.toLocaleString("en")} ${untimed > 1 ? "courses have" : "course has"} no listed time and ${untimed > 1 ? "are" : "is"} hidden.`
+        : "") +
+      (filters.fits && unchecked
+        ? ` ${unchecked} in your plan ${unchecked > 1 ? "have" : "has"} no time, so we can't check for clashes with ${unchecked > 1 ? "them" : "it"}.`
+        : "") +
+      (filters.language
+        ? " ZJU often leaves the teaching language blank, so some courses may be missing."
+        : ""),
+  );
+  html(
+    "#active",
+    active
+      .map(
+        (k) =>
+          `<button data-clear="${k}" aria-label="Remove filter">${esc(switches[k] || choices[k][1](filters[k]))} ×</button>`,
+      )
+      .join("") +
+      (active.length > 1
+        ? '<button class="text" data-clear="all">Clear all</button>'
+        : ""),
+  );
+  $("#count").textContent =
+    items.length.toLocaleString("en") +
+    (items.length === 1 ? " course" : " courses");
+  html(
+    "#results",
+    items.slice(0, shown).map(card).join("") +
+      (items.length > shown
+        ? `<button id="more">Show more (${(items.length - shown).toLocaleString("en")} left)</button>`
+        : "") ||
+      "<p class=empty>No courses match. Remove a filter or try a shorter search.</p>",
+  );
+  if ($("#more"))
+    $("#more").onclick = () => {
+      shown += 40;
+      list();
+    };
+}
+function render() {
+  list();
+  html(
+    "#plan",
+    state.plans
+      .map(
+        (plan, i) =>
+          `<button data-plan="${i}" aria-pressed="${i === state.active}" ${demo ? "disabled" : ""}>${esc(planName(i))} <small>(${Object.keys(plan).length})</small></button>`,
+      )
+      .join(""),
+  );
+  for (const id of ["#copy", "#newPlan", "#editPlan"]) $(id).disabled = demo;
+  $("#historyBtn").textContent =
+    "My NUS modules" + (done.length ? " (" + done.length + ")" : "");
+  const all = courses.filter(selected),
+    active = all.filter((c) => section(c).term.includes(term)),
+    unknown = all.filter((c) => !section(c).meetings.length);
+  $("#year").textContent = data.year + "   /   " + termName(data.semester);
+  html(
+    "#terms",
+    [...data.semester]
+      .map(
+        (t) =>
+          `<button data-term="${t}" aria-pressed="${term === t}">${terms[t]}</button>`,
+      )
+      .join(""),
+  );
+  $('#views [data-view="week"]').textContent = "My plan (" + all.length + ")";
+  $("#sample").textContent = demo ? "Back to my plan" : "See an example";
+  $("#stats").textContent =
+    all.length +
+    (all.length === 1 ? " course   ·   " : " courses   ·   ") +
+    all.reduce((n, c) => n + c.credit, 0) +
+    " ZJU credits" +
+    (unknown.length ? "   ·   " + unknown.length + " without a time" : "");
+  renderOverview(all);
+  let warnings = [];
+  if (demo)
+    warnings.push(
+      "This is an example with made-up times. Your own plan is unchanged.",
+    );
+  for (let [i, c] of active.entries())
+    for (let b of active.slice(i + 1))
+      if (clash(section(c), section(b)))
+        warnings.push(
+          c.title + " and " + b.title + " clash in " + terms[term] + ".",
+        );
+  html("#alerts", warnings.map((w) => "<p>" + esc(w) + "</p>").join(""));
+  const blocks = active.flatMap((c) =>
+    section(c).meetings.map((m) => ({ ...m, c })),
+  );
+  const width = blocks.some((m) => m.day > 4) ? 7 : 5;
+  let grid =
+    "<small>Period</small>" +
+    days
+      .slice(0, width)
+      .map((d) => "<strong>" + d + "</strong>")
+      .join("");
+  for (let i = 1; i <= 13; i++)
+    grid +=
+      `<small><span>${starts[i - 1]}</span>${i}</small>` +
+      "<i></i>".repeat(width);
+  let events = "";
+  blocks.forEach((m) => {
+    const group = blocks.filter((x) => x.day === m.day),
+      lanes = [];
+    for (let x of group.sort((a, b) => a.start - b.start)) {
+      let lane = lanes.findIndex((end) => end < x.start);
+      x.lane = lane < 0 ? lanes.length : lane;
+      lanes[x.lane] = x.end;
+    }
+    const { c } = m;
+    events += `<button data-open="${c.i}" title="${esc(c.title + " · " + clock(m))}" class="block ${lanes.length > 1 || m.end === m.start ? "compact" : ""} c${c.i % 6}" style="grid-column:${m.day + 2};grid-row:${m.start + 1}/span ${m.end - m.start + 1};width:calc(${100 / lanes.length}% - 5px);margin-left:calc(${(m.lane * 100) / lanes.length}% + 2px)"><b>${esc(c.code)}</b><span>${esc(c.title)}</span><small>${m.weeks ? (m.weeks === "odd" ? "Odd weeks " : "Even weeks ") : ""}${esc(section(c).room)}</small></button>`;
+  });
+  $("#grid").style.setProperty("--n", width);
+  html(
+    "#grid",
+    "<div class=base>" +
+      grid +
+      "</div>" +
+      events +
+      (!blocks.length
+        ? '<div class="blank"><strong>' +
+          (all.length ? "Nothing to show this term" : "Your week goes here") +
+          "</strong><p>" +
+          (unknown.length
+            ? "ZJU lists no time for your selected courses. Press Add a time above."
+            : all.length
+              ? "Your classes are in the other term."
+              : "Courses you add appear at their class times.") +
+          "</p></div>"
+        : ""),
+  );
+  html(
+    "#draft",
+    all
+      .map((c) => {
+        const s = section(c),
+          code = state.maps[c.code]?.[0];
+        return `<div class="pick c${c.i % 6}"><button class="link" data-open="${c.i}">${esc(c.title)}</button><button class="remove" data-toggle="${c.i}" aria-label="Remove ${esc(c.title)} from ${esc(planName())}">×</button><small>${s.meetings.length ? esc(when(s) + " · " + termName(s.term)) : `Time not listed · <button class="text" data-times="${c.i}">Add a time</button>`}</small><small>${esc(c.code)} · <button class="text" data-assoc="${c.i}">${code ? "Maps to " + esc(code) : "Find an NUS match"}</button></small></div>`;
+      })
+      .join("") ||
+      `<ol class="steps"><li class="${done.length ? "ticked" : ""}"><button class="text" data-profile="done">Add your NUS modules</button> so we can check prerequisites.</li><li>Press <b>+ Add</b> on ZJU courses you like.</li><li>Check here for clashes and NUS units.</li></ol>`,
+  );
+  $("#source").textContent =
+    "ZJU • " +
+    data.date +
+    " • " +
+    courses.length +
+    " courses • " +
+    courses.filter((c) => c.sections.length).length +
+    " with section data. English titles are working translations. Clock times come from student-made calendars, not an official ZJU page. Check times, enrolment and exams in ZJU.";
+}
+// Read-only view for the chat panel. Private notes stay out.
+export const planner = () => ({
+  data,
+  courses,
+  nus,
+  byCode,
+  done,
+  goals,
+  plans: state.plans,
+  names: state.names,
+  active: state.active,
+  short: state.short,
+  maps: state.maps,
+  profile,
+  outline,
+  possible,
+  search,
+  openClasses,
+  sectionOf: (c, i) =>
+    c.sections[i] ||
+    state.times[c.code] || { term: data.semester, meetings: [] },
+  when,
+});
+// Changes suggested by the chat, applied only after the student presses a button.
+export function applyChange({
+  plan,
+  shortlist = [],
+  completed: taken = [],
+  targets = [],
+  mapping,
+}) {
+  const join = (a, b) => [...new Set([...a, ...b])];
+  demo = false;
+  done = join(done, taken);
+  profile.current = profile.current.filter((x) => !taken.includes(x));
+  profile.planned = profile.planned.filter((x) => !taken.includes(x));
+  goals = join(goals, targets);
+  state.short = join(state.short, shortlist);
+  if (mapping) {
+    state.maps[mapping.zju] = [mapping.nus];
+    delete state.legacy[mapping.zju];
+  }
+  if (!plan) return save();
+  state.plans.push(plan);
+  usePlan(state.plans.length - 1);
+}
+const modal = $("dialog");
+// English first, then ZJU's full text unchanged with our English beside its headings.
+function outlineHtml(text) {
+  const english = englishPart(text);
+  const lines = text.split("\n").map((line) => {
+    const label = headings[line.trim()] || departments[line.trim()];
+    return label
+      ? `${esc(line)} <span class="gloss">${esc(label)}</span>`
+      : esc(line);
+  });
+  return (
+    (english
+      ? `<div class="english"><b>English description from ZJU</b>\n${esc(english)}</div><b>Full course outline</b>\n`
+      : "") + lines.join("\n")
+  );
+}
+function show(content) {
+  html("article", content);
+  if (!modal.open) modal.showModal();
+  modal.scrollTop = 0;
+}
+function details(c, tab = 0) {
+  const s = section(c);
+  show(`<div class="intro"><b>${esc(c.code)} · ${c.credit} ZJU credits</b><h2>${esc(c.title)}</h2><p><span lang="zh">${esc(c.zh)}</span>${c.department ? " · " + esc(departments[c.department] || c.department) : ""}${c.old ? " · Old code " + esc(c.old) : ""}${c.requires ? " · Has ZJU prerequisites" : ""}</p></div>
+ <nav>${["Course outline", "Class times", "NUS mapping"].map((x, i) => '<button data-tab="' + i + '" aria-pressed="' + (i === 0) + '">' + x + "</button>").join("")}</nav>
+ <div class="pane">
+ <div class="line"><h3>Course outline</h3><button class="primary" id="pdf">Export outline PDF</button></div>
+ <div class="outline"></div>
+ <details id="import"><summary>Import ZJU course text</summary><p>Click ${esc(c.zh)} on ZJU and paste the full course details here. Include the title, English summary and assessment breakdown.</p><textarea id="paste" aria-label="ZJU course text"></textarea><button id="apply">Save outline</button><button id="discard">Remove pasted copy</button><p role="status" id="feedback"></p></details>
+ <details><summary>Private notes</summary><textarea id="notes" placeholder="Excluded from PDF" aria-label="Private notes">${esc(state.notes[c.code])}</textarea></details></div>
+ <div class="pane" hidden>
+ <p>${demo ? "Example only · " : ""}${esc(when(s))} · ${esc(termName(s.term))} · ${esc(s.teacher)} ${esc(s.room)}</p>
+ ${s.exam ? "Exam · " + esc(s.exam) : ""}
+ ${demo ? "" : c.sections.length ? c.sections.map((x, i) => `<button data-section="${i}" aria-pressed="${picked()[c.code] === i}">${picked()[c.code] === i ? "Selected" : "Choose"} · ${esc([x.teacher, when(x), termName(x.term)].filter(Boolean).join(" · "))}</button>`).join("") : `<form id="manual"><h3>ZJU lists no time yet. Add one yourself.</h3><select aria-label="Day">${days.map((d, i) => '<option value="' + i + '">' + d + "</option>").join("")}</select><select aria-label="Term">${[...new Set([data.semester, ...data.semester])].map((t) => '<option value="' + t + '">' + termName(t) + "</option>").join("")}</select> <select aria-label="Starts">${starts.map((t, i) => `<option value="${i + 1}">${t} (period ${i + 1})</option>`).join("")}</select> to <select aria-label="Ends">${starts.map((t, i) => `<option value="${i + 1}" ${i === 2 ? "selected" : ""}>${clock({ start: i + 1, end: i + 1 }).split("–")[1]} (period ${i + 1})</option>`).join("")}</select> <button>Add time</button></form>${state.times[c.code] ? '<button id="reset">Clear times I added</button>' : ""}`}
+ <button class="primary" data-toggle="${c.i}">${selected(c) ? "Remove from" : "Add to"} ${esc(demo ? "example" : planName())}</button>
+ </div><div class="mapping pane" hidden>
+ <h3>Which NUS module could this replace?</h3><p>Pick one for your own planning. NUS makes the final decision. <a target="_blank" rel="noreferrer" href="https://www.comp.nus.edu.sg/programmes/ug/beyond/global/course-mappings/">NUS Computing rules ↗</a></p>
+ <div id="saved"></div><input id="query" type="search" placeholder="Find NUS modules by title or code" aria-label="Search NUS"><div id="matches"></div></div>`);
+  $("#notes").oninput = (e) => {
+    state.notes[c.code] = e.target.value;
+    save();
+  };
+  const tabs = [...document.querySelectorAll("[data-tab]")];
+  function switchPane(i) {
+    tabs.forEach((button, k) => button.setAttribute("aria-pressed", k === i));
+    document
+      .querySelectorAll(".pane")
+      .forEach((pane, k) => (pane.hidden = k !== i));
+  }
+  tabs.forEach((button, k) => (button.onclick = () => switchPane(k)));
+  switchPane(tab);
+  function refresh() {
+    const value = outline(c);
+    html(
+      ".outline",
+      value
+        ? outlineHtml(value)
+        : "This course has no saved outline yet. Import the text from ZJU below.",
+    );
+    $("#pdf").disabled = !value;
+    $("#paste").value = value;
+    $("#discard").hidden = !state.outlines[c.code];
+    $("#import").open = !value;
+  }
+  refresh();
+  $("#apply").onclick = () => {
+    const value = $("#paste").value.trim();
+    if (
+      !value.includes(c.zh) &&
+      !value.includes(c.code) &&
+      !(c.old && value.includes(c.old))
+    )
+      return ($("#feedback").textContent =
+        "Include the Chinese title or course code so the outline matches this course.");
+    if (/已获得学分|选课搜索引擎|统一身份认证/.test(value) || value.length < 30)
+      return ($("#feedback").textContent =
+        "Paste only the complete course detail panel.");
+    state.outlines[c.code] = value;
+    save();
+    refresh();
+  };
+  $("#discard").onclick = () => {
+    delete state.outlines[c.code];
+    save();
+    refresh();
+  };
+  $("#pdf").onclick = () => {
+    if (!outline(c)) return;
+    const name = document.title;
+    document.title = c.code + " " + c.zh + " - Course outline";
+    html(
+      "#printout",
+      `<b>ZHEJIANG UNIVERSITY &nbsp; / &nbsp; ${esc(data.year)}</b><h1>${esc(c.zh)}</h1><h2>${esc(c.title)}</h2><p>${esc(c.code)} · ${esc(c.old)} · ${c.credit} ZJU credits · ${state.outlines[c.code] ? "Imported text" : "ZJU course details"}</p><div class="outline">${outlineHtml(outline(c))}</div>`,
+    );
+    modal.close();
+    window.addEventListener(
+      "afterprint",
+      () => {
+        document.title = name;
+        $("#printout").replaceChildren();
+        modal.showModal();
+      },
+      { once: true },
+    );
+    window.print();
+  };
+  if ($("#manual"))
+    $("#manual").onsubmit = (e) => {
+      e.preventDefault();
+      const [d, t, a, b] = Array.from(e.target.elements);
+      if (+a.value > +b.value) return alert("The end must come after the start.");
+      const prev = state.times[c.code];
+      if (prev && prev.term !== t.value)
+        return alert("Clear the times you added before changing the term.");
+      state.times[c.code] = {
+        term: t.value,
+        room: "Manual",
+        meetings: [
+          ...(prev?.meetings || []),
+          { day: +d.value, start: +a.value, end: +b.value },
+        ],
+      };
+      state.picked[c.code] = 0;
+      term = t.value[0];
+      save();
+      details(c, 1);
+    };
+  if ($("#reset"))
+    $("#reset").onclick = () => {
+      delete state.times[c.code];
+      save();
+      details(c, 1);
+    };
+  document.querySelectorAll("[data-section]").forEach(
+    (b) =>
+      (b.onclick = () => {
+        state.picked[c.code] = +b.dataset.section;
+        term = section(c).term[0];
+        save();
+        details(c, 1);
+      }),
+  );
+  mappingPanel(c);
+}
+document.addEventListener("click", (e) => {
+  const b = e.target.closest("button")?.dataset;
+  if (!b) return;
+  if (b.assoc != null) {
+    const c = courses[b.assoc];
+    details(c, 2);
+  }
+  if (b.star != null) {
+    let code = courses[b.star].code;
+    state.short = state.short.includes(code)
+      ? state.short.filter((x) => x !== code)
+      : [...state.short, code];
+    save();
+  }
+  if (b.scope) {
+    scope = b.scope;
+    restart();
+  }
+  if (b.switch) {
+    filters[b.switch] = !filters[b.switch];
+    restart();
+  }
+  if (b.clear) {
+    if (b.clear === "all") filters = { ...noFilters };
+    else filters[b.clear] = noFilters[b.clear];
+    restart();
+  }
+  if (b.plan) usePlan(+b.plan);
+  if (b.profile) editProfile(b.profile);
+  if (b.times != null) details(courses[b.times], 1);
+  if (b.view) {
+    document.body.dataset.view = b.view;
+    document
+      .querySelectorAll("[data-view]")
+      .forEach((x) =>
+        x.setAttribute("aria-pressed", x.dataset.view === b.view),
+      );
+  }
+  if (b.open != null) details(courses[b.open]);
+  if (b.term) {
+    term = b.term;
+    render();
+  }
+  if (b.toggle != null) {
+    let c = courses[b.toggle];
+    if (selected(c)) delete picked()[c.code];
+    else {
+      // Prefer a class that fits what is already in the plan.
+      picked()[c.code] = demo ? 0 : (openClasses(c)[0] ?? 0);
+      if (!section(c).term.includes(term)) term = section(c).term[0];
+    }
+    modal.close();
+    save();
+  }
+});
+function usePlan(i) {
+  state.active = i;
+  state.picked = state.plans[i];
+  save();
+}
+function addPlan(content) {
+  let n = state.plans.length + 1;
+  while (state.names.includes("Plan " + n)) n++;
+  state.plans.push(content);
+  state.names.push("Plan " + n);
+  usePlan(state.plans.length - 1);
+}
+$("#newPlan").onclick = () => addPlan({});
+$("#copy").onclick = () => addPlan({ ...state.picked });
+$("#editPlan").onclick = () => {
+  show(`<h2>Edit ${esc(planName())}</h2><form id="planForm"><label>Name <input id="planName" maxlength="30" required value="${esc(planName())}"></label><button class="primary">Save name</button></form>
+  ${state.plans.length > 1 ? '<button id="deletePlan" class="danger">Delete this plan</button>' : ""}`);
+  $("#planForm").onsubmit = (e) => {
+    e.preventDefault();
+    state.names[state.active] = $("#planName").value.trim() || planName();
+    save();
+    modal.close();
+  };
+  if ($("#deletePlan"))
+    $("#deletePlan").onclick = (e) => {
+      if (!e.target.dataset.sure) {
+        e.target.dataset.sure = "yes";
+        e.target.textContent = "Press again to delete. This can't be undone.";
+        return;
+      }
+      state.plans.splice(state.active, 1);
+      state.names.splice(state.active, 1);
+      usePlan(0);
+      modal.close();
+    };
+};
+$("#historyBtn").onclick = () => editProfile();
+$("#close").onclick = () => modal.close();
+modal.onclick = (e) => {
+  if (
+    e.target === modal &&
+    (e.clientX < modal.getBoundingClientRect().left ||
+      e.clientX > modal.getBoundingClientRect().right)
+  )
+    modal.close();
+};
+$("#sample").onclick = () => {
+  demo = !demo;
+  render();
+};
+
+$("#search").oninput = restart;
+buildFilters();
+render();
+function mappingPanel(c) {
+  const staged = new Set(done);
+  const saved = () => state.maps[c.code]?.[0];
+  let focus;
+  function graph(node, trail = []) {
+    if (!node) return "";
+    if (node.code) {
+      const child = byCode.get(node.code);
+      const expand =
+        child?.rule && !trail.includes(node.code) && trail.length < 3;
+      return `<div class="leaf"><label title="${esc(child?.title)}"><input type="checkbox" data-node="${esc(node.code)}" ${staged.has(node.code) ? "checked" : ""}> ${esc(node.code)} ${node.grade ? "<small>≥ " + esc(node.grade) + "</small>" : ""}</label>${expand ? "<details><summary>Earlier requirements</summary>" + graph(child.rule, [...trail, node.code]) + "</details>" : ""}</div>`;
+    }
+    return (
+      "<fieldset><legend>" +
+      (node.min === node.children.length
+        ? "All required"
+        : node.min === 1
+          ? "Any one"
+          : "Any " + node.min) +
+      "</legend>" +
+      node.children.map((x) => graph(x, trail)).join("") +
+      "</fieldset>"
+    );
+  }
+  function choose(code) {
+    if (code) state.maps[c.code] = [code];
+    else state.maps[c.code] = [];
+    delete state.legacy[c.code];
+    focus = null;
+    save();
+    match();
+  }
+  function check() {
+    const status = assess(focus, [...staged]);
+    $("#progress").textContent =
+      statusText(status) + " · Check grades and faculty restrictions separately.";
+    $("#confirm").disabled = !ready(status);
+    $("#saveNodes").disabled =
+      staged.size === done.length && done.every((x) => staged.has(x));
+  }
+  function open(m) {
+    focus = m;
+    html(
+      "#matches",
+      `<button id="back">← Candidates</button><h3>${esc(m.code + " · " + m.title)}</h3>
+  <p>${esc(m.description)}</p><p>${esc(m.units)} units · <a href="https://nusmods.com/courses/${encodeURIComponent(m.code)}" target="_blank" rel="noreferrer">NUSMods ↗</a></p>
+  <h3>Prerequisites</h3><p>Tick courses you completed. Earlier requirements are for reference. Only the direct requirements count for this mapping.</p>
+  ${!m.rule && m.prerequisite ? '<button id="fetchTree">Look up prerequisite graph on NUSMods</button>' : ""}
+  <div class="tree">${graph(m.rule, [m.code]) || esc(m.prerequisite || "No prerequisites listed.")}</div>
+  ${m.rule ? "<details><summary>Full requirement text</summary>" + esc(m.prerequisite) + "</details>" : ""}
+  <p>Preclusions · ${esc(m.preclusion || "None listed")}</p><p id="progress" role="status"></p>
+  <div class="decision"><button id="saveNodes">Save ticks to My NUS modules</button><button class="primary" id="confirm">${saved() ? "Replace " + esc(saved()) : "Confirm mapping"}</button></div>
+  <p id="notice">Confirming a mapping does not save your ticks.</p>`,
+    );
+    const fetchTree = $("#fetchTree");
+    if (fetchTree)
+      fetchTree.onclick = async () => {
+        fetchTree.disabled = true;
+        fetchTree.textContent = "Checking NUSMods…";
+        try {
+          // The local server asks NUSMods for us. A hosted page has no server.
+          const local = ["127.0.0.1", "localhost"].includes(location.hostname);
+          const response = local
+            ? await fetch("/requirements/" + m.code, {
+                headers: { "X-Crossing": "lookup" },
+              })
+            : await fetch(
+                `https://api.nusmods.com/v2/${nus.year}/modules/${m.code}.json`,
+              );
+          if (!response.ok) throw Error();
+          const found = await response.json();
+          m.rule = normalize(local ? found.tree : found.prereqTree);
+          if (!m.rule) {
+            fetchTree.textContent = "Complex rule · Check the text below";
+            return;
+          }
+          if (fetchTree.isConnected) {
+            open(m);
+            list();
+          }
+        } catch {
+          fetchTree.textContent = "Lookup failed · Retry";
+          fetchTree.disabled = false;
+        }
+      };
+    $("#back").onclick = () => {
+      focus = null;
+      match();
+    };
+    document.querySelectorAll("[data-node]").forEach(
+      (box) =>
+        (box.onchange = () => {
+          box.checked
+            ? staged.add(box.dataset.node)
+            : staged.delete(box.dataset.node);
+          document
+            .querySelectorAll("[data-node]")
+            .forEach(
+              (other) => (other.checked = staged.has(other.dataset.node)),
+            );
+          $("#notice").textContent =
+            "Your ticks are not saved yet.";
+          check();
+        }),
+    );
+    $("#saveNodes").onclick = () => {
+      done = [...staged];
+      settle(done);
+      save();
+      check();
+      $("#notice").textContent = "Saved to My NUS modules. Your mapping is unchanged.";
+    };
+    $("#confirm").onclick = () => {
+      if (ready(assess(m, [...staged]))) choose(m.code);
+    };
+    check();
+  }
+  function match() {
+    const code = saved(),
+      q = $("#query").value.trim();
+    html(
+      "#saved",
+      code
+        ? `<div class="line"><strong>${esc(code)} · ${esc(byCode.get(code)?.title)}</strong><button id="clearMap">Remove mapping</button></div>`
+        : "No NUS module chosen yet. You can still add this course to your plan.",
+    );
+    if (code) $("#clearMap").onclick = () => choose(null);
+    const targetCodes = [...orderedTargets(), ...(state.legacy[c.code] || [])];
+    const results = q
+      ? rank(nus.courses, c.title, q)
+      : [
+          ...new Map(
+            [
+              ...targetCodes.map((code) => byCode.get(code)).filter(Boolean),
+              ...candidates(c),
+            ].map((m) => [m.code, m]),
+          ).values(),
+        ];
+    html(
+      "#matches",
+      results
+        .map((m) => {
+          const status = assess(m, done);
+          return `<div class="candidate"><button class="link" data-review="${esc(m.code)}">${esc(m.code + " · " + m.title)}</button><small>${code === m.code ? "Your choice" : goals.includes(m.code) ? "You want this · " + priority(m.code) : q ? "Search result" : state.legacy[c.code]?.includes(m.code) ? "Previous candidate" : "Similar title"} · ${statusText(status)}</small><div><button data-review="${esc(m.code)}">Check prerequisites</button>${ready(status) && code !== m.code ? '<button class="primary" data-pick="' + esc(m.code) + '">' + (code ? "Replace " + esc(code) : "Map to " + esc(m.code)) + "</button>" : ""}</div></div>`;
+        })
+        .join("") ||
+        (nus.courses.length
+          ? "Search for a NUS code or title."
+          : "Run node nus.mjs to load NUS data."),
+    );
+    document
+      .querySelectorAll("[data-review]")
+      .forEach(
+        (btn) => (btn.onclick = () => open(byCode.get(btn.dataset.review))),
+      );
+    document
+      .querySelectorAll("[data-pick]")
+      .forEach((btn) => (btn.onclick = () => choose(btn.dataset.pick)));
+  }
+  $("#query").oninput = match;
+  match();
+}
+// A module has one study status, so adding it to one list takes it off the others.
+function settle(list) {
+  if (list !== done) done = done.filter((x) => !list.includes(x));
+  for (const name of ["current", "planned"])
+    if (list !== profile[name])
+      profile[name] = profile[name].filter((x) => !list.includes(x));
+}
+const lists = {
+  done: {
+    label: "Completed",
+    help: "Modules you have passed. These decide which prerequisites you meet.",
+    get: () => done,
+    set: (codes) => settle((done = codes)),
+  },
+  current: {
+    label: "Taking now",
+    help: "Not counted as prerequisites until you move them to Completed.",
+    get: () => profile.current,
+    set: (codes) => settle((profile.current = codes)),
+  },
+  goals: {
+    label: "Want to map",
+    help: "NUS modules you hope to replace with a ZJU course. Star the ones you must have.",
+    get: () => goals,
+    set: (codes) => {
+      goals = codes;
+      profile.must = profile.must.filter((x) => goals.includes(x));
+    },
+  },
+  planned: {
+    label: "Later at NUS",
+    help: "Modules you will take at NUS after your exchange.",
+    get: () => profile.planned,
+    set: (codes) => settle((profile.planned = codes)),
+  },
+};
+function editProfile(tab = "done") {
+  let rows = [],
+    at = 0;
+  show(`<h2>My NUS modules</h2><p>Saved as you go, only in this browser.</p>
+  <div class="tabs" id="lists"></div><p id="listHelp"></p>
+  <input id="moduleSearch" type="search" role="combobox" aria-expanded="false" aria-controls="moduleMatches" autocomplete="off" aria-label="Search NUS modules" placeholder="Search NUS modules by name or code">
+  <div id="moduleMatches" role="listbox" aria-label="NUS modules" hidden></div>
+  <div id="pickNote" role="status"></div>
+  <ul id="moduleList"></ul>
+  <details id="bulk"><summary>Fill it in from my transcript or NUSMods</summary><p>Open your transcript or NUSMods timetable link, select everything and paste it here. We keep only the module codes. Grades and other text are not saved.</p><textarea id="bulkText" aria-label="Pasted text"></textarea><div class="decision"><button id="bulkAdd" class="primary">Add modules</button><label class="upload">or open a text file <input id="importCodes" type="file" accept=".csv,.txt"></label></div></details>
+  <div class="decision"><button id="store" class="primary">Done</button></div>`);
+  const box = $("#moduleSearch"),
+    panel = $("#moduleMatches");
+  const name = (code) => byCode.get(code)?.title || "Not offered this year";
+  const has = (code) => lists[tab].get().includes(code);
+  function put(codes) {
+    lists[tab].set([...new Set([...lists[tab].get(), ...codes])]);
+    save();
+    draw();
+  }
+  function drop(code) {
+    lists[tab].set(lists[tab].get().filter((x) => x !== code));
+    save();
+    draw();
+  }
+  function draw() {
+    html(
+      "#lists",
+      Object.entries(lists)
+        .map(
+          ([id, l]) =>
+            `<button data-list="${id}" aria-pressed="${id === tab}">${l.label} <small>${l.get().length}</small></button>`,
+        )
+        .join(""),
+    );
+    $("#listHelp").textContent = lists[tab].help;
+    html(
+      "#moduleList",
+      lists[tab]
+        .get()
+        .map((code) => {
+          const must = profile.must.includes(code);
+          return `<li><span><strong>${esc(code)}</strong> ${esc(name(code))}</span>${tab === "goals" ? `<button data-must="${esc(code)}" aria-pressed="${must}">${must ? "★ Must have" : "☆ Must have"}</button>` : ""}<button class="remove" data-drop="${esc(code)}" aria-label="Remove ${esc(code)}">×</button></li>`;
+        })
+        .join("") || "<li class=empty>Nothing here yet.</li>",
+    );
+    results();
+  }
+  function results() {
+    const q = box.value.trim();
+    rows = findModules(nus.courses, q);
+    // An older module can be added by its full code.
+    if (older.has(q.toUpperCase()))
+      rows.unshift({ code: q.toUpperCase(), title: "Not offered this year" });
+    at = Math.min(at, Math.max(0, rows.length - 1));
+    panel.hidden = !q || !rows.length;
+    box.setAttribute("aria-expanded", !panel.hidden);
+    html(
+      "#moduleMatches",
+      rows
+        .map(
+          (m, i) =>
+            `<button role="option" id="opt${i}" aria-selected="${i === at}" data-pickmod="${esc(m.code)}" class="${has(m.code) ? "on" : ""}"><strong>${esc(m.code)}</strong><span>${esc(m.title)}</span><small>${has(m.code) ? "✓ Added" : "+ Add"}</small></button>`,
+        )
+        .join(""),
+    );
+    if (panel.hidden) box.removeAttribute("aria-activedescendant");
+    else box.setAttribute("aria-activedescendant", "opt" + at);
+  }
+  // Report every code we could not place, with one-press corrections.
+  function bulk(text) {
+    const { found, unknown } = readCodes(text, known);
+    const fresh = found.filter((code) => !has(code));
+    if (found.length) put(found);
+    note(
+      found.length
+        ? `Added ${fresh.length} ${fresh.length === 1 ? "module" : "modules"} to ${lists[tab].label}.${found.length > fresh.length ? " The rest were already there." : ""}`
+        : unknown.length
+          ? ""
+          : "No module codes found in that text.",
+      unknown,
+    );
+    return found.length + unknown.length > 0;
+  }
+  function note(message, unknown = []) {
+    html(
+      "#pickNote",
+      (message ? "<p>" + esc(message) + "</p>" : "") +
+        unknown
+          .map(
+            ({ code, near }) =>
+              `<p class="unsure"><strong>${esc(code)}</strong> isn't an NUS module we know. ${near.map((x) => `<button data-fix="${esc(x)}">Use ${esc(x)}</button>`).join(" ")} <button data-fix="">Ignore</button></p>`,
+          )
+          .join(""),
+    );
+  }
+  function enter() {
+    const q = box.value.trim();
+    if (!q) return;
+    const listed = readCodes(q, known);
+    const several = listed.found.length + listed.unknown.length > 1;
+    if (several || !rows.length) {
+      if (!bulk(q)) note(`No NUS module matches “${q}”.`);
+    } else {
+      if (!has(rows[at].code)) put([rows[at].code]);
+      note(`Added ${rows[at].code} to ${lists[tab].label}.`);
+    }
+    box.value = "";
+    at = 0;
+    results();
+  }
+  box.oninput = () => {
+    at = 0;
+    results();
+  };
+  box.onkeydown = (e) => {
+    if (e.isComposing) return;
+    if (e.key === "Enter") enter();
+    else if (e.key === "ArrowDown" || e.key === "ArrowUp") {
+      at += e.key === "ArrowDown" ? 1 : -1;
+      at = Math.max(0, Math.min(rows.length - 1, at));
+      results();
+      $("#opt" + at)?.scrollIntoView({ block: "nearest" });
+    } else if (e.key === "Escape" && box.value) {
+      box.value = "";
+      results();
+    } else return;
+    e.preventDefault();
+  };
+  box.onpaste = (e) => {
+    const text = e.clipboardData.getData("text");
+    const { found, unknown } = readCodes(text, known);
+    if (found.length + unknown.length < 2) return;
+    e.preventDefault();
+    bulk(text);
+  };
+  $("#bulkAdd").onclick = () => {
+    if (bulk($("#bulkText").value)) $("#bulkText").value = "";
+    $("#pickNote").scrollIntoView({ block: "center" });
+  };
+  $("#importCodes").onchange = async (e) => {
+    if (e.target.files.length) bulk(await e.target.files[0].text());
+    e.target.value = "";
+    $("#pickNote").scrollIntoView({ block: "center" });
+  };
+  $("article").onclick = (e) => {
+    const target = e.target.closest("button"),
+      b = target?.dataset;
+    if (!b || !$("#lists")) return;
+    if (b.list) {
+      tab = b.list;
+      note("");
+      draw();
+      $(`[data-list="${tab}"]`).focus();
+    }
+    if (b.pickmod) {
+      const top = panel.scrollTop;
+      at = rows.findIndex((m) => m.code === b.pickmod);
+      has(b.pickmod) ? drop(b.pickmod) : put([b.pickmod]);
+      note("");
+      panel.scrollTop = top;
+      box.focus();
+    }
+    if (b.drop) {
+      drop(b.drop);
+      note(`Removed ${b.drop}.`);
+    }
+    if (b.must) {
+      profile.must = profile.must.includes(b.must)
+        ? profile.must.filter((x) => x !== b.must)
+        : [...profile.must, b.must];
+      save();
+      draw();
+    }
+    if (b.fix != null) {
+      target.closest("p").remove();
+      if (b.fix) put([b.fix]);
+    }
+  };
+  $("#store").onclick = () => modal.close();
+  if (!nus.courses.length)
+    note("The NUS module list isn't loaded. Type full codes and press Enter.");
+  draw();
+  box.focus();
+}
+function renderOverview(all) {
+  const p = projection(all, state.maps, state.units, state.ratio);
+  const missing = orderedTargets().filter(
+    (code) => !all.some((c) => state.maps[c.code]?.includes(code)),
+  );
+  const summary = goals.length
+    ? `<button id="priorities"><b>${goals.length - missing.length}/${goals.length} modules you want are covered</b><small>${missing.length ? "Still missing · " + esc(missing.map((x) => x + (profile.must.includes(x) ? " ★" : "")).join(", ")) : "All matched in this plan"} ›</small></button>`
+    : `<button id="priorities"><b>Which NUS modules do you want to map?</b><small>Add them to track what's covered ›</small></button>`;
+  html(
+    "#overview",
+    summary +
+      `<button id="credits"><b>${p.estimated ? "Estimated" : "Entered"} · ${p.total} / ${limit} NUS units</b><small>${p.over ? p.over + " over cap" : p.duplicates.length ? "Two courses map to the same module" : p.missing ? p.missing + (p.missing > 1 ? " mapped courses need" : " mapped course needs") + " NUS units" : "Credit calculator"} ›</small></button>`,
+  );
+  $("#priorities").onclick = () => editProfile("goals");
+  $("#credits").onclick = () => creditDialog(all);
+}
+function creditDialog(all) {
+  const units = { ...state.units },
+    ratio = state.ratio || { zju: 1.6, nus: 2.5 };
+  show(`<b>${esc(planName())}</b><h2>Credit calculator</h2>
+ <p>Use the <a target="_blank" rel="noreferrer" href="https://myportal.nus.edu.sg/studentportal/academics/ug/">NUS SEP calculator ↗</a> for Zhejiang University. Enter the rounded NUS units for each ZJU course. Only courses with a chosen NUS match count.</p>
+ <form id="calc">
+ <label><input type="checkbox" id="scenario" ${state.ratio ? "checked" : ""}> Estimate missing values using my own ratio</label>
+ <div id="ratioRow"><input id="zRate" aria-label="ZJU credits" type="number" min="0.01" max="100" step="0.01" value="${ratio.zju}" required> ZJU credits = <input id="nRate" aria-label="NUS units" type="number" min="0.01" max="100" step="0.01" value="${ratio.nus}" required> NUS units
+ <p>Unofficial scenario. Each course rounds up separately. Entered values take precedence.</p><p id="math"></p></div>
+ <div id="creditRows">${all.map((c) => `<label class="priorityRow"><span><strong>${esc(c.title)}</strong><small>${c.credit} ZJU · ${esc(state.maps[c.code]?.[0] || "No NUS match · not counted")}</small></span><span><input aria-label="Units for ${esc(c.code)}" data-credit="${esc(c.code)}" type="number" min="1" max="100" step="1" value="${units[c.code] ?? ""}" placeholder="—"> <small>NUS units</small></span></label>`).join("") || "<p>Add courses to this plan first.</p>"}</div>
+ <div id="forecast" role="status"></div>
+ <p>Approval, passing results and faculty adjustments still apply. The SEP limit is 24 units. <a href="https://www.science.nus.edu.sg/wp-content/uploads/2026/11/Credit-Transfer-Policy-for-students_20261111.pdf#page=8" target="_blank" rel="noreferrer">NUS policy, pp. 8–13 ↗</a></p>
+ <button class="primary">Save calculator settings</button></form>`);
+  const form = $("#calc");
+  function update() {
+    const use = $("#scenario").checked;
+    $("#ratioRow").hidden = !use;
+    $("#zRate").disabled = $("#nRate").disabled = !use;
+    const r = use ? { zju: +$("#zRate").value, nus: +$("#nRate").value } : null;
+    if (use && form.checkValidity())
+      $("#math").textContent =
+        "Example · 3 ZJU credits × " +
+        (r.nus / r.zju).toFixed(4) +
+        " ≈ " +
+        ((3 * r.nus) / r.zju).toFixed(3) +
+        " → " +
+        Math.ceil((3 * r.nus) / r.zju - 1e-10) +
+        " NUS units.";
+    const fields = [...document.querySelectorAll("[data-credit]")];
+    fields.forEach((el) => {
+      if (el.value) units[el.dataset.credit] = +el.value;
+      else delete units[el.dataset.credit];
+    });
+    const p = projection(all, state.maps, units, r);
+    fields.forEach(
+      (el, i) =>
+        (el.placeholder =
+          p.rows[i].value == null ? "—" : "~" + p.rows[i].value),
+    );
+    html(
+      "#forecast",
+      `<strong>${p.estimated ? "Estimated" : "Entered"} subtotal · ${p.total} / ${limit} units</strong>${p.over ? p.over + " units above the limit. Choose fewer transfers." : p.remaining + " units below the limit."}${p.missing ? "<p>Missing values for " + p.missing + " mapped courses.</p>" : ""}${p.duplicates.length ? "<p>Matched twice, so not counted · " + esc(p.duplicates.join(", ")) + ". Choose one alternative in this plan.</p>" : ""}`,
+    );
+    return r;
+  }
+  form.oninput = update;
+  update();
+  form.onsubmit = (e) => {
+    e.preventDefault();
+    state.ratio = update();
+    state.units = units;
+    save();
+    modal.close();
+  };
+}

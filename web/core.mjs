@@ -1,0 +1,206 @@
+export const days = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"];
+export const terms = { 春: "Spring", 夏: "Summer", 秋: "Autumn", 冬: "Winter" };
+export function parseTime(raw) {
+  const clean = raw.replace(/[\s;；]/g, "");
+  // {单周} and {双周} mean odd and even teaching weeks.
+  const pattern =
+    /(?:周|星期)([一二三四五六日天])第([\d,，、-]+)节(?:\{([单双])周\})?/g;
+  if (clean.replace(pattern, "")) return [];
+  const items = [];
+  for (const [, day, nums, week] of clean.matchAll(pattern)) {
+    let periods = [];
+    const weeks = { 单: "odd", 双: "even" }[week];
+    for (let part of nums.split(/[,，、]/)) {
+      if (!/^\d+(-\d+)?$/.test(part)) return [];
+      let [a, b = a] = part.split("-").map(Number);
+      if (a < 1 || b > 13 || a > b) return [];
+      for (let n = a; n <= b; n++) periods.push(n);
+    }
+    for (let p of periods) {
+      let d = "一二三四五六日".indexOf(day.replace("天", "日")),
+        last = items.at(-1);
+      if (last?.day === d && last.end + 1 === p && last.weeks === weeks)
+        last.end = p;
+      else
+        items.push({ day: d, start: p, end: p, ...(weeks ? { weeks } : {}) });
+    }
+  }
+  return items;
+}
+export function clash(a, b) {
+  return (
+    [...a.term].some((t) => b.term.includes(t)) &&
+    a.meetings.some((x) =>
+      b.meetings.some(
+        (y) =>
+          x.day === y.day &&
+          x.start <= y.end &&
+          y.start <= x.end &&
+          // Odd-week and even-week classes never meet.
+          !(x.weeks && y.weeks && x.weeks !== y.weeks),
+      ),
+    )
+  );
+}
+export function completed(s) {
+  return [
+    ...new Set(s.toUpperCase().match(/\b[A-Z]{2,6}\d{4}[A-Z]{0,3}\b/g) || []),
+  ];
+}
+export function rank(courses, title, query) {
+  const tokens = (s) => s.toLowerCase().match(/[a-z0-9]+/g) || [];
+  const words = tokens(title).filter(
+    (w) => w.length > 2 && !["and", "the", "for"].includes(w),
+  );
+  const q = query.trim().toLowerCase();
+  return courses
+    .filter((c) => (c.code + " " + c.title).toLowerCase().includes(q))
+    .map((c) => {
+      const hits = words.filter((w) => tokens(c.title).includes(w));
+      return {
+        ...c,
+        hits,
+        score:
+          hits.length / (tokens(c.title).length + 1) +
+          (c.code.toLowerCase() === q ? 2 : 0),
+      };
+    })
+    .filter((c) => q || c.score)
+    .sort((a, b) => b.score - a.score || a.code.localeCompare(b.code))
+    .slice(0, 20);
+}
+export function parseListing(text) {
+  const headers = [
+    ...text.matchAll(
+      /(?:【有预修要求】\s*)?([A-Z0-9_-]{5,})(?:\s*[（(](\d+)[）)])?\s+(.+?)\s*(\d+(?:\.\d+)?)\s*学分/g,
+    ),
+  ];
+  return headers.map(([line, code, old, zh, credit], i) => {
+    const part = text.slice(
+      headers[i].index + line.length,
+      headers[i + 1]?.index,
+    );
+    const sections = [];
+    for (const row of part.split(/\r?\n/)) {
+      const [teacher, term, raw, room, exam] = row.trim().split(/\t+/);
+      if (
+        !teacher ||
+        !term ||
+        !raw ||
+        !room ||
+        !exam ||
+        !/^[春夏秋冬]+$/.test(term)
+      )
+        continue;
+      sections.push({
+        teacher,
+        term,
+        raw,
+        room,
+        exam,
+        meetings: parseTime(raw),
+      });
+    }
+    return {
+      code,
+      old: old || "",
+      zh: zh.trim(),
+      credit: +credit,
+      requires: line.includes("预修"),
+      sections,
+    };
+  });
+}
+// When each 45 minute ZJU period starts. Not published on the portal we read, so
+// checked against two student calendar apps. See docs/design.md.
+export const starts =
+  "08:00 08:50 10:00 10:50 11:40 13:25 14:15 15:05 16:15 17:05 18:50 19:40 20:30".split(
+    " ",
+  );
+export function clock({ start, end }) {
+  const [h, m] = starts[end - 1].split(":").map(Number);
+  const last = h * 60 + m + 45;
+  return `${starts[start - 1]}–${String(Math.floor(last / 60)).padStart(2, "0")}:${String(last % 60).padStart(2, "0")}`;
+}
+export const partOfDay = (m) =>
+  m.start <= 5 ? "morning" : m.start <= 10 ? "afternoon" : "evening";
+// Does a course pass the finder's filters? Sections are its classes with known details.
+export function matches(c, sections, f) {
+  const range = f.credits ? f.credits.split("-").map(Number) : null;
+  if (f.department && c.department !== f.department) return false;
+  if (f.type && c.type !== f.type && c.type + "/" + c.group !== f.type)
+    return false;
+  if (range && !(c.credit >= range[0] && c.credit < range[1])) return false;
+  if (f.free && c.requires) return false;
+  if (!f.term && !f.day && !f.time && !f.timed && !f.language) return true;
+  return sections.some(
+    (s) =>
+      (!f.term || s.term === f.term) &&
+      (!f.language || s.teachingMode?.includes(f.language)) &&
+      (!(f.day || f.time || f.timed) ||
+        s.meetings.some(
+          (m) =>
+            (!f.day || m.day === +f.day) && (!f.time || partOfDay(m) === f.time),
+        )),
+  );
+}
+function oneEdit(a, b) {
+  if (Math.abs(a.length - b.length) > 1 || a === b) return false;
+  let i = 0;
+  while (i < a.length && a[i] === b[i]) i++;
+  if (a.length > b.length) return a.slice(i + 1) === b.slice(i);
+  if (a.length < b.length) return a.slice(i) === b.slice(i + 1);
+  return (
+    a.slice(i + 1) === b.slice(i + 1) ||
+    (a[i] === b[i + 1] && a[i + 1] === b[i] && a.slice(i + 2) === b.slice(i + 2))
+  );
+}
+// Pick NUS codes out of any pasted text. Anything that looks like a code but is not
+// a known module is reported, never dropped quietly.
+export function readCodes(text, known) {
+  if (!known.size) return { found: completed(text), unknown: [] };
+  const clean = text
+    .toUpperCase()
+    .replace(/\b([A-Z]{2,4})[ \t](\d{4}[A-Z]{0,3})\b/g, (all, a, b) =>
+      known.has(a + b) ? a + b : all,
+    );
+  const found = [],
+    unknown = [];
+  for (const code of new Set(
+    clean.match(/\b[A-Z]{1,6}\d{3,5}[A-Z]{0,3}\b/g) || [],
+  ))
+    if (known.has(code)) found.push(code);
+    else if (!/^(AY|SEM)\d/.test(code))
+      unknown.push({
+        code,
+        near: [...known].filter((k) => oneEdit(code, k)).slice(0, 3),
+      });
+  return { found, unknown };
+}
+export function findModules(list, query) {
+  const q = query.trim().toLowerCase();
+  if (!q) return [];
+  const words = q.split(/\s+/),
+    tight = q.replace(/\s/g, "");
+  const score = (m) => {
+    const code = m.code.toLowerCase(),
+      title = m.title.toLowerCase();
+    if (code === tight) return 4;
+    if (code.startsWith(tight)) return 3;
+    if (!words.every((w) => title.includes(w) || code.includes(w))) return 0;
+    return title.startsWith(q) ? 2 : 1;
+  };
+  return list
+    .map((m) => [score(m), m])
+    .filter(([s]) => s)
+    .sort((a, b) => b[0] - a[0] || a[1].code.localeCompare(b[1].code))
+    .slice(0, 40)
+    .map(([, m]) => m);
+}
+// Which of a course's classes can join a timetable without a clash? Takes the
+// sections already chosen. A class with no known time is left out, not assumed free.
+export function fitting(sections, taken) {
+  return sections.flatMap((s, i) =>
+    s.meetings.length && !taken.some((t) => clash(s, t)) ? [i] : [],
+  );
+}

@@ -1,0 +1,205 @@
+/* Feedback button (bottom left) and AI chat (bottom right) */
+#assist [hidden] {
+  display: none !important;
+}
+.assistOpen {
+  position: fixed;
+  bottom: 18px;
+  z-index: 5;
+  min-height: 46px;
+  padding: 11px 20px;
+  border-radius: 23px;
+  box-shadow: 0 4px 16px #18335b33;
+}
+#assistFeedbackBtn {
+  left: 18px;
+  background: #ffe9b8;
+  border-color: #e9bf62;
+  color: #5b3a00;
+}
+#assistFeedbackBtn:hover {
+  background: #ffdf98;
+}
+#assistChatBtn {
+  right: 18px;
+}
+#assistChatBtn:hover,
+#assist .primary:hover {
+  background: #174ccb;
+  color: white;
+}
+.assistPanel {
+  position: fixed;
+  bottom: 76px;
+  z-index: 6;
+  width: min(390px, calc(100vw - 24px));
+  max-height: calc(100dvh - 92px);
+  overflow: auto;
+  background: white;
+  color: #192843;
+  border: 1px solid #d6deeb;
+  border-radius: 16px;
+  padding: 16px;
+  box-shadow: 0 14px 50px #0f1c4138;
+  text-align: left;
+}
+#assistFeedback {
+  left: 18px;
+}
+#assistChat {
+  right: 18px;
+}
+.assistHead {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 10px;
+}
+.assistHead h2 {
+  margin-right: auto;
+}
+.assistHead button {
+  padding: 6px 11px;
+}
+#assistFeedbackForm label {
+  font-weight: 600;
+}
+#assist textarea {
+  width: 100%;
+  margin: 8px 0;
+  min-height: 0;
+  resize: vertical;
+  background: white;
+}
+#assistFeedbackForm .primary {
+  width: 100%;
+  margin-top: 10px;
+}
+.assistNote {
+  font-size: 12px;
+  margin-top: 6px;
+}
+.assistNote .link,
+.assistMsg .link {
+  background: none;
+  color: #174ccb;
+  text-decoration: underline;
+}
+.assistNote .link {
+  display: inline;
+  font-size: 12px;
+}
+.assistError {
+  color: #a1261b;
+  font-weight: 600;
+}
+#assistWait:not(:empty) {
+  margin-bottom: 10px;
+}
+#assistLogin {
+  display: block;
+  margin: 14px 0 8px;
+  padding: 12px;
+  border-radius: 9px;
+  text-align: center;
+  font-weight: 600;
+  text-decoration: none;
+}
+#assistLog {
+  height: min(380px, calc(100dvh - 370px));
+  min-height: 120px;
+  overflow: auto;
+  overscroll-behavior: contain;
+}
+.assistMsg {
+  width: fit-content;
+  max-width: 92%;
+  margin: 0 0 10px;
+  padding: 9px 13px;
+  border-radius: 13px;
+  background: #f0f4fa;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+.assistMsg.user {
+  margin-left: auto;
+  background: #265ad7;
+  color: white;
+}
+.assistMsg.notice {
+  background: #e7f6f1;
+  color: #0f674f;
+}
+.assistMsg.card {
+  background: white;
+  border: 1px solid #b9cbee;
+}
+.assistMsg.card strong {
+  display: block;
+}
+.assistMsg.card p {
+  font-size: 13px;
+  margin-top: 4px;
+}
+.assistMsg.card button {
+  margin-top: 10px;
+}
+.assistMsg .link {
+  display: inline;
+  margin: 0;
+  font-size: inherit;
+}
+.assistIdeas {
+  display: grid;
+  gap: 6px;
+  justify-items: start;
+}
+.assistIdeas button {
+  text-align: left;
+  font-weight: 500;
+  color: #174ccb;
+}
+#assistForm {
+  display: flex;
+  align-items: center;
+  flex-wrap: nowrap;
+  gap: 8px;
+  margin: 0;
+}
+.assistShare {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 13px;
+}
+/* Make room for the chat beside an open course */
+@media (min-width: 1200px) {
+  dialog:has(#assistChat:not([hidden])) {
+    margin-right: 424px;
+  }
+}
+/* Leave room to scroll the last row clear of the buttons */
+main {
+  margin-bottom: 84px;
+}
+dialog article {
+  padding-bottom: 64px;
+}
+@media (max-width: 960px) {
+  main {
+    margin-bottom: 84px;
+  }
+}
+@media (max-width: 600px) {
+  #assistFeedback,
+  #assistChat {
+    left: 12px;
+    right: 12px;
+    width: auto;
+  }
+}
+@media print {
+  #assist {
+    display: none !important;
+  }
+}

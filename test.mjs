@@ -1,0 +1,157 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import {
+  parseTime,
+  parseListing,
+  clash,
+  rank,
+  completed,
+  clock,
+  fitting,
+  matches,
+  readCodes,
+  findModules,
+} from "./web/core.mjs";
+import { englishPart } from "./web/zju.mjs";
+const row =
+  "ECON3028M（01102081） 经济法 3.0 学分课程类别：专业课开课学院：经济学院状态：未选\n展开关闭\n教师\t学期\t上课时间\t上课地点\t考试时间\n张三\t春夏\t周一第6,7,8节\t紫金港北2-114\t2027年06月16日(10:30-12:30)\t--\t--\t否\t线上线下课程\t0/100\t0\t0\t选课\n";
+test("ZJU rendered listing and missing section", () => {
+  let [c, d] = parseListing(
+    row + "【有预修要求】 ECON2016M（01120730） 证券投资学 3.0 学分",
+  );
+  assert.equal(c.zh, "经济法");
+  assert.equal(c.sections[0].room, "紫金港北2-114");
+  assert.deepEqual(c.sections[0].meetings, [{ day: 0, start: 6, end: 8 }]);
+  assert.ok(d.requires);
+  assert.equal(d.sections.length, 0);
+});
+test("term and period boundaries", () => {
+  const a = { term: "春", meetings: parseTime("周六第1-2节;周二第9,10节") };
+  const b = { term: "夏", meetings: parseTime("周二第10节") };
+  assert.equal(clash(a, b), false);
+  assert.ok(clash(a, { ...b, term: "春夏" }));
+  assert.deepEqual(parseTime("周一第1节(单周)"), []);
+  assert.deepEqual(parseTime("周一第14节"), []);
+});
+test("odd and even weeks", () => {
+  const odd = { term: "春", meetings: parseTime("周一第3,4,5节{单周}") };
+  const even = { term: "春", meetings: parseTime("周一第3,4节{双周}") };
+  const both = parseTime("周一第3,4,5节{单周}；周一第3,4节{双周}");
+  assert.deepEqual(both, [
+    { day: 0, start: 3, end: 5, weeks: "odd" },
+    { day: 0, start: 3, end: 4, weeks: "even" },
+  ]);
+  assert.equal(clash(odd, even), false);
+  assert.ok(clash(odd, { term: "春夏", meetings: parseTime("周一第5节") }));
+});
+test("clock times, classes that fit and finder filters", () => {
+  assert.equal(clock({ start: 3, end: 5 }), "10:00–12:25");
+  assert.equal(clock({ start: 13, end: 13 }), "20:30–21:15");
+  const at = (raw) => ({ term: "春", meetings: parseTime(raw) });
+  const sections = [at("周一第3节"), at("周二第11节"), at("")];
+  // A class with no known time is never said to fit.
+  assert.deepEqual(fitting(sections, [at("周一第2-4节")]), [1]);
+  const c = { department: "经济学院", type: "专业课", credit: 2.5 };
+  assert.ok(matches(c, sections, { day: "1", time: "evening" }));
+  // Day and time must belong to the same meeting.
+  assert.ok(!matches(c, sections, { day: "0", time: "evening" }));
+  assert.ok(matches(c, [], { department: "经济学院", credits: "2-3" }));
+  assert.ok(!matches(c, [], { timed: true }));
+});
+test("module codes from pasted text", () => {
+  const known = new Set(["CS1101S", "CS2040S", "MA1101R"]);
+  assert.deepEqual(readCodes("AY2025 cs 2040s A+, S1101S MA1101R", known), {
+    found: ["CS2040S", "MA1101R"],
+    unknown: [{ code: "S1101S", near: ["CS1101S"] }],
+  });
+  const list = [
+    { code: "IT5003", title: "Data Structures" },
+    { code: "CS2040S", title: "Data Structures and Algorithms" },
+  ];
+  assert.equal(findModules(list, "cs 2040s")[0].code, "CS2040S");
+  assert.equal(findModules(list, "struct data").length, 2);
+});
+test("English part of an outline", () => {
+  assert.equal(englishPart("课程简介\n中文\n英文课程简介\nHello all"), "Hello all");
+  assert.equal(englishPart("课程简介\n中文"), "");
+});
+test("completed modules and suggestions", () => {
+  assert.deepEqual(completed("cs2040s,EC2101 EC2101"), ["CS2040S", "EC2101"]);
+  assert.equal(
+    rank(
+      [{ code: "EC3343", title: "International Finance I" }],
+      "International Finance",
+      "",
+    )[0].hits.length,
+    2,
+  );
+});
+test("50 course search limit", () =>
+  assert.equal(parseListing(row.repeat(50)).length, 50));
+import { readFileSync } from "node:fs";
+import { normalize, assess, met } from "./web/requirements.mjs";
+import { derive, merge } from "./ingest.mjs";
+import { verified } from "./outline.mjs";
+const { trees } = JSON.parse(readFileSync("web/trees.json"));
+test("CS4243 nested alternative and count", () => {
+  const rule = normalize(trees.CS4243),
+    base = ["MA2001", "ST2334", "CS2030S", "CS2040S"];
+  assert(!met(rule, [...base, "MA1511"]));
+  assert(met(rule, [...base, "MA1511", "MA1512"]));
+  assert(met(rule, [...base, "MA2002"]));
+  assert(!normalize(trees.EC4343));
+  assert.equal(
+    assess({ code: "CS4243", rule, preclusion: "EE4212" }, [
+      ...base,
+      "MA2002",
+      "EE4212",
+    ]),
+    "Check preclusion",
+  );
+});
+test("duplicate names, missing legacy code, preserved outlines", () => {
+  const a = parseListing(
+    "CSE2025M（86120520） 计算机网络原理 2.5 学分\nEE2661M 计算机网络原理 2.5 学分",
+  );
+  assert.equal(a.length, 2);
+  assert(!verified("课程代码 CSE2025M 计算机网络原理 课程简介", a[1]));
+  assert.equal(merge([{ ...a[0], outline: "ok" }], a)[0].outline, "ok");
+  assert.equal(merge([], a).length, 2);
+});
+test("only same-site exact query field accepted for optional GET", () => {
+  const c = { code: "OPT2020M" };
+  assert(!derive("https://example.com/jwglxt/course?kch=OPT2020M", c));
+  assert(!derive("https://zdbk.zju.edu.cn/jwglxt/course?id=OPT2020M", c));
+  assert.equal(
+    derive("https://zdbk.zju.edu.cn/jwglxt/course?kch=OPT2020M", c)("EE2661M"),
+    "https://zdbk.zju.edu.cn/jwglxt/course?kch=EE2661M",
+  );
+});
+import { projection, estimate } from "./web/credits.mjs";
+test("credit forecast rounds per course and excludes unpaired or duplicate targets", () => {
+  const courses = [
+    { code: "A", credit: 1.6 },
+    { code: "B", credit: 2.5 },
+    { code: "C", credit: 3 },
+  ];
+  const r = { zju: 1.6, nus: 2.5 },
+    maps = { A: ["CS2105"], B: ["CS4243"] };
+  assert.equal(estimate(3, r), 5);
+  assert.equal(projection(courses, maps).missing, 2);
+  assert.equal(projection(courses, maps, {}, r).total, 7);
+  assert.equal(projection(courses, maps, { A: 2 }, r).total, 6);
+  assert.equal(projection(courses, maps, { A: 14, B: 12 }).over, 2);
+  assert.equal(projection(courses, { ...maps, C: ["CS2105"] }, {}, r).total, 4);
+});
+import { problems } from "./check-private.mjs";
+test("privacy check reports private files and text without repeating them", () => {
+  const number = "A" + "0123456" + "X";
+  assert.deepEqual(problems("notes.md", "ok\nid " + number), [
+    "notes.md:2: NUS student or staff number",
+  ]);
+  assert.equal(problems("a.md", "me" + "@" + "example.com").length, 1);
+  assert.equal(problems("data/feedback.jsonl", "").length, 1);
+  assert.equal(problems("web/local.json", "").length, 1);
+  assert.equal(problems(".claude/settings.local.json", "").length, 1);
+  assert.deepEqual(problems("a.md", "ECON3028M (01102081) 2026-2027"), []);
+});

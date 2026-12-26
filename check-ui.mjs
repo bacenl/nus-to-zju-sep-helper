@@ -1,0 +1,250 @@
+import { loadIndex, direct } from "./ingest.mjs";
+import { chromium } from "playwright-core";
+import { capture, verified } from "./outline.mjs";
+import assert from "node:assert/strict";
+import { readFileSync, mkdirSync } from "node:fs";
+import { resolve } from "node:path";
+mkdirSync("scratch", { recursive: true });
+process.env.TEMP = process.env.TMP = resolve("scratch");
+const browser = await chromium.launch({ channel: "chrome", headless: true });
+try {
+  const page = await browser.newPage({
+    viewport: { width: 1320, height: 870 },
+  });
+  page.setDefaultTimeout(5000);
+  const c = { code: "ECON3028M", old: "01102081", zh: "经济法" };
+  const details =
+    "<h2>经济法</h2><p>课程简介</p><textarea>Test course description</textarea><p>考核方式 50%</p>";
+  assert(!verified("国际金融学 课程简介", c));
+  assert(!verified("经济法 课程简介 已获得学分", c));
+  for (const type of ["dialog", "frame", "popup"]) {
+    const html =
+      '<div id="kcmc_ECON3028M"><a href="#">经济法</a></div><script>document.querySelector("a").onclick=e=>{e.preventDefault();' +
+      (type === "popup"
+        ? "window.open().document.write(" + JSON.stringify(details) + ")"
+        : type === "frame"
+          ? 'const f=document.createElement("iframe"); f.srcdoc=' +
+            JSON.stringify(details) +
+            ";document.body.append(f)"
+          : 'document.body.insertAdjacentHTML("beforeend",' +
+            JSON.stringify(
+              '<div role="dialog">' +
+                details +
+                '<button onclick="this.parentNode.remove()">关闭</button></div>',
+            ) +
+            ")") +
+      "}</script>";
+    await page.setContent(html);
+    const result = await capture(page, c, { timeout: 5000 });
+    assert(
+      result.includes("Test course description") && result.includes("50%"),
+    );
+    console.log(type, "passed");
+  }
+  await page.setContent(
+    "<input id=\"cxnr_1_cx\"><button onclick=\"document.querySelector('output').innerText='EE2661M 计算机网络原理 2.5 学分'\">查询教学班</button><output></output>",
+  );
+  assert.equal((await loadIndex(page, "计算机网络"))[0].code, "EE2661M");
+  const network = JSON.parse(readFileSync("web/pilot.json")).courses.find(
+    (c) => c.code === "OPT2020M",
+  );
+  const fake = {
+    evaluate: page.evaluate.bind(page),
+    request: {
+      get: async () => ({
+        status: () => 200,
+        ok: () => true,
+        headers: () => ({ "content-type": "text/html" }),
+        text: async () =>
+          "<body><textarea>" + network.outline + "</textarea></body>",
+        dispose: async () => {},
+      }),
+    },
+  };
+  assert((await direct(fake, "fixture", network)).includes("英文课程简介"));
+  const err = [];
+  page.on("pageerror", (e) => err.push(e));
+  await page.route("http://planner.test/**", (route) => {
+    const path =
+      new URL(route.request().url()).pathname.slice(1) || "index.html";
+    if (path === "local.json")
+      return route.fulfill({ status: 404, body: "missing" });
+    return route.fulfill({
+      body: readFileSync("web/" + path),
+      contentType: path.endsWith("mjs")
+        ? "text/javascript"
+        : path.endsWith("css")
+          ? "text/css"
+          : path.endsWith("html")
+            ? "text/html"
+            : "application/json",
+    });
+  });
+  await page.goto("http://planner.test/");
+  await page.locator("#historyBtn").click();
+  const find = page.locator("#moduleSearch");
+  const stored = (code) => page.evaluate(code);
+  // Pick from the list, add by keyboard, and paste a messy list with a typo.
+  await find.fill("discrete structures");
+  await page.locator('[data-pickmod="CS1231S"]').click();
+  assert.equal(await stored("localStorage.completed"), "CS1231S");
+  // Another status takes the module off the first list.
+  await page.locator('[data-list="current"]').click();
+  await find.fill("CS1231S");
+  await find.press("Enter");
+  assert.equal(await stored("localStorage.completed"), "");
+  await page.getByText("Fill it in from my transcript").click();
+  await page.locator("#bulkText").fill("AY2025 CS2030S A+\nS1101S B");
+  await page.locator("#bulkAdd").click();
+  assert.equal(await page.locator("#moduleList li").count(), 2);
+  await page.getByRole("button", { name: "Use CS1101S" }).click();
+  assert.equal(await page.locator("#moduleList li").count(), 3);
+  assert.equal(await page.locator("#bulkText").inputValue(), "");
+  assert(!(await stored("JSON.stringify(localStorage)")).includes("A+"));
+  await page.locator('[data-list="planned"]').click();
+  await find.fill("CS3230");
+  await find.press("Enter");
+  await page.locator('[data-list="goals"]').click();
+  await find.fill("CS4243 CS2105");
+  await find.press("Enter");
+  await page.locator('[data-must="CS2105"]').click();
+  await page.screenshot({ path: "scratch/profile.png" });
+  await page.locator("#store").click();
+  assert(!(await page.locator("#results").innerText()).includes("Review EC"));
+  assert((await page.locator("#priorities").innerText()).includes("0/2"));
+  assert.equal(await page.evaluate(() => localStorage.completed), "");
+  await page.getByText(c.zh, { exact: true }).click();
+  assert(await page.locator("#pdf").isDisabled());
+  await page
+    .locator("#paste")
+    .fill(
+      "经济法\n课程简介\n" +
+        "English summary • Test course\n教学大纲 · 课程学习目标\n".repeat(44) +
+        "考核方式 Final assessment 50%",
+    );
+  await page.locator("#apply").click();
+  await page.getByText("Private notes", { exact: true }).click();
+  await page.locator("#notes").fill("PRIVATE");
+  await page.getByText("NUS mapping", { exact: true }).click();
+  await page.locator("#query").fill("EC3343");
+  await page.locator('[data-review="EC3343"]').first().click();
+  const tick = (code) =>
+    page
+      .locator('[data-node="' + code + '"]:visible')
+      .first()
+      .check();
+  await tick("EC2101");
+  assert(await page.locator("#confirm").isDisabled());
+  await page.locator("#saveNodes").click();
+  assert.equal(await page.evaluate(() => localStorage.completed), "EC2101");
+  await tick("EC2102");
+  await page.locator("#confirm").click();
+  assert.equal(await page.evaluate(() => localStorage.completed), "EC2101");
+  assert((await page.locator("#saved").innerText()).includes("EC3343"));
+  await page.locator("#query").fill("CS2105");
+  await page.locator('[data-review="CS2105"]').first().click();
+  await tick("CS2040S");
+  await page.locator("#saveNodes").click();
+  await page.locator("#confirm").click();
+  assert(!(await page.locator("#saved").innerText()).includes("EC3343"));
+  await page.locator("#clearMap").click();
+  await page.locator('[data-pick="CS2105"]').click();
+  await page.locator("#query").fill("CS4243");
+  await page.locator('[data-review="CS4243"]').first().click();
+  for (const code of ["ST2334", "MA2001", "CS2030S", "MA1511", "MA1512"])
+    await tick(code);
+  assert(await page.locator("#confirm").isEnabled());
+  await page.screenshot({ path: "scratch/graph.png" });
+  await page.getByText("Class times", { exact: true }).click();
+  await page.getByText("Add to Plan 1", { exact: true }).click();
+  await page.reload();
+  await page.locator(".block").first().waitFor();
+  assert((await page.locator("#priorities").innerText()).includes("1/2"));
+  await page.locator("#credits").click();
+  await page.locator("#scenario").check();
+  assert((await page.locator("#forecast").innerText()).includes("5 / 24"));
+  await page.locator('[data-credit="ECON3028M"]').fill("4");
+  assert((await page.locator("#forecast").innerText()).includes("4 / 24"));
+  await page.locator("#calc button").click();
+  await page.reload();
+  await page.locator("#credits").waitFor();
+  assert((await page.locator("#credits").innerText()).includes("4 / 24"));
+  await page.screenshot({ path: "scratch/planner.png" });
+  // Filters. 经济法 meets on Monday afternoon, so only the morning class fits.
+  const count = () => page.locator(".finderRow").count();
+  await page.locator('[data-switch="fits"]').click();
+  assert.equal(await count(), 2);
+  assert((await page.locator("#hint").innerText()).includes("no listed time"));
+  await page.locator('[data-filter="time"]').selectOption("morning");
+  assert.equal(await count(), 1);
+  assert((await page.locator(".finderRow").innerText()).includes("10:00–12:25"));
+  await page.locator('[data-clear="all"]').click();
+  await page.locator('[data-filter="department"]').selectOption("电气工程学院");
+  assert.equal(await count(), 1);
+  await page.locator('[data-clear="department"]').click();
+  await page.locator("#search").fill("CS2105");
+  assert.equal(await count(), 4);
+  await page.locator("#search").fill("");
+  await page.getByText(c.zh, { exact: true }).click();
+  await page.screenshot({ path: "scratch/course.png" });
+  await page.evaluate(() => (window.print = () => {}));
+  await page.locator("#pdf").click();
+  await page.emulateMedia({ media: "print" });
+  const text = await page.locator("body").innerText();
+  assert(
+    !/PRIVATE|My semester plan|Weekly timetable|EC3343/.test(text) &&
+      text.includes("Final assessment"),
+  );
+  await page.pdf({ path: "scratch/test.pdf", preferCSSPageSize: true });
+  await page.evaluate(() => window.dispatchEvent(new Event("afterprint")));
+  await page.emulateMedia({ media: "screen" });
+  await page.locator("#close").click();
+  await page.setViewportSize({ width: 390, height: 844 });
+  assert(
+    await page.evaluate(
+      () => document.documentElement.scrollWidth <= innerWidth,
+    ),
+  );
+  await page.locator('[data-star="0"]').click();
+  await page.locator('[data-scope="short"]').click();
+  assert.equal(await page.locator(".finderRow").count(), 1);
+  await page.locator('[data-view="week"]').click();
+  await page.locator("#copy").click();
+  await page.locator("#draft .remove").first().click();
+  assert.equal(await page.locator(".block").count(), 0);
+  await page.locator('[data-plan="0"]').click();
+  assert.equal(await page.locator(".block").count(), 1);
+  await page.locator('[data-plan="1"]').click();
+  await page.locator("#editPlan").click();
+  await page.locator("#planName").fill("Backup");
+  await page.locator("#planForm button").click();
+  assert((await page.locator("#plan").innerText()).includes("Backup"));
+  await page.locator("#editPlan").click();
+  await page.locator("#deletePlan").click();
+  await page.locator("#deletePlan").click();
+  assert.equal(await page.locator("[data-plan]").count(), 1);
+  assert.equal(await page.locator(".block").count(), 1);
+  await page.locator('[data-view="courses"]').click();
+  await page.locator('[data-scope="all"]').click();
+  await page.locator('#results [data-assoc="0"]').click();
+  await page.locator('[data-review="CS2105"]').first().click();
+  assert(
+    await page.evaluate(
+      () =>
+        document.querySelector("dialog").scrollWidth <=
+        document.querySelector("dialog").clientWidth,
+    ),
+  );
+  await page.locator("#close").click();
+  await page.locator("#results [lang=zh]").first().click();
+  assert(
+    (await page.locator(".pane .outline").innerText()).includes("英文课程简介"),
+  );
+  await page.locator("#pdf").click();
+  await page.emulateMedia({ media: "print" });
+  await page.pdf({ path: "scratch/network.pdf", preferCSSPageSize: true });
+  assert.deepEqual(err, []);
+  console.log("UI, storage, mobile and print passed");
+} finally {
+  await browser.close();
+}

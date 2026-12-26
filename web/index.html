@@ -1,0 +1,102 @@
+<!doctype html>
+<html lang="en">
+  <meta charset="utf-8" /><meta
+    name="viewport"
+    content="width=device-width, initial-scale=1"
+  /><meta name="referrer" content="no-referrer" /><meta
+    http-equiv="Content-Security-Policy"
+    content="default-src 'self'; style-src 'self' 'unsafe-inline'; connect-src 'self' https://api.nusmods.com; object-src 'none'; base-uri 'none'; form-action 'self'"
+  /><title>Crossing • NUS to Zhejiang University</title
+  ><link rel="stylesheet" href="style.css" /><link
+    rel="stylesheet"
+    href="assist.css"
+  />
+  <header>
+    <strong
+      ><svg width="34" height="34" viewBox="0 0 36 36">
+        <rect width="36" height="36" rx="10" fill="#255bdb" />
+        <path
+          d="M7 23L17 13M13 27L27 13M18 10H28V20"
+          fill="none"
+          stroke="white"
+          stroke-width="3.3"
+        /></svg
+      >Crossing</strong
+    ><span>NUS &nbsp;→&nbsp; Zhejiang University</span
+    ><button id="historyBtn">My NUS modules</button>
+  </header>
+  <div id="views">
+    <button data-view="courses" aria-pressed="true">Find courses</button
+    ><button data-view="week">My plan</button>
+  </div>
+  <main>
+    <aside aria-label="Find ZJU courses">
+      <div class="line">
+        <h2>Find ZJU courses</h2>
+        <small id="count" role="status"></small>
+      </div>
+      <input
+        id="search"
+        type="search"
+        placeholder="Search by title, code or NUS module"
+        aria-label="Search ZJU courses"
+      />
+      <div id="quick" class="tabs">
+        <button data-scope="all" aria-pressed="true">All courses</button
+        ><button data-scope="ready">Mappable courses</button
+        ><button data-scope="short">Saved</button>
+      </div>
+      <div id="filters"></div>
+      <div id="active"></div>
+      <p id="hint"></p>
+      <div id="results"></div>
+    </aside>
+    <section aria-label="My semester plan">
+      <div class="line">
+        <div>
+          <h1>My semester plan</h1>
+          <p id="planHelp">
+            Pick ZJU courses and see if they fit. Make a second plan as a
+            backup.
+          </p>
+        </div>
+        <button id="sample" class="text"></button>
+      </div>
+      <div class="planBar">
+        <div id="plan" class="tabs" role="group" aria-label="Plans"></div>
+        <button id="newPlan" class="text">+ New plan</button
+        ><button id="copy" class="text">Copy this plan</button
+        ><button id="editPlan" class="text">Rename or delete</button>
+      </div>
+      <div id="alerts" role="status"></div>
+      <div class="line">
+        <h2>Selected courses</h2>
+        <small id="stats"></small>
+      </div>
+      <div id="draft"></div>
+      <div id="overview"></div>
+      <div class="line">
+        <div>
+          <h2>Weekly timetable</h2>
+          <small id="year"></small>
+        </div>
+        <div id="terms"></div>
+      </div>
+      <div class="scroll"><div id="grid"></div></div>
+      <footer>
+        <p id="source"></p>
+        <p id="trust">
+          Adding a course here does not enrol you.
+          <span id="status">Your modules, plans and notes are saved only in this browser.</span>
+        </p>
+      </footer>
+    </section>
+  </main>
+  <div id="printout"></div>
+  <dialog aria-label="Details">
+    <button id="close" aria-label="Close">×</button>
+    <article></article>
+  </dialog>
+  <script type="module" src="app.mjs"></script>
+  <script type="module" src="assist.mjs"></script>
+</html>
