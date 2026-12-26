@@ -1,6 +1,7 @@
 // First-time questions, one small step at a time. Every step can be skipped, answers
 // are saved as they are given, and closing the window keeps the place.
 // An exchange semester step belongs before "year" once there is more than one.
+import { campusNames } from "./core.mjs";
 import { faculties, degrees } from "./degrees.mjs";
 
 export const steps = [
@@ -8,6 +9,7 @@ export const steps = [
   "faculty",
   "degree",
   "chinese",
+  "campus",
   "done",
   "current",
   "goals",
@@ -24,6 +26,10 @@ export const chinese = {
   basic: ["Basic", "I can chat and order food"],
   class: ["Good enough for class", "I can follow lessons and slides"],
 };
+const campuses = [
+  ...Object.entries(campusNames),
+  ["unsure", "I don't know yet"],
+];
 const questions = {
   year: ["What year are you in?", "So Ask AI and these questions suit you."],
   faculty: ["Which faculty are you in?", "Next we'll show its degrees."],
@@ -32,6 +38,10 @@ const questions = {
     "We show ZJU departments close to it first. Pick more than one for a double degree, second major or minor.",
   ],
   chinese: ["How is your Chinese?", "ZJU teaches many classes in Chinese."],
+  campus: [
+    "Which ZJU campus will you live on?",
+    "Your offer letter may say. Campuses can be 40 minutes apart by bus.",
+  ],
   done: [
     "Which NUS modules have you passed?",
     "We use these to check prerequisites. Include exempted and transferred modules. A few is fine, and you can add the rest later.",
@@ -190,6 +200,7 @@ export function onboarding(app) {
         faculty: [...Object.keys(faculties), "Something else"].map((f) =>
           option(f, f === now, f),
         ),
+        campus: campuses.map(([id, name]) => option(id, id === now, name)),
         chinese: Object.entries(chinese).map(([id, [label, note]]) =>
           option(id, id === now, label, note),
         ),
@@ -216,6 +227,7 @@ export function onboarding(app) {
         ["faculty", "Faculty", a.faculty],
         ["degree", "Studying", a.degrees?.join(", ")],
         ["chinese", "Chinese", chinese[a.chinese]?.[0]],
+        ["campus", "Campus", campusNames[a.campus]],
         ["done", "Passed", n("done")],
         ["current", "Taking now", n("current")],
         ["goals", "Want to replace", n("goals")],

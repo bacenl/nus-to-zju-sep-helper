@@ -114,6 +114,7 @@ try {
     ]);
     await page.locator('[data-go="1"]').click();
     await page.getByRole("button", { name: "Basic" }).click();
+    await page.getByRole("button", { name: "Yuquan" }).click();
     await stage("Which NUS modules have you passed?");
     // Closing halfway keeps the place without asking again on every visit.
     await page.locator("#close").click();

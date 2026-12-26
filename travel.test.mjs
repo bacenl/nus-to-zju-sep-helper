@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { busFor, campusOf, trips } from "./web/travel.mjs";
+import { campusOf, matches } from "./web/core.mjs";
+import { busFor, trips } from "./web/travel.mjs";
 
 const pick = (title, room, start, end, extra = {}) => ({
   course: { title },
@@ -16,6 +17,15 @@ test("reads the campus only when every room agrees", () => {
   assert.equal(campusOf({ room: "玉泉教7-202; 紫金港西1-503" }), "");
   assert.equal(campusOf({ room: "留学生楼" }), "");
   assert.equal(campusOf({}), "");
+});
+test("filters classes by campus", () => {
+  const c = { credit: 2 };
+  const [here, there] = ["玉泉教7", "紫金港西1"].map((room) => ({
+    room,
+    meetings: [],
+  }));
+  assert(matches(c, [there, here], { campus: "yuquan" }));
+  assert(!matches(c, [there], { campus: "yuquan" }));
 });
 test("finds a change of campus between neighbouring classes", () => {
   const a = pick("A", "紫金港西1", 3, 5),

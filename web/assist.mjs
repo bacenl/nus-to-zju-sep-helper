@@ -27,7 +27,7 @@ root.innerHTML = `
   <div id="assistSignIn" hidden>
     <p>Ask about ZJU courses, what could map to your NUS modules, and which classes clash.</p>
     <a id="assistLogin" class="primary" href="/chatgpt/login" target="_blank" rel="noopener">Continue with ChatGPT</a>
-    <p class="assistNote">Uses your own ChatGPT Plus or Pro plan. Your questions go to OpenAI, along with your year, degree, Chinese level, modules and timetable plans if you choose to share them. Private notes are never sent.</p>
+    <p class="assistNote">Uses your own ChatGPT Plus or Pro plan. Your questions go to OpenAI, along with your year, degree, Chinese level, campus, modules and timetable plans if you choose to share them. Private notes are never sent.</p>
   </div>
   <div id="assistTalk" hidden>
     <div id="assistLog" role="log" aria-label="Conversation"></div>

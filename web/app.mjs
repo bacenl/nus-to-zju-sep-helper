@@ -1,7 +1,7 @@
 import { projection, limit } from "./credits.mjs";
 import { openBuilder } from "./builder.mjs";
 import { backupsFor, openBackups } from "./backup.mjs";
-import { campusNames, campusOf, tripText, trips } from "./travel.mjs";
+import { tripText, trips } from "./travel.mjs";
 import { openPack } from "./mapping.mjs";
 import { onboarding, summary } from "./onboard.mjs";
 import { nearDepartments } from "./degrees.mjs";
@@ -20,6 +20,9 @@ import {
   clock,
   dayRows,
   usefulness,
+  campusNames,
+  campusOf,
+  classMatches,
   clash,
   completed,
   rank,
@@ -198,8 +201,8 @@ function mappingRow(c) {
 }
 function card(c) {
   const saved = state.short.includes(c.code);
-  // With the timetable filter on, show the class that fits, not just the first.
-  const free = filters.fits && !selected(c) ? openClasses(c)[0] : undefined;
+  // Show the class that Add would pick.
+  const free = selected(c) ? undefined : classFor(c);
   const more = c.sections.length - 1;
   const place = departments[c.department] || c.department;
   return `<div class="course finderRow ${selected(c) ? "chosen" : ""}"><div class="info"><div class="meta"><b>${esc(c.code)}</b><span>${c.credit} ZJU credits</span>${languageTag(c)}${place ? "<span>" + esc(place) + "</span>" : ""}</div><button class="link" data-open="${c.i}"><span lang="zh">${esc(c.zh)}</span>${c.zh !== c.title ? "<span>" + esc(c.title) + "</span>" : ""}</button><small>${esc(when(section(c, free)) + campus(section(c, free)))}${more > 0 ? " · " + more + (more > 1 ? " more classes" : " more class") : ""}${c.requires ? " <em>Has ZJU prerequisites</em>" : ""}</small></div>
@@ -262,6 +265,19 @@ const sectionsOf = (c) =>
     : state.times[c.code]
       ? [state.times[c.code]]
       : [];
+// The class to offer first: one that fits the plan, then the filters in use, then
+// the campus the student lives on.
+function classFor(c) {
+  const open = openClasses(c);
+  const home = profile.about.campus;
+  const scores = sectionsOf(c).map(
+    (s, i) =>
+      (open.includes(i) ? 4 : 0) +
+      (classMatches(s, filters) ? 2 : 0) +
+      (home && campusOf(s) === home ? 1 : 0),
+  );
+  return Math.max(0, scores.indexOf(Math.max(...scores)));
+}
 // Classes of this course that do not clash with the rest of the current plan.
 function openClasses(c, plan = state.picked) {
   const taken = courses
@@ -324,6 +340,7 @@ const noFilters = {
   term: "",
   credits: "",
   language: "",
+  campus: "",
   free: false,
   timed: false,
   fits: false,
@@ -354,7 +371,11 @@ function search({ text = "", scope = "all", ...f } = {}) {
         c.department,
         departments[c.department],
         ...(state.maps[c.code] || []),
-        ...c.sections.map((s) => s.teacher),
+        ...c.sections.flatMap((s) => [
+          s.teacher,
+          s.room,
+          campusNames[campusOf(s)],
+        ]),
       ]
         .join(" ")
         .toLowerCase();
@@ -376,12 +397,14 @@ function search({ text = "", scope = "all", ...f } = {}) {
   const inTitle = (c) =>
     words.length > 0 &&
     words.every((w) => (c.zh + " " + c.title).toLowerCase().includes(w));
+  const home = profile.about.campus;
   const rankOf = new Map(
     found.map((c) => [
       c,
       (scope === "ready" && wantedMatch(c) ? 200 : 0) +
         (inTitle(c) ? 100 : 0) +
-        usefulness(c, sectionsOf(c), profile.about.chinese === "class"),
+        usefulness(c, sectionsOf(c), profile.about.chinese === "class") +
+        (home && sectionsOf(c).some((s) => campusOf(s) === home) ? 1.5 : 0),
     ]),
   );
   // Equal courses take turns by department, so one faculty can't fill the page.
@@ -446,6 +469,7 @@ const choices = {
       " ZJU credits",
   ],
   term: ["Any term", (v) => (v.length > 1 ? "All of " : "Only ") + termName(v)],
+  campus: ["Any campus", (v) => campusNames[v] + " campus"],
   type: ["Any course type", kind],
   language: ["Any teaching language", (v) => languages[v]],
 };
@@ -469,6 +493,9 @@ function buildFilters() {
     type: distinct(
       courses.flatMap((c) => [c.type, c.group && c.type + "/" + c.group]),
     ).sort(),
+    campus: Object.keys(campusNames).filter((v) =>
+      courses.some((c) => c.sections.some((s) => campusOf(s) === v)),
+    ),
     language: Object.keys(languages).filter((v) =>
       courses.some((c) => c.sections.some((s) => s.teachingMode?.includes(v))),
     ),
@@ -492,7 +519,7 @@ function buildFilters() {
   html(
     "#filters",
     `<div class="filterRow">${["department", "language"].map(select).join("")}</div>
-    <div class="filterRow">${["day", "time"].map(select).join("")}<button data-switch="fits" aria-pressed="false">${switches.fits}</button><button id="moreBtn" aria-expanded="false" aria-controls="moreFilters">More filters</button></div>
+    <div class="filterRow">${["day", "time", "campus"].map(select).join("")}<button data-switch="fits" aria-pressed="false">${switches.fits}</button><button id="moreBtn" aria-expanded="false" aria-controls="moreFilters">More filters</button></div>
     <div id="moreFilters" hidden><div class="filterRow">${["credits", "term", "type"].map(select).join("")}</div>
     <div class="filterRow">${["free", "timed", "outline", "wanted"].map((k) => `<button data-switch="${k}" aria-pressed="false">${switches[k]}</button>`).join("")}</div></div>`,
   );
@@ -1149,8 +1176,7 @@ document.addEventListener("click", (e) => {
     else if (selected(c))
       undoable(`Removed ${c.title} from ${planName()}.`, remove);
     else {
-      // Prefer a class that fits what is already in the plan.
-      picked()[c.code] = demo ? 0 : (openClasses(c)[0] ?? 0);
+      picked()[c.code] = demo ? 0 : classFor(c);
       if (!section(c).term.includes(term)) term = section(c).term[0];
       save();
       if (!demo && !localStorage.getItem("toldPlanOnly")) {

@@ -1,35 +1,7 @@
 // Finds days that need a trip between campuses, and a bus for each trip.
-import { clock, days, starts } from "./core.mjs";
+import { campusNames, campusOf, clock, days, starts } from "./core.mjs";
 import { busesBetween } from "./guide.mjs";
 
-const prefixes = {
-  紫金港: "zijingang",
-  玉泉: "yuquan",
-  西溪: "xixi",
-  华家池: "huajiachi",
-  之江: "zhijiang",
-};
-export const campusNames = {
-  zijingang: "Zijingang",
-  yuquan: "Yuquan",
-  xixi: "Xixi",
-  huajiachi: "Huajiachi",
-  zhijiang: "Zhijiang",
-};
-// The campus of a class, or "" when a room names none or its rooms disagree.
-export function campusOf(section) {
-  const found = new Set(
-    (section?.room || "")
-      .split(/[;；]/)
-      .filter((r) => r.trim())
-      .map(
-        (r) =>
-          Object.entries(prefixes).find(([zh]) => r.trim().startsWith(zh))?.[1],
-      ),
-  );
-  const [only] = found;
-  return found.size === 1 && only ? only : "";
-}
 // picks are { course, section }. Neighbouring classes on one day are compared.
 export function trips(picks, term) {
   const all = picks

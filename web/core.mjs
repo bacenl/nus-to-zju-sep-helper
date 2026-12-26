@@ -152,6 +152,34 @@ export const usefulness = (c, sections, readsChinese = false) =>
       : sections.some((s) => s.teachingMode?.includes("双语"))
         ? 1
         : 0);
+const prefixes = {
+  紫金港: "zijingang",
+  玉泉: "yuquan",
+  西溪: "xixi",
+  华家池: "huajiachi",
+  之江: "zhijiang",
+};
+export const campusNames = {
+  zijingang: "Zijingang",
+  yuquan: "Yuquan",
+  xixi: "Xixi",
+  huajiachi: "Huajiachi",
+  zhijiang: "Zhijiang",
+};
+// The campus of a class, or "" when a room names none or its rooms disagree.
+export function campusOf(section) {
+  const found = new Set(
+    (section?.room || "")
+      .split(/[;；]/)
+      .filter((r) => r.trim())
+      .map(
+        (r) =>
+          Object.entries(prefixes).find(([zh]) => r.trim().startsWith(zh))?.[1],
+      ),
+  );
+  const [only] = found;
+  return found.size === 1 && only ? only : "";
+}
 // Does a course pass the finder's filters? Sections are its classes with known details.
 export function matches(c, sections, f) {
   const range = f.credits ? f.credits.split("-").map(Number) : null;
@@ -160,17 +188,20 @@ export function matches(c, sections, f) {
     return false;
   if (range && !(c.credit >= range[0] && c.credit < range[1])) return false;
   if (f.free && c.requires) return false;
-  if (!f.term && !f.day && !f.time && !f.timed && !f.language) return true;
-  return sections.some(
-    (s) =>
-      (!f.term || s.term === f.term) &&
-      (!f.language || s.teachingMode?.includes(f.language)) &&
-      (!(f.day || f.time || f.timed) ||
-        s.meetings.some(
-          (m) =>
-            (!f.day || m.day === +f.day) &&
-            (!f.time || partOfDay(m) === f.time),
-        )),
+  const byClass = ["term", "day", "time", "timed", "language", "campus"];
+  return !byClass.some((k) => f[k]) || sections.some((x) => classMatches(x, f));
+}
+// The same filters for one class of a course.
+export function classMatches(s, f) {
+  return (
+    (!f.term || s.term === f.term) &&
+    (!f.language || !!s.teachingMode?.includes(f.language)) &&
+    (!f.campus || campusOf(s) === f.campus) &&
+    (!(f.day || f.time || f.timed) ||
+      s.meetings.some(
+        (m) =>
+          (!f.day || m.day === +f.day) && (!f.time || partOfDay(m) === f.time),
+      ))
   );
 }
 function oneEdit(a, b) {
