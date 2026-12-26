@@ -1407,7 +1407,7 @@ function mappingPanel(c) {
       const child = byCode.get(node.code);
       const expand =
         child?.rule && !trail.includes(node.code) && trail.length < 3;
-      return `<div class="leaf"><label title="${esc(child?.title)}"><input type="checkbox" data-node="${esc(node.code)}" ${staged.has(node.code) ? "checked" : ""}> ${esc(node.code)} ${node.grade ? "<small>≥ " + esc(node.grade) + "</small>" : ""}</label>${expand ? "<details><summary>Earlier requirements</summary>" + graph(child.rule, [...trail, node.code]) + "</details>" : ""}</div>`;
+      return `<div class="leaf"><label><input type="checkbox" data-node="${esc(node.code)}" ${staged.has(node.code) ? "checked" : ""}> <b>${esc(node.code)}</b> ${child ? esc(child.title) : ""}${node.grade ? " <small>Grade " + esc(node.grade) + " or better</small>" : ""}</label>${expand ? "<details><summary>Earlier requirements</summary>" + graph(child.rule, [...trail, node.code]) + "</details>" : ""}</div>`;
     }
     return (
       "<fieldset><legend>" +
@@ -1441,6 +1441,8 @@ function mappingPanel(c) {
       : saved()
         ? "Replace " + saved()
         : "Confirm mapping";
+    // Nothing left to choose once this module is the saved match.
+    $("#confirm").hidden = saved() === focus.code;
     $("#saveNodes").disabled =
       staged.size === done.length && done.every((x) => staged.has(x));
   }
