@@ -2849,7 +2849,7 @@ function creditDialog(all) {
  <p>Unofficial scenario. Each course rounds up separately. Entered values take precedence.</p><p id="math"></p></div>
  <div id="creditRows">${all.map((c) => `<label class="priorityRow"><span><strong>${esc(c.title)}</strong><small>${c.credit} ZJU · ${esc(state.maps[c.code]?.[0] || (bestMatch(c).m ? `Possible match ${bestMatch(c).m.code} · not counted until you choose it` : "No NUS match yet · counts only if NUS takes it as an elective"))}</small></span><span><input aria-label="Units for ${esc(c.code)}" data-credit="${esc(c.code)}" type="number" min="1" max="100" step="1" value="${units[c.code] ?? ""}" placeholder="—"> <small>NUS units</small></span></label>`).join("") || "<p>Add courses to this plan first.</p>"}</div>
  <div id="forecast" role="status"></div>
- <p>Approval, passing results and faculty adjustments still apply. The SEP limit is 24 units. <a href="https://www.science.nus.edu.sg/wp-content/uploads/2026/11/Credit-Transfer-Policy-for-students_20261111.pdf#page=8" target="_blank" rel="noreferrer">NUS policy, pp. 8–13 ↗</a></p>
+ <p>Approval, passing results and faculty adjustments still apply. You can bring back 24 units at most. <a href="https://www.science.nus.edu.sg/wp-content/uploads/2026/11/Credit-Transfer-Policy-for-students_20261111.pdf#page=8" target="_blank" rel="noreferrer">NUS policy, pp. 8–13 ↗</a></p>
  <button class="primary">Save calculator settings</button></form>`);
   const form = $("#calc");
   function update() {
@@ -2879,9 +2879,10 @@ function creditDialog(all) {
             ? "~" + range(roughly(all[i].credit))
             : "~" + p.rows[i].value),
     );
+    const unmatched = all.filter((c) => !state.maps[c.code]?.length).length;
     html(
       "#forecast",
-      `<strong>${p.estimated ? "Estimated" : "Entered"} subtotal · ${p.total} / ${limit} units</strong>${p.over ? p.over + " units above the limit. Choose fewer transfers." : p.remaining + " units below the limit."}${p.missing ? "<p>With rough guesses for the " + p.missing + " not entered, about " + range(roughTotal(p)) + " units.</p>" : ""}${p.duplicates.length ? "<p>Matched twice, so not counted · " + esc(p.duplicates.join(", ")) + ". Choose one alternative in this plan.</p>" : ""}`,
+      `<strong>${p.missing ? `About ${range(roughTotal(p))}` : `${p.estimated ? "Estimated" : "Entered"} · ${p.total}`} / ${limit} units</strong>${p.missing ? `${p.total ? `${p.total} entered, the rest is a rough guess. ` : "A rough guess. "}Enter NUS's own numbers above to replace it.` : p.over ? p.over + " units above the limit. Choose fewer transfers." : p.remaining ? (p.total ? p.remaining + " below the most NUS allows. You don't have to reach it." : "Nothing counts yet.") : "Exactly the limit."}${unmatched ? `<p>Leaves out ${unmatched} ${unmatched > 1 ? "courses" : "course"} with no NUS match chosen. About ${range(roughTotal({ rows: p.rows.map((r) => ({ ...r, target: "any" })) }))} if NUS took them all.</p>` : ""}${p.duplicates.length ? "<p>Matched twice, so not counted · " + esc(p.duplicates.join(", ")) + ". Choose one alternative in this plan.</p>" : ""}`,
     );
     return r;
   }
