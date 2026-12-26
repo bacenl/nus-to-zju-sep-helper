@@ -89,7 +89,7 @@ export function openBuilder(app) {
       .join("")}</div>
     ${complete ? "" : "<p>There are too many combinations to check them all. Lock more courses for better results.</p>"}</div>`;
     // Redraw in place, so the window does not jump under the cursor.
-    const open = document.querySelector("#builder");
+    const open = document.querySelector("dialog[open] #builder");
     if (open) open.outerHTML = content;
     else show(content);
     if (focus) document.querySelector(`#builder ${focus}`)?.focus();

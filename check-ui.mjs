@@ -291,6 +291,10 @@ try {
   );
   await page.screenshot({ path: "scratch/builder.png" });
   await page.locator("#close").click();
+  // It opens again after being closed.
+  await page.locator("#build").click();
+  await page.locator(".planCard").first().waitFor();
+  await page.locator("#close").click();
   // A backup keeps the rest of the week free of clashes and can be swapped in.
   await page.locator("[data-backups]").first().click();
   assert(await page.locator("#backups").isVisible());
