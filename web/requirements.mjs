@@ -31,26 +31,26 @@ export const ready = (status) =>
   ["Codes met", "No prerequisites listed"].includes(status);
 // The words of a title that say what the course is about.
 export const keywords = (s) =>
-    new Set(
-      s
-        .toLowerCase()
-        .match(/[a-z]{3,}/g)
-        ?.filter(
-          (x) =>
-            ![
-              "and",
-              "the",
-              "for",
-              "with",
-              "introduction",
-              "principles",
-              "advanced",
-              "intermediate",
-              "international",
-              "computer",
-            ].includes(x),
-        ) || [],
-    );
+  new Set(
+    s
+      .toLowerCase()
+      .match(/[a-z]{3,}/g)
+      ?.filter(
+        (x) =>
+          ![
+            "and",
+            "the",
+            "for",
+            "with",
+            "introduction",
+            "principles",
+            "advanced",
+            "intermediate",
+            "international",
+            "computer",
+          ].includes(x),
+      ) || [],
+  );
 export function related(c, m) {
   const a = keywords(c.title),
     b = keywords(m.title);
@@ -62,4 +62,64 @@ export function related(c, m) {
     (/计算机网络/.test(c.zh) && /computer networks/i.test(m.title)) ||
     (/计算机视觉/.test(c.zh) && /computer vision/i.test(m.title))
   );
+}
+// Cut endings, so "robots" meets "robotics", but never down to a stub: "state"
+// and "statistics" are not alike.
+function stem(w) {
+  const root = w.replace(
+    /(ically|ical|ics|ing|ment|ial|ies|es|al|ic|s|y|e)$/,
+    "",
+  );
+  return root.length < 5 ? w : root;
+}
+// ZJU and NUS often name the same subject differently.
+const alike = {
+  statistical: "statist",
+  resource: "capit",
+  resources: "capit",
+  manager: "manag",
+};
+const stems = (text) =>
+  new Set(
+    [...keywords(text)].map((w) => {
+      const root = alike[w] || stem(w);
+      return alike[root] || root;
+    }),
+  );
+// The nearest modules when no title contains every keyword. Weak leads to look
+// at, so callers must never present them as a match.
+export function closest(modules) {
+  const index = modules.map((m) => ({
+    m,
+    title: stems(m.title),
+    text: stems(m.description || ""),
+  }));
+  const seen = new Map();
+  for (const { title } of index)
+    for (const w of title) seen.set(w, (seen.get(w) || 0) + 1);
+  const weight = (w) => Math.log(1 + index.length / (1 + (seen.get(w) || 0)));
+  return (title, limit = 5) => {
+    const mine = [...stems(title)];
+    const all = mine.reduce((n, w) => n + weight(w), 0);
+    if (!all) return [];
+    return index
+      .map((x) => {
+        const inTitle = mine.filter((w) => x.title.has(w));
+        const extra = [...x.title].filter((w) => !mine.includes(w)).length;
+        const score = mine.reduce(
+          (n, w) =>
+            n + weight(w) * (x.title.has(w) ? 1 : x.text.has(w) ? 0.4 : 0),
+          0,
+        );
+        return {
+          m: x.m,
+          shared: inTitle.length,
+          score: score / all - extra * 0.04,
+        };
+      })
+      .filter((x) => x.shared && x.score >= 0.5)
+      .sort((a, b) => b.score - a.score)
+      .slice(0, limit)
+      .map((x) => x.m);
+  };
 }

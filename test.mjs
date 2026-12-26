@@ -89,7 +89,7 @@ test("completed modules and suggestions", () => {
 test("50 course search limit", () =>
   assert.equal(parseListing(row.repeat(50)).length, 50));
 import { readFileSync } from "node:fs";
-import { normalize, assess, met } from "./web/requirements.mjs";
+import { normalize, assess, met, closest } from "./web/requirements.mjs";
 import { derive, merge } from "./ingest.mjs";
 import { verified } from "./outline.mjs";
 const { trees } = JSON.parse(readFileSync("web/trees.json"));
@@ -197,6 +197,16 @@ test("module search forgives one wrong letter and puts undergraduate modules fir
   assert.deepEqual(codes("introdution media"), ["NM1101E"]);
   assert.deepEqual(codes("lsm2"), ["LSM2105"]);
   assert.deepEqual(codes("zzzzz"), []);
+});
+test("finds near modules when no title matches fully", () => {
+  const near = closest([
+    { code: "MNO3701", title: "Human Capital Management" },
+    { code: "ST1131", title: "Introduction to Statistics" },
+    { code: "PF1101", title: "Project Management and Finance" },
+  ]);
+  assert.equal(near("Human Resource Management")[0].code, "MNO3701");
+  assert.equal(near("Introduction to Statistical Principles")[0].code, "ST1131");
+  assert.deepEqual(near("Dermatology"), []);
 });
 test("shows a rough range until units are entered", () => {
   assert.equal(range(roughly(3)), "4–5");

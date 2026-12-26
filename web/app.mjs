@@ -12,6 +12,7 @@ import {
   ready,
   related,
   keywords,
+  closest,
 } from "./requirements.mjs";
 import {
   days,
@@ -126,6 +127,20 @@ for (const m of nus.courses) {
     postings.get(w).push(m);
   }
 }
+// Undergraduate courses a lecture course could stand in for. Codes such as TME
+// belong to part-time degrees.
+const mappable = (m) =>
+  /^[A-Z]{2,6}[1-4]/.test(m.code) &&
+  !/^T(CE|CN|CX|EE|IC|IE|MA|ME|SC|TG)\d/.test(m.code) &&
+  !/\b(internship|thesis|dissertation|independent study|honours project|urops?|exchange)\b/i.test(
+    m.title,
+  );
+let closestTo;
+// Weaker leads for the mapping window, when a title has no full match.
+function leads(c) {
+  closestTo ||= closest(nus.courses.filter(mappable));
+  return closestTo(c.title);
+}
 // related() needs every keyword, so the rarest one already narrows the search.
 function titlePool(c) {
   const words = [...keywords(c.title)];
@@ -142,13 +157,7 @@ function candidates(c) {
     suggestions.set(
       c.code,
       rank(titlePool(c), c.title, "").filter(
-        (m) =>
-          related(c, m) &&
-          /^[A-Z]{2,6}[1-4]/.test(m.code) &&
-          // A lecture course can't stand in for these.
-          !/\b(internship|thesis|dissertation|independent study|honours project|exchange)\b/i.test(
-            m.title,
-          ),
+        (m) => related(c, m) && mappable(m),
       ),
     );
   return [
@@ -968,7 +977,7 @@ document.addEventListener(
   "click",
   (e) => {
     const once =
-      "[data-answer],[data-go],[data-degree],[data-toggle],[data-swap],[data-star],[data-hold],[data-lock],[data-drop],[data-pickmod],[data-must],#newPlan,#copy,#deletePlan,#toast button";
+      "[data-answer],[data-go],[data-degree],[data-toggle],[data-swap],[data-star],[data-hold],[data-lock],[data-idea],[data-instead],[data-drop],[data-pickmod],[data-must],#newPlan,#copy,#deletePlan,#toast button";
     // Nor press whatever the window it opened has put under the cursor.
     const justOpened =
       e.target.closest("dialog") && Date.now() - openedAt < 500;
@@ -1546,6 +1555,7 @@ function mappingPanel(c) {
           ...new Map(
             [
               ...candidates(c),
+              ...(suggestions.get(c.code).length ? [] : leads(c)),
               ...targetCodes.map((code) => byCode.get(code)).filter(Boolean),
             ].map((m) => [m.code, m]),
           ).values(),
@@ -1555,7 +1565,7 @@ function mappingPanel(c) {
       results
         .map((m) => {
           const status = assess(m, done);
-          return `<div class="candidate"><button class="link" data-review="${esc(m.code)}">${esc(m.code + " · " + m.title)}</button><small>${code === m.code ? "Your choice" : goals.includes(m.code) ? "You want this · " + (related(c, m) ? priority(m.code) : "title doesn't look similar") : q ? "Search result" : state.legacy[c.code]?.includes(m.code) ? "Previous candidate" : "Similar title"} · ${statusText(status)}</small><div><button data-review="${esc(m.code)}">Check prerequisites</button>${status === "Already completed" && code !== m.code ? `<button data-unpass="${esc(m.code)}">I haven't passed this</button>` : ""}${status !== "Already completed" && code !== m.code ? '<button class="' + (ready(status) && related(c, m) ? "primary" : "") + '" data-pick="' + esc(m.code) + '">' + (code ? "Replace " + esc(code) : "Map to " + esc(m.code)) + "</button>" : ""}</div></div>`;
+          return `<div class="candidate"><button class="link" data-review="${esc(m.code)}">${esc(m.code + " · " + m.title)}</button><small>${code === m.code ? "Your choice" : goals.includes(m.code) ? "You want this · " + (related(c, m) ? priority(m.code) : "title doesn't look similar") : q ? "Search result" : state.legacy[c.code]?.includes(m.code) ? "Previous candidate" : related(c, m) ? "Similar title" : "Loosely related, compare the outlines"} · ${statusText(status)}</small><div><button data-review="${esc(m.code)}">Check prerequisites</button>${status === "Already completed" && code !== m.code ? `<button data-unpass="${esc(m.code)}">I haven't passed this</button>` : ""}${status !== "Already completed" && code !== m.code ? '<button class="' + (ready(status) && related(c, m) ? "primary" : "") + '" data-pick="' + esc(m.code) + '">' + (code ? "Replace " + esc(code) : "Map to " + esc(m.code)) + "</button>" : ""}</div></div>`;
         })
         .join("") ||
         (nus.courses.length
