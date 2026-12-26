@@ -32,6 +32,8 @@ function miniWeek(picks, esc, hue) {
 }
 export function openBuilder(app) {
   const { show, esc, pool, isLocked, lock, sectionsOf, keep } = app;
+  const inChinese = (c, s) =>
+    app.inChinese(c, s) ? " <small>Probably in Chinese</small>" : "";
   const chip = (attr, on, label) =>
     `<button ${attr} aria-pressed="${on}">${label}</button>`;
   // With little to work with, offer courses instead of an empty window. The list
@@ -77,11 +79,11 @@ export function openBuilder(app) {
       ),
     ].filter(Boolean);
     const content = `<div id="builder"><h2>Build plans for me</h2>
-    ${ideas.length ? `<h3>Ideas close to your degree</h3><p>Tap any you like. They go to Saved and into the plans below.</p><div class="chips">${ideas.map((c) => chip(`data-idea="${esc(c.code)}" title="${esc(app.when(c))}"`, all.includes(c), (all.includes(c) ? "✓ " : "+ ") + esc(c.title))).join("")}</div>` : ""}
+    ${ideas.length ? `<h3>Ideas close to your degree</h3><p>Tap any you like. They go to Saved and into the plans below.</p><div class="chips">${ideas.map((c) => chip(`data-idea="${esc(c.code)}" title="${esc(app.when(c))}"`, all.includes(c), (all.includes(c) ? "✓ " : "+ ") + esc(c.title) + inChinese(c))).join("")}</div>` : ""}
     ${
       all.length
         ? `<h3>Must have</h3><p>Tap a course to lock it into every plan.</p>
-    <div class="chips">${all.map((c) => chip(`data-lock="${esc(c.code)}"`, isLocked(c), (isLocked(c) ? "🔒 " : "") + esc(c.title))).join("")}</div>
+    <div class="chips">${all.map((c) => chip(`data-lock="${esc(c.code)}"`, isLocked(c), (isLocked(c) ? "🔒 " : "") + esc(c.title) + inChinese(c))).join("")}</div>
     <div class="wishes">
     ${maybe.length ? `<div role="group" aria-label="Other courses to add"><h3>Add from the rest</h3><div class="stepper"><button data-extra="-1" aria-label="Fewer" ${extra ? "" : "disabled"}>−</button><output>${extra} of ${maybe.length}</output><button data-extra="1" aria-label="More" ${extra < maybe.length ? "" : "disabled"}>+</button></div></div>` : ""}
     <div role="group" aria-label="Days to keep free"><h3>Keep free</h3><div class="chips">${[0, 1, 2, 3, 4].map((d) => chip(`data-free="${d}"`, wishes.free.includes(d), days[d])).join("")}</div></div>
@@ -99,7 +101,7 @@ export function openBuilder(app) {
         const names = (list) => list.map((d) => days[d]).join(", ");
         return `<div class="planCard">${miniWeek(p.picks, esc, app.hue)}
         <div class="tags">${p.free.length ? `<span class="good">${names(p.free)} free</span>` : ""}${missed.length ? `<span class="warn">${names(missed)} not free</span>` : ""}${p.earliest ? `<span class="${early ? "warn" : "good"}">Starts ${starts[p.earliest - 1]}</span>` : ""}${p.unknown.length ? `<span class="warn">${p.unknown.length} without a time</span>` : ""}${p.closed.length ? `<span class="warn">${p.closed.length} may not be open to you</span>` : ""}${moves ? `<span class="warn">🚌 Changes campus ${moves > 1 ? moves + " times" : "once"}</span>` : ""}</div>
-        <ul>${p.picks.map(({ course: c }) => `<li><i class="c${app.hue(c)}"></i>${isLocked(c) ? "🔒 " : ""}${esc(c.title)}</li>`).join("")}</ul>
+        <ul>${p.picks.map(({ course: c, section: s }) => `<li><i class="c${app.hue(c)}"></i>${isLocked(c) ? "🔒 " : ""}${esc(c.title)}${inChinese(c, s)}</li>`).join("")}</ul>
         <button class="primary" data-keep="${i}">Save as a new plan</button></div>`;
       })
       .join("")}</div>

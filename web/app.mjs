@@ -1564,6 +1564,13 @@ $("#build").onclick = () =>
     esc,
     sectionsOf,
     when: (c) => when(section(c)),
+    // Worth saying again here for a student who can't follow a class in Chinese.
+    inChinese: (c, s) =>
+      profile.about.chinese !== "class" &&
+      c.sections.length > 0 &&
+      !(s ? [s] : c.sections).some((x) =>
+        Object.keys(languages).some((k) => x.teachingMode?.includes(k)),
+      ),
     pool: () =>
       courses.filter(
         (c) =>
