@@ -519,6 +519,10 @@ function outside() {
     ? `Only ${n} courses here have classes at Zhoushan. The rest are in other cities. <button class="text" data-campus="zhoushan">See the ${n} at Zhoushan</button>`
     : "";
 }
+// Does a course have a class on the campus the student lives on?
+const atHome = (c) =>
+  !!campusNames[profile.about.campus] &&
+  sectionsOf(c).some((s) => campusOf(s) === profile.about.campus);
 // A class on another campus that no bus we know of reaches in time.
 const journeys = new Map();
 function stranded(c, s, picks) {
@@ -1908,6 +1912,18 @@ $("#build").onclick = () =>
       state.maps[c.code]?.[0] ||
       candidates(c).find((m) => goals.includes(m.code))?.code,
     warning: outside().replace(/ <button.*/, ""),
+    // The campuses of a week, and how many classes are off the student's own.
+    campuses(sections) {
+      const home = campusNames[profile.about.campus],
+        named = sections.filter(campusOf);
+      return {
+        names: [...new Set(named.map((s) => campusNames[campusOf(s)]))],
+        home,
+        off: home
+          ? named.filter((s) => campusOf(s) !== profile.about.campus).length
+          : 0,
+      };
+    },
     avoid: (s) => away(s) || (littleChinese() && unmarked([s])),
     // Worth saying again here for a student who can't follow a class in Chinese.
     inChinese: (c, s) =>
@@ -1974,7 +1990,8 @@ $("#build").onclick = () =>
             bestMatch(c).m &&
             assess(bestMatch(c).m, done) === "Missing prerequisites"
               ? 1.5
-              : 0),
+              : 0) +
+            (atHome(c) ? 2.5 : 0),
         ]),
       );
       near.sort((a, b) => worth.get(b) - worth.get(a));
@@ -2001,11 +2018,17 @@ $("#build").onclick = () =>
         return !names.has(name) && names.add(name);
       });
       // First-year science is general education at ZJU, but not a light elective.
+      // Nor are the politics classes (思政类) ZJU requires of its own students.
+      const required = new Set(
+        courses.filter((c) => c.group === "思政类").map((c) => c.title),
+      );
       const general = fresh("general").filter(
         (c) =>
+          !required.has(c.title) &&
           !close.includes(c) &&
           !/^general (physics|chemistry)|calculus/i.test(c.title),
       );
+      general.sort((a, b) => atHome(b) - atHome(a));
       const pages = [];
       for (let i = 0; i < 6; i++)
         pages.push(...close.splice(0, 4), ...general.splice(0, 2));

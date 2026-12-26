@@ -33,6 +33,13 @@ export function openBuilder(app) {
   const { show, esc, pool, isLocked, lock, sectionsOf, keep } = app;
   const inChinese = (c, s) =>
     app.inChinese(c, s) ? " <small>Probably in Chinese</small>" : "";
+  // A student who lives elsewhere should know before tapping an idea.
+  const farOff = (c) => {
+    const { home, names } = app.campuses(sectionsOf(c));
+    return home && names.length && !names.includes(home)
+      ? ` <small>${names.join(" or ")} campus</small>`
+      : "";
+  };
   const chip = (attr, on, label) =>
     `<button ${attr} aria-pressed="${on}">${label}</button>`;
   // Offer courses instead of an empty window. The list stays put while the window
@@ -60,7 +67,8 @@ export function openBuilder(app) {
           module: app.module,
           avoid: app.avoid,
           travel: (picks) =>
-            app.trips(picks).reduce((n, t) => n + (t.ok ? 2 : 12), 0),
+            app.trips(picks).reduce((n, t) => n + (t.ok ? 2 : 12), 0) +
+            3 * app.campuses(picks.map((p) => p.section)).off,
         },
       );
     const asked = must.length + extra;
@@ -120,7 +128,10 @@ export function openBuilder(app) {
               chip(
                 `data-idea="${esc(c.code)}" title="${esc(app.when(c))}"`,
                 all.includes(c),
-                (all.includes(c) ? "✓ " : "+ ") + esc(c.title) + inChinese(c),
+                (all.includes(c) ? "✓ " : "+ ") +
+                  esc(c.title) +
+                  inChinese(c) +
+                  farOff(c),
               ),
             )
             .join(
@@ -149,9 +160,10 @@ export function openBuilder(app) {
           moves = all.length,
           stuck = [...new Set(all.filter((t) => !t.ok).map((t) => t.day))];
         const same = repeats(p.picks, app.module);
+        const campus = app.campuses(p.picks.map((x) => x.section));
         const names = (list) => list.map((d) => days[d]).join(", ");
         return `<div class="planCard">${miniWeek(p.picks, esc, app.hue)}
-        <div class="tags">${p.free.length ? `<span class="good">${names(p.free)} free</span>` : ""}${missed.length ? `<span class="warn">${names(missed)} not free</span>` : ""}${p.earliest ? `<span class="${early ? "warn" : "good"}">Starts ${starts[p.earliest - 1]}</span>` : ""}${p.evenings.length ? `<span class="${wishes.noEvenings ? "warn" : ""}">Evening class ${names(p.evenings)}</span>` : ""}${p.unknown.length ? `<span class="warn">${p.unknown.length} without a time</span>` : ""}${p.closed.length ? `<span class="warn">${p.closed.length} may not be open to you</span>` : ""}${same ? `<span class="warn">${same + 1} for one NUS module</span>` : ""}${stuck.length ? `<span class="warn">🚌 Tight between campuses on ${names(stuck)}</span>` : moves ? `<span>🚌 Changes campus ${moves > 1 ? moves + " times" : "once"}</span>` : ""}</div>
+        <div class="tags">${campus.names.length ? `<span class="${campus.off ? "warn" : campus.home ? "good" : ""}">${campus.names.join(" and ")} campus${campus.off ? `, you live at ${campus.home}` : ""}</span>` : ""}${p.free.length ? `<span class="good">${names(p.free)} free</span>` : ""}${missed.length ? `<span class="warn">${names(missed)} not free</span>` : ""}${p.earliest ? `<span class="${early ? "warn" : "good"}">Starts ${starts[p.earliest - 1]}</span>` : ""}${p.evenings.length ? `<span class="${wishes.noEvenings ? "warn" : ""}">Evening class ${names(p.evenings)}</span>` : ""}${p.unknown.length ? `<span class="warn">${p.unknown.length} without a time</span>` : ""}${p.closed.length ? `<span class="warn">${p.closed.length} may not be open to you</span>` : ""}${same ? `<span class="warn">${same + 1} for one NUS module</span>` : ""}${stuck.length ? `<span class="warn">🚌 Tight between campuses on ${names(stuck)}</span>` : moves ? `<span>🚌 Changes campus ${moves > 1 ? moves + " times" : "once"}</span>` : ""}</div>
         <ul>${p.picks.map(({ course: c, section: s }) => `<li><i class="c${app.hue(c)}"></i>${isLocked(c) ? "🔒 " : ""}${esc(c.title)}${inChinese(c, s)}</li>`).join("")}</ul>
         <button class="primary" data-keep="${i}">Save as a new plan</button></div>`;
       })
