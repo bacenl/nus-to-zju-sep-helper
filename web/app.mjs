@@ -1707,7 +1707,7 @@ function details(c, tab = 0) {
        ? sectionsOf(c)
            .map(
              (x, i) =>
-               `<button data-section="${i}" aria-pressed="${picked()[c.code] === i}">${picked()[c.code] === i ? "Selected" : "Choose"} · ${esc([x.own && "Time you added", x.teacher, when(x), termName(x.term), languages[Object.keys(languages).find((k) => x.teachingMode?.includes(k))]].filter(Boolean).join(" · "))}${audienceTag(x)}</button>`,
+               `<button data-section="${i}" aria-pressed="${picked()[c.code] === i}">${picked()[c.code] === i ? "Selected" : "Choose"} · ${esc([x.own && "Time you added", x.teacher, when(x), termName(x.term), spoken(x)].filter(Boolean).join(" · "))}${audienceTag(x)}</button>`,
            )
            .join("")
        : ""
