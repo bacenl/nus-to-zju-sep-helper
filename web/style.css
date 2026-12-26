@@ -1675,3 +1675,7 @@ article #calc {
     display: none;
   }
 }
+[aria-pressed="false"] > .lockMark {
+  opacity: 0.35;
+  filter: grayscale(1);
+}

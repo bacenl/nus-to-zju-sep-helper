@@ -109,7 +109,7 @@ export function openBuilder(app) {
     ${
       all.length
         ? `<h3>Must have</h3><p>Tap a course to lock it into every plan.</p>
-    <div class="chips">${all.map((c) => chip(`data-lock="${esc(c.code)}"`, isLocked(c), (isLocked(c) ? "🔒 " : "") + esc(c.title) + inChinese(c))).join("")}</div>
+    <div class="chips">${all.map((c) => chip(`data-lock="${esc(c.code)}"`, isLocked(c), `<span class="lockMark">🔒</span> ${esc(c.title)}${inChinese(c)}`)).join("")}</div>
     <div class="wishes">
     ${maybe.length ? `<div role="group" aria-label="Other courses to add"><h3>Add from the rest</h3><div class="stepper"><button data-extra="-1" aria-label="Fewer" ${extra ? "" : "disabled"}>−</button><output>${extra} of ${maybe.length}</output><button data-extra="1" aria-label="More" ${extra < maybe.length ? "" : "disabled"}>+</button></div></div>` : ""}
     <div role="group" aria-label="Days to keep free"><h3>Keep free</h3><div class="chips">${[0, 1, 2, 3, 4].map((d) => chip(`data-free="${d}"`, wishes.free.includes(d), days[d])).join("")}</div></div>
