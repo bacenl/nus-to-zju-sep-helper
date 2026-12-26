@@ -387,11 +387,27 @@ const toggle = (c) => {
   return `<button class="toggle ${on ? "added" : ""}" data-toggle="${c.i}" aria-label="${on ? "Remove" : "Add"} ${esc(c.title)} ${on ? "from" : "to"} ${name}">${on ? "✓ Added" : "+ Add"}</button>`;
 };
 const planName = (i = state.active) => state.names[i] || "Plan " + (i + 1);
-// A time the student typed in fills any class that ZJU lists without one.
+// A time the student typed in fills any class that ZJU lists without one. When
+// ZJU lists times, it becomes one more class to choose, so ZJU's own stay as they are.
+const listsTimes = (c) => c.sections.some((s) => s.meetings.length);
 const sectionsOf = (c) => {
   const added = state.times[c.code];
   if (!added) return c.sections;
   if (!c.sections.length) return [added];
+  if (listsTimes(c)) {
+    const from = c.sections[added.from] || c.sections[0];
+    return [
+      ...c.sections,
+      {
+        ...from,
+        term: added.term,
+        meetings: added.meetings,
+        // The room may have changed too, so keep only its campus.
+        room: from.room?.match(/^(紫金港|玉泉|西溪|华家池|之江)/)?.[0] || "",
+        own: true,
+      },
+    ];
+  }
   return c.sections.map((s) =>
     s.meetings.length
       ? s
@@ -1318,6 +1334,20 @@ const mappingPack = (all) =>
       },
     })),
   });
+// For a class ZJU lists without a time, or one whose time has changed.
+function timeForm(c) {
+  const added = state.times[c.code],
+    listed = listsTimes(c);
+  const title = added
+    ? "You added this time. Check it with the teacher or ZJU."
+    : listed
+      ? "Add the new time. It becomes another class to choose, and ZJU's times stay as they are."
+      : "ZJU lists no time, so we can't check for clashes. Add one if you know it.";
+  const form = `<form id="manual"><h3>${title}</h3><select aria-label="Day">${days.map((d, i) => '<option value="' + i + '">' + d + "</option>").join("")}</select><select aria-label="Term">${[...new Set([data.semester, ...data.semester])].map((t) => '<option value="' + t + '">' + termName(t) + "</option>").join("")}</select> <select aria-label="Starts">${starts.map((t, i) => `<option value="${i + 1}">${t} (period ${i + 1})</option>`).join("")}</select> to <select aria-label="Ends">${starts.map((t, i) => `<option value="${i + 1}" ${i === 2 ? "selected" : ""}>${clock({ start: i + 1, end: i + 1 }).split("–")[1]} (period ${i + 1})</option>`).join("")}</select> <button>Add time</button></form>${added ? '<button id="reset">Clear times I added</button>' : ""}`;
+  return listed
+    ? `<details id="ownTime" ${added ? "open" : ""}><summary>Has the time changed?</summary>${form}</details>`
+    : form;
+}
 function details(c, tab = 0) {
   const s = section(c);
   show(`<div class="intro"><b>${esc(c.code)} · ${c.credit} ZJU credits</b><h2>${esc(c.title)}</h2><p><span lang="zh">${esc(c.zh)}</span>${c.department ? " · " + esc(departments[c.department] || c.department) : ""}${c.old ? " · Old code " + esc(c.old) : ""}${c.requires ? " · Has ZJU prerequisites" : ""}</p></div>
@@ -1337,11 +1367,11 @@ function details(c, tab = 0) {
        ? sectionsOf(c)
            .map(
              (x, i) =>
-               `<button data-section="${i}" aria-pressed="${picked()[c.code] === i}">${picked()[c.code] === i ? "Selected" : "Choose"} · ${esc([x.teacher, when(x), termName(x.term), languages[Object.keys(languages).find((k) => x.teachingMode?.includes(k))]].filter(Boolean).join(" · "))}${audienceTag(x)}</button>`,
+               `<button data-section="${i}" aria-pressed="${picked()[c.code] === i}">${picked()[c.code] === i ? "Selected" : "Choose"} · ${esc([x.own && "Time you added", x.teacher, when(x), termName(x.term), languages[Object.keys(languages).find((k) => x.teachingMode?.includes(k))]].filter(Boolean).join(" · "))}${audienceTag(x)}</button>`,
            )
            .join("")
        : ""
- }${demo || c.sections.some((x) => x.meetings.length) ? "" : `<form id="manual"><h3>${state.times[c.code] ? "You added this time. Check it with the teacher or ZJU." : "ZJU lists no time, so we can't check for clashes. Add one if you know it."}</h3><select aria-label="Day">${days.map((d, i) => '<option value="' + i + '">' + d + "</option>").join("")}</select><select aria-label="Term">${[...new Set([data.semester, ...data.semester])].map((t) => '<option value="' + t + '">' + termName(t) + "</option>").join("")}</select> <select aria-label="Starts">${starts.map((t, i) => `<option value="${i + 1}">${t} (period ${i + 1})</option>`).join("")}</select> to <select aria-label="Ends">${starts.map((t, i) => `<option value="${i + 1}" ${i === 2 ? "selected" : ""}>${clock({ start: i + 1, end: i + 1 }).split("–")[1]} (period ${i + 1})</option>`).join("")}</select> <button>Add time</button></form>${state.times[c.code] ? '<button id="reset">Clear times I added</button>' : ""}`}
+ }${demo ? "" : timeForm(c)}
  <button class="primary" data-toggle="${c.i}">${selected(c) ? "Remove from" : "Add to"} ${esc(demo ? "example" : planName())}</button>
  </div><div class="mapping pane" hidden>
  <h3>Which NUS module could this replace?</h3><p>Pick one for your own planning. NUS makes the final decision. <button class="text" data-guide-ask="${mappingAnswer(profile.about)}">How mapping works for you</button></p>
@@ -1413,19 +1443,30 @@ function details(c, tab = 0) {
       state.times[c.code] = {
         term: t.value,
         room: "Manual",
+        from: prev?.from ?? Math.min(picked()[c.code] ?? 0, c.sections.length),
         meetings: [
           ...(prev?.meetings || []),
           { day: +d.value, start: +a.value, end: +b.value },
         ],
       };
-      state.picked[c.code] ??= 0;
+      if (listsTimes(c)) state.picked[c.code] = c.sections.length;
+      else state.picked[c.code] ??= 0;
       term = t.value[0];
       save();
       details(c, 1);
     };
   if ($("#reset"))
     $("#reset").onclick = () => {
+      const { from = 0 } = state.times[c.code];
       delete state.times[c.code];
+      // Plans and backups that used it go back to the class it replaced.
+      if (listsTimes(c)) {
+        for (const plan of state.plans)
+          if (plan[c.code] >= c.sections.length) plan[c.code] = from;
+        for (const b of Object.values(state.backups))
+          if (b.code === c.code && b.section >= c.sections.length)
+            b.section = from;
+      }
       save();
       details(c, 1);
     };
