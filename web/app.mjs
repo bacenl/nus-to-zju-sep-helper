@@ -1535,7 +1535,7 @@ function mappingPanel(c) {
       results
         .map((m) => {
           const status = assess(m, done);
-          return `<div class="candidate"><button class="link" data-review="${esc(m.code)}">${esc(m.code + " · " + m.title)}</button><small>${code === m.code ? "Your choice" : goals.includes(m.code) ? "You want this · " + (related(c, m) ? priority(m.code) : "title doesn't look similar") : q ? "Search result" : state.legacy[c.code]?.includes(m.code) ? "Previous candidate" : "Similar title"} · ${statusText(status)}</small><div><button data-review="${esc(m.code)}">Check prerequisites</button>${status !== "Already completed" && code !== m.code ? '<button class="' + (ready(status) && related(c, m) ? "primary" : "") + '" data-pick="' + esc(m.code) + '">' + (code ? "Replace " + esc(code) : "Map to " + esc(m.code)) + "</button>" : ""}</div></div>`;
+          return `<div class="candidate"><button class="link" data-review="${esc(m.code)}">${esc(m.code + " · " + m.title)}</button><small>${code === m.code ? "Your choice" : goals.includes(m.code) ? "You want this · " + (related(c, m) ? priority(m.code) : "title doesn't look similar") : q ? "Search result" : state.legacy[c.code]?.includes(m.code) ? "Previous candidate" : "Similar title"} · ${statusText(status)}</small><div><button data-review="${esc(m.code)}">Check prerequisites</button>${status === "Already completed" && code !== m.code ? `<button data-unpass="${esc(m.code)}">I haven't passed this</button>` : ""}${status !== "Already completed" && code !== m.code ? '<button class="' + (ready(status) && related(c, m) ? "primary" : "") + '" data-pick="' + esc(m.code) + '">' + (code ? "Replace " + esc(code) : "Map to " + esc(m.code)) + "</button>" : ""}</div></div>`;
         })
         .join("") ||
         (nus.courses.length
@@ -1547,6 +1547,16 @@ function mappingPanel(c) {
       .forEach(
         (btn) => (btn.onclick = () => open(byCode.get(btn.dataset.review))),
       );
+    document.querySelectorAll("[data-unpass]").forEach(
+      (btn) =>
+        (btn.onclick = () => {
+          const wanted = btn.dataset.unpass;
+          done = done.filter((x) => x !== wanted);
+          goals = [...new Set([...goals, wanted])];
+          save();
+          match();
+        }),
+    );
     document
       .querySelectorAll("[data-pick]")
       .forEach((btn) => (btn.onclick = () => choose(btn.dataset.pick)));
@@ -1684,6 +1694,13 @@ function editProfile(tab = "done", frame) {
     );
     return found.length + unknown.length > 0;
   }
+  // Students put modules they want into the list that happens to be open.
+  function offerMove(code) {
+    html(
+      "#pickNote",
+      `<p>Added ${esc(code)} to ${lists[tab].label}. Want to take it at ZJU instead? <button data-want="${esc(code)}">Move to ${lists.goals.label}</button></p>`,
+    );
+  }
   function note(message, unknown = []) {
     html(
       "#pickNote",
@@ -1799,10 +1816,18 @@ function editProfile(tab = "done", frame) {
     if (b.pickmod) {
       const top = panel.scrollTop;
       at = rows.findIndex((m) => m.code === b.pickmod);
-      has(b.pickmod) ? drop(b.pickmod) : put([b.pickmod]);
+      const added = !has(b.pickmod);
+      added ? put([b.pickmod]) : drop(b.pickmod);
       note("");
+      if (added && !frame && tab !== "goals") offerMove(b.pickmod);
       panel.scrollTop = top;
       box.focus();
+    }
+    if (b.want) {
+      lists[tab].set(lists[tab].get().filter((x) => x !== b.want));
+      tab = openList = "goals";
+      put([b.want]);
+      note(`Moved ${b.want} to ${lists.goals.label}.`);
     }
     if (b.drop) {
       note("");
