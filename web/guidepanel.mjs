@@ -132,6 +132,7 @@ function busesView() {
 </div>
 <details><summary>Can I get on?</summary><ul>${data.bus.notes.map((note) => `<li>${esc(note)}</li>`).join("")}</ul></details>
 <div id="busList" role="status"></div>
+<p>Going to Haining? These buses don't go there. <button type="button" class="text" data-guide-ask="haining">Read about Haining</button></p>
 <details id="busLoops"></details>
 <div class="guideSources"><small>Timetable of ${readable(data.bus.updated)}, checked ${readable(data.bus.checked)}</small>${links(data.bus.sources)}</div>`;
   listBuses();

@@ -104,7 +104,7 @@ export function openBuilder(app) {
         (x) => `Every class meets on ${days[x.day]}: ${list(x.courses)}.`,
       ),
     ].filter(Boolean);
-    const content = `<div id="builder"><h2>Build plans for me</h2>
+    const content = `<div id="builder"><h2>Build plans for me</h2>${app.warning ? `<p class="problem">${app.warning}</p>` : ""}
     ${
       ideas.length
         ? `<details id="ideas" ${folded ? "" : "open"}><summary><h3>Ideas for you</h3></summary><p>${all.length ? "Tap any you like. They go to Saved and into the plans below." : "Tap one you like and your first plan appears here."}</p><div class="chips">${ideas
