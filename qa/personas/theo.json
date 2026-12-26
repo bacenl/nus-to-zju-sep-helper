@@ -7,7 +7,7 @@
   "eyes": { "glanceSeconds": 2, "wordsPerSecond": 3.5, "glanceSharpness": 0.4 },
   "transcriptMinutes": 9,
   "transcript": ["PC2031", "PC2032", "PC2130", "MA2001", "MA2002", "GEA1000"],
-  "transcriptText": "PC2031 Electricity & Magnetism I, PC2032 Classical Mechanics I, PC2130 Applied Quantum Physics, MA2001 Linear Algebra I, MA2002 Calculus, GEA1000 Quantitative Reasoning with Data.",
+  "transcriptText": "PC2031 Electricity & Magnetism I, PC2032 Classical Mechanics I, PC2130 Quantum Mechanics I, MA2001 Linear Algebra I, MA2002 Calculus, GEA1000 Quantitative Reasoning with Data.",
   "who": "You are Theo, a Year 2 Physics student at NUS, the National University of Singapore. You got a place on exchange at a university in Hangzhou called ZJU for next semester. You do not know which campus. You did Chinese in primary school and forgot most of it.",
   "memory": "You took mechanics, electromagnetism, a quantum one, linear algebra and calculus. You remember that codes start with PC and MA.",
   "wants": "You want to see quickly whether there is anything physics in English that could count, maybe quantum or optics or thermo, and how full your week would be. If it looks good you want to keep it and carry on another day.",
