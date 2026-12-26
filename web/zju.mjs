@@ -176,6 +176,7 @@ const subjects = Object.entries({
   机器人: "robot",
   人类学: "anthropolog",
   热力学: "thermodynamic",
+  现代汉语: "chinese language",
   语法: "grammar",
   语言: "language",
   汉语: "chinese",
