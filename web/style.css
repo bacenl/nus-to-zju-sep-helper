@@ -1637,3 +1637,15 @@ article #calc {
 #ideas summary h3 {
   display: inline;
 }
+@media (max-width: 480px) {
+  .planTools {
+    gap: 6px;
+  }
+  .planTools button {
+    flex: 1;
+    padding-inline: 6px;
+  }
+  .planTools svg {
+    display: none;
+  }
+}
