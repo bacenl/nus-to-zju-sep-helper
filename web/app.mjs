@@ -1857,7 +1857,20 @@ $("#build").onclick = () =>
             sectionsOf(c).some((s) => forYear(s.audience, profile.about.year)),
         );
       const near = nearDepartments(profile.about).size ? fresh("near") : [];
-      near.sort((a, b) => !!wantedMatch(b) - !!wantedMatch(a));
+      // Wanted modules first, then courses like the degree's own modules, in a
+      // language the student can follow.
+      const own = degreeCodes(profile.about);
+      const worth = new Map(
+        near.map((c) => [
+          c,
+          (wantedMatch(c) ? 4 : 0) +
+            (profile.about.chinese !== "class" && unmarked(sectionsOf(c))
+              ? 0
+              : 2) +
+            (own.includes(bestMatch(c).m?.code.match(/^[A-Z]+/)[0]) ? 1 : 0),
+        ]),
+      );
+      near.sort((a, b) => worth.get(b) - worth.get(a));
       // Two for each module the student wants and has no course for yet.
       const asked = orderedTargets()
         .filter((code) => byCode.has(code))
@@ -1874,8 +1887,18 @@ $("#build").onclick = () =>
           near.slice(0, i).filter((x) => x.department === c.department).length <
           2,
       );
-      const close = [...new Set([...asked, ...early, ...near])];
-      const general = fresh("general").filter((c) => !close.includes(c));
+      // Several courses share a title. One idea each is enough.
+      const names = new Set();
+      const close = [...new Set([...asked, ...early, ...near])].filter((c) => {
+        const name = c.title.toLowerCase();
+        return !names.has(name) && names.add(name);
+      });
+      // First-year science is general education at ZJU, but not a light elective.
+      const general = fresh("general").filter(
+        (c) =>
+          !close.includes(c) &&
+          !/^general (physics|chemistry)|calculus/i.test(c.title),
+      );
       const pages = [];
       for (let i = 0; i < 6; i++)
         pages.push(...close.splice(0, 4), ...general.splice(0, 2));
