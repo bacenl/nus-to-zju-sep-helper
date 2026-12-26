@@ -598,6 +598,10 @@ function list() {
         ? '<button class="text" data-clear="all">Clear all</button>'
         : ""),
   );
+  // The built-in list is tiny. Say so before a student looks for a department.
+  $("#partial").hidden = data !== pilot;
+  $("#partial").textContent =
+    `This is a small sample of ${courses.length} ZJU courses, so most departments are missing.`;
   $("#count").textContent =
     items.length.toLocaleString("en") +
     (items.length === 1 ? " course" : " courses");
@@ -929,8 +933,9 @@ const mappingPack = (all) =>
     department: (c) =>
       [departments[c.department], c.department].filter(Boolean).join(" "),
     semester: (s) => data.year + " " + termName(s.term),
+    // The PDF is for NUS, so it quotes ZJU's own mark.
     language: (s) =>
-      languages[
+      ({ 全外文: "Foreign language (全外文)", 双语: "Bilingual (双语)" })[
         Object.keys(languages).find((k) => s.teachingMode?.includes(k))
       ] || "",
     items: all.map((c) => ({
@@ -958,7 +963,7 @@ function details(c, tab = 0) {
  ${demo ? "" : c.sections.length ? c.sections.map((x, i) => `<button data-section="${i}" aria-pressed="${picked()[c.code] === i}">${picked()[c.code] === i ? "Selected" : "Choose"} · ${esc([x.teacher, when(x), termName(x.term), languages[Object.keys(languages).find((k) => x.teachingMode?.includes(k))]].filter(Boolean).join(" · "))}</button>`).join("") : `<form id="manual"><h3>ZJU lists no time yet. Add one yourself.</h3><select aria-label="Day">${days.map((d, i) => '<option value="' + i + '">' + d + "</option>").join("")}</select><select aria-label="Term">${[...new Set([data.semester, ...data.semester])].map((t) => '<option value="' + t + '">' + termName(t) + "</option>").join("")}</select> <select aria-label="Starts">${starts.map((t, i) => `<option value="${i + 1}">${t} (period ${i + 1})</option>`).join("")}</select> to <select aria-label="Ends">${starts.map((t, i) => `<option value="${i + 1}" ${i === 2 ? "selected" : ""}>${clock({ start: i + 1, end: i + 1 }).split("–")[1]} (period ${i + 1})</option>`).join("")}</select> <button>Add time</button></form>${state.times[c.code] ? '<button id="reset">Clear times I added</button>' : ""}`}
  <button class="primary" data-toggle="${c.i}">${selected(c) ? "Remove from" : "Add to"} ${esc(demo ? "example" : planName())}</button>
  </div><div class="mapping pane" hidden>
- <h3>Which NUS module could this replace?</h3><p>Pick one for your own planning. NUS makes the final decision. <a target="_blank" rel="noreferrer" href="https://www.comp.nus.edu.sg/programmes/ug/beyond/global/course-mappings/">NUS Computing rules ↗</a></p>
+ <h3>Which NUS module could this replace?</h3><p>Pick one for your own planning. Your faculty makes the final decision.${!profile.about.faculty || profile.about.faculty === "Computing" ? ' <a target="_blank" rel="noreferrer" href="https://www.comp.nus.edu.sg/programmes/ug/beyond/global/course-mappings/">Computing students: read your rules ↗</a>' : ""}</p>
  <div id="saved"></div><input id="query" type="search" placeholder="Find NUS modules by title or code" aria-label="Search NUS"><div id="matches"></div></div>`);
   $("#notes").oninput = (e) => {
     state.notes[c.code] = e.target.value;

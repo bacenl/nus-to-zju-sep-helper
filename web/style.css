@@ -1586,3 +1586,9 @@ article #calc {
 .setupOptions button[aria-pressed="false"]:hover {
   background: #fff;
 }
+#partial {
+  padding: 8px 12px;
+  border-radius: 8px;
+  background: #fff0cc;
+  color: #7a4a00;
+}
