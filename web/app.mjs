@@ -1538,6 +1538,12 @@ document.addEventListener("click", (e) => {
     $("#search").value = meant.text;
     restart();
   }
+  if (b.spell) {
+    const box = $(e.target.closest("#matches") ? "#query" : "#moduleSearch");
+    box.value = b.spell;
+    box.dispatchEvent(new Event("input"));
+    box.focus();
+  }
   if (b.try) {
     $("#search").value = b.try;
     restart();
@@ -2017,14 +2023,22 @@ function settle(list) {
   if (list !== profile.current)
     profile.current = profile.current.filter((x) => !list.includes(x));
 }
-const noModule = (q) =>
-  `<p class="noModule">${
+let moduleWords;
+function noModule(q) {
+  moduleWords ||= vocabulary(nus.courses.map((m) => m.title));
+  const better =
+    /^[a-z\s]+$/i.test(q) &&
+    correct(q.trim().toLowerCase().split(/\s+/), moduleWords)?.join(" ");
+  if (better && findModules(nus.courses, better).length)
+    return `<p class="noModule">No NUS module matches “${esc(q)}”. <button type="button" data-spell="${esc(better)}">Search for “${esc(better)}”</button></p>`;
+  return `<p class="noModule">${
     /\p{Script=Han}/u.test(q)
       ? "We know no English for this. NUS lists its modules in English. Try a word such as “literature”, or a code such as CL2."
       : q
         ? `No NUS module matches “${esc(q)}”. Check the spelling, or try a word from its title.`
         : "Nothing similar found. Search for an NUS code or title."
   }</p>`;
+}
 const lists = {
   done: {
     label: "Completed",
