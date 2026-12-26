@@ -1655,5 +1655,6 @@ article #calc {
   }
 }
 .finderRow .clashes {
+  display: block;
   color: #a3271b;
 }
