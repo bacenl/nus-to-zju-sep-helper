@@ -424,3 +424,15 @@ test("lettered versions of one module count as passed together", () => {
   assert.equal(assess(list[0], ["MKT1705X"]), "Already completed");
   assert.notEqual(assess(list[2], ["AR5951E"]), "Already completed");
 });
+
+test("words such as theory and methods do not hide a close module", () => {
+  const filler = Array.from({ length: 200 }, (_, i) => ({
+    code: "XX1" + i,
+    title: "Subject" + i + "x Theory Methods",
+  }));
+  const re = { code: "RE3706", title: "Principles of Real Estate Valuation" };
+  const [first] = closest([...filler, re])(
+    "Real Estate Evaluation Theory and Methods",
+  );
+  assert.equal(first, re);
+});

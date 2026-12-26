@@ -194,6 +194,11 @@ const stems = (text) =>
 const level = stems(
   "applied basic course elementary experiment fundamentals general",
 );
+// Words that say little beside a subject: Real Estate Evaluation Theory and Methods.
+const padding = new Set([
+  ...level,
+  ...stems("theory method methods problems practice technology"),
+]);
 const topics = new Map();
 // What a title is about, for comparing a ZJU course with an NUS one.
 export function topic(title) {
@@ -242,7 +247,9 @@ export function closest(modules) {
     for (const w of title) seen.set(w, (seen.get(w) || 0) + 1);
   const weight = (w) => Math.log(1 + index.length / (1 + (seen.get(w) || 0)));
   return (title, limit = 5) => {
-    const mine = [...stems(title)];
+    const words = [...stems(title)];
+    const own = words.filter((w) => !padding.has(w));
+    const mine = own.length ? own : words;
     const all = mine.reduce((n, w) => n + weight(w), 0);
     if (!all) return [];
     return index
