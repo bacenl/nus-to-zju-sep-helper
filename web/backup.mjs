@@ -57,7 +57,7 @@ export function backupsFor(
       found.push({
         course: c,
         section: i,
-        why: shared.length ? `Also may match ${shared[0]}` : "Similar title",
+        why: shared.length ? `Also a possible match for ${shared[0]}` : "Similar title",
       });
   }
   return found;

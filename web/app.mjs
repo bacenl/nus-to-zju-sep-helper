@@ -187,7 +187,9 @@ function mappingRow(c) {
   const m = wanted || suggested(c)[0] || all[0];
   return m
     ? row(
-        wanted ? "May match a module you want" : "May match",
+        wanted
+          ? "Possible match for a module you want · not approved"
+          : "Possible match · not approved",
         m.code,
         m.title,
         fitNote(m),
@@ -816,7 +818,7 @@ const setup = onboarding({
         title: c.title,
         note: [
           when(sectionsOf(c).find((s) => s.meetings.length)),
-          suggested(c).length ? "May match " + suggested(c)[0].code : "",
+          suggested(c).length ? "Possible match " + suggested(c)[0].code : "",
         ]
           .filter(Boolean)
           .join(" · "),
