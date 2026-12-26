@@ -163,3 +163,36 @@ const codes = list(`
 export const degreeCodes = ({ degrees: mine = [] } = {}) =>
   mine.flatMap((d) => codes[d] || []);
 export const degreesWithCodes = Object.keys(codes);
+const science = new Set([
+  "Chemistry",
+  "Data Science and Applied AI",
+  "Data Science and Analytics",
+  "Food Science and Technology",
+  "Life Sciences",
+  "Mathematics",
+  "Pharmaceutical Science",
+  "Physics",
+  "Quantitative Finance",
+  "Statistics",
+]);
+// Degrees run by both Science and Arts and Social Sciences get the general answer.
+const shared = new Set([
+  "Data Science and Economics",
+  "Environmental Studies",
+  "Geospatial Intelligence",
+]);
+// Which guide answer explains mapping for this student.
+export function mappingAnswer({ faculty, degrees: mine = [] } = {}) {
+  const known = {
+    Computing: "computing",
+    "Design and Engineering": "cde",
+    Business: "business",
+    Law: "law",
+  }[faculty];
+  if (known) return "mapping-" + known;
+  if (!faculty) return "mapping";
+  if (faculty !== "Humanities and Sciences") return "mapping-other";
+  const [first] = mine;
+  if (!degrees[first] || shared.has(first)) return "mapping";
+  return science.has(first) ? "mapping-science" : "mapping-fass";
+}

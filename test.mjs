@@ -12,7 +12,13 @@ import {
   readCodes,
   findModules,
 } from "./web/core.mjs";
-import { degreeCodes, degrees, degreesWithCodes } from "./web/degrees.mjs";
+import {
+  degreeCodes,
+  degrees,
+  degreesWithCodes,
+  faculties,
+  mappingAnswer,
+} from "./web/degrees.mjs";
 import { audience, englishPart } from "./web/zju.mjs";
 const row =
   "ECON3028M（01102081） 经济法 3.0 学分课程类别：专业课开课学院：经济学院状态：未选\n展开关闭\n教师\t学期\t上课时间\t上课地点\t考试时间\n张三\t春夏\t周一第6,7,8节\t紫金港北2-114\t2027年06月16日(10:30-12:30)\t--\t--\t否\t线上线下课程\t0/100\t0\t0\t选课\n";
@@ -327,4 +333,22 @@ test("matches British and American spelling", () => {
   assert.equal(findModules([nus], "organizational behavior").length, 1);
   assert.equal(findModules([nus], "behaviour").length, 1);
   assert.equal(findModules([nus], "labour").length, 0);
+});
+test("points each student to a mapping answer that exists", () => {
+  const { questions } = JSON.parse(readFileSync("web/guide.json", "utf8"));
+  const ids = questions.map((q) => q.id);
+  for (const [faculty, list] of [["", {}], ...Object.entries(faculties)])
+    for (const degree of [undefined, ...Object.keys(list)])
+      assert(
+        ids.includes(mappingAnswer({ faculty, degrees: degree && [degree] })),
+      );
+  const chs = "Humanities and Sciences";
+  assert.equal(
+    mappingAnswer({ faculty: chs, degrees: ["Physics"] }),
+    "mapping-science",
+  );
+  assert.equal(
+    mappingAnswer({ faculty: chs, degrees: ["History"] }),
+    "mapping-fass",
+  );
 });

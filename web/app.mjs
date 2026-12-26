@@ -4,7 +4,7 @@ import { backupsFor, openBackups } from "./backup.mjs";
 import { tripText, trips } from "./travel.mjs";
 import { openPack } from "./mapping.mjs";
 import { onboarding, summary } from "./onboard.mjs";
-import { degreeCodes, nearDepartments } from "./degrees.mjs";
+import { degreeCodes, mappingAnswer, nearDepartments } from "./degrees.mjs";
 import { pdfText, Unreadable } from "./pdf.mjs";
 import {
   normalize,
@@ -1156,7 +1156,11 @@ modal.addEventListener("close", () => {
   setup.closed();
   render();
 });
-addEventListener("popstate", () => modal.open && modal.close());
+addEventListener(
+  "popstate",
+  // The guide can open on top, and Back closes only that one.
+  () => modal.open && !$("#guide[open]") && modal.close(),
+);
 // The second half of a double-click must not undo the first.
 document.addEventListener(
   "click",
@@ -1197,6 +1201,7 @@ function print(title, content) {
 }
 const mappingPack = (all) =>
   openPack({
+    rules: mappingAnswer(profile.about),
     show,
     hue,
     esc,
@@ -1248,7 +1253,7 @@ function details(c, tab = 0) {
  }${demo || c.sections.some((x) => x.meetings.length) ? "" : `<form id="manual"><h3>${state.times[c.code] ? "You added this time. Check it with the teacher or ZJU." : "ZJU lists no time, so we can't check for clashes. Add one if you know it."}</h3><select aria-label="Day">${days.map((d, i) => '<option value="' + i + '">' + d + "</option>").join("")}</select><select aria-label="Term">${[...new Set([data.semester, ...data.semester])].map((t) => '<option value="' + t + '">' + termName(t) + "</option>").join("")}</select> <select aria-label="Starts">${starts.map((t, i) => `<option value="${i + 1}">${t} (period ${i + 1})</option>`).join("")}</select> to <select aria-label="Ends">${starts.map((t, i) => `<option value="${i + 1}" ${i === 2 ? "selected" : ""}>${clock({ start: i + 1, end: i + 1 }).split("–")[1]} (period ${i + 1})</option>`).join("")}</select> <button>Add time</button></form>${state.times[c.code] ? '<button id="reset">Clear times I added</button>' : ""}`}
  <button class="primary" data-toggle="${c.i}">${selected(c) ? "Remove from" : "Add to"} ${esc(demo ? "example" : planName())}</button>
  </div><div class="mapping pane" hidden>
- <h3>Which NUS module could this replace?</h3><p>Pick one for your own planning. Your faculty makes the final decision.${!profile.about.faculty || profile.about.faculty === "Computing" ? ' <a target="_blank" rel="noreferrer" href="https://www.comp.nus.edu.sg/programmes/ug/beyond/global/course-mappings/">Computing students: read your rules ↗</a>' : ""}</p>
+ <h3>Which NUS module could this replace?</h3><p>Pick one for your own planning. NUS makes the final decision. <button class="text" data-guide-ask="${mappingAnswer(profile.about)}">How mapping works for you</button></p>
  <div id="saved"></div><input id="query" type="search" placeholder="Find NUS modules by title or code" aria-label="Search NUS"><div id="matches"></div></div>`);
   $("#notes").oninput = (e) => {
     state.notes[c.code] = e.target.value;

@@ -214,9 +214,14 @@ open.onclick = async () => {
 panel.querySelector("#guideClose").onclick = () => panel.close();
 // The browser's Back button closes the guide, as it does for other windows.
 panel.addEventListener("close", () => {
-  if (history.state?.window) history.back();
+  const under = document.querySelector("dialog[open]");
+  if (under && !history.state?.window) history.pushState({ window: true }, "");
+  if (!under && history.state?.window) history.back();
 });
-addEventListener("popstate", () => panel.open && panel.close());
+// Let other windows see that the guide was the one in front.
+addEventListener("popstate", () =>
+  setTimeout(() => panel.open && panel.close()),
+);
 panel.addEventListener("click", (event) => {
   if (event.target === panel) return panel.close();
   const button = event.target.closest("button");

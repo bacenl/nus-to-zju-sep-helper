@@ -71,7 +71,7 @@ export function openPack(app) {
   ${items.length ? `<ul>${rows.join("")}</ul>` : "<p>Add ZJU courses to this plan first.</p>"}
   <div class="decision"><button class="primary" id="packPdf" ${chosen.length ? "" : "disabled"}>Save as PDF${chosen.length ? ` (${chosen.length})` : ""}</button><button id="packCopy" ${chosen.length ? "" : "disabled"}>Copy the details as text</button></div>
   <h3>You still need</h3>
-  <ul class="todo"><li>Your grades for the NUS prerequisites.</li><li>Anything extra your faculty asks for. We used <a target="_blank" rel="noreferrer" href="https://www.comp.nus.edu.sg/programmes/ug/beyond/global/course-mappings/">Computing's public list ↗</a>, so other faculties may want more.</li><li>To send it yourself in <a target="_blank" rel="noreferrer" href="https://myedurec.nus.edu.sg/">EduRec ↗</a>. Nothing is submitted from here.</li></ul></div>`);
+  <ul class="todo"><li>Your grades for the NUS prerequisites.</li><li>Anything extra your faculty asks for. <button class="text" data-guide-ask="${esc(app.rules)}">See the rules for you</button></li><li>This pack follows <a target="_blank" rel="noreferrer" href="https://www.comp.nus.edu.sg/programmes/ug/beyond/global/course-mappings/">Computing's public list ↗</a>, the most detailed one we found.</li><li>To send it yourself in <a target="_blank" rel="noreferrer" href="https://myedurec.nus.edu.sg/">EduRec ↗</a>. Nothing is submitted from here.</li></ul></div>`);
   const all = chosen.map(({ c, s, module }) => ({
     c,
     pairs: facts(c, s, module, app),
