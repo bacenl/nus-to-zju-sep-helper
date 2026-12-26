@@ -95,9 +95,13 @@ export function openPack(app) {
   };
   document.querySelectorAll("#pack [data-use]").forEach((b) => {
     b.onclick = () => {
+      // Stay at the course just matched instead of jumping to the top.
+      const box = b.closest("dialog"),
+        at = box.scrollTop;
       app.use(items.find(({ c }) => c.i === +b.dataset.use).c, b.dataset.code);
+      box.scrollTop = at;
       const next = document.querySelector("#pack [data-use], #packPdf");
-      next.focus();
+      next.focus({ preventScroll: true });
     };
   });
   document.querySelector("#packCopy").onclick = async (e) => {

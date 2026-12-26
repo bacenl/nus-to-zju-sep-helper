@@ -1558,6 +1558,9 @@ article #calc {
 .setupHead {
   padding-right: 48px;
 }
+.setupHead h2:focus {
+  outline: 0;
+}
 .setupHead small {
   color: var(--muted);
 }

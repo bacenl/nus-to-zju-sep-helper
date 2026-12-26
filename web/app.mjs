@@ -1570,7 +1570,7 @@ modal.addEventListener("close", () => {
   const usable = controls(document.body).filter(
     (x) => !modal.contains(x) && !x.disabled,
   );
-  const next = (opener && twin(opener, usable)) || $("#build");
+  const next = (opener && twin(opener, usable)) || $('[data-scope="all"]');
   next.focus({ preventScroll: true });
 });
 // The second half of a double-click must not undo the first.

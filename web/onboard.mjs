@@ -72,6 +72,8 @@ export function onboarding(app) {
     localStorage.setItem("setup", step);
     localStorage.removeItem("setupLater");
     draw(step);
+    // Start each question at the top, so Tab reaches its first answer next.
+    if (steps.includes(step)) $(".setupHead h2").focus();
   };
   const answered = (step) =>
     ["done", "current", "goals"].includes(step)
@@ -90,7 +92,7 @@ export function onboarding(app) {
   let reviewing = false;
   const head = (step) => {
     const at = steps.indexOf(step);
-    return `<div class="setupHead">${reviewing ? "" : `<div class="setupBar" role="progressbar" aria-label="Setup" aria-valuemin="1" aria-valuemax="${steps.length}" aria-valuenow="${at + 1}">${steps.map((_, i) => `<i class="${i <= at ? "on" : ""}"></i>`).join("")}</div><small>Step ${at + 1} of ${steps.length}</small>`}<h2>${questions[step][0]}</h2><p>${questions[step][1]}</p></div>`;
+    return `<div class="setupHead">${reviewing ? "" : `<div class="setupBar" role="progressbar" aria-label="Setup" aria-valuemin="1" aria-valuemax="${steps.length}" aria-valuenow="${at + 1}">${steps.map((_, i) => `<i class="${i <= at ? "on" : ""}"></i>`).join("")}</div><small>Step ${at + 1} of ${steps.length}</small>`}<h2 tabindex="-1">${questions[step][0]}</h2><p>${questions[step][1]}</p></div>`;
   };
   const foot = (step) =>
     `<div class="setupNav">${reviewing ? '<span></span><button data-go="1" class="primary">Done</button>' : `<button data-go="-1">← Back</button><button data-go="1" class="${answered(step) ? "primary" : ""}">${answered(step) ? "Next" : "Skip for now"}</button>`}</div>`;
