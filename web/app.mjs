@@ -142,7 +142,13 @@ function candidates(c) {
     suggestions.set(
       c.code,
       rank(titlePool(c), c.title, "").filter(
-        (m) => related(c, m) && /^[A-Z]{2,6}[1-4]/.test(m.code),
+        (m) =>
+          related(c, m) &&
+          /^[A-Z]{2,6}[1-4]/.test(m.code) &&
+          // A lecture course can't stand in for these.
+          !/\b(internship|thesis|dissertation|independent study|honours project|exchange)\b/i.test(
+            m.title,
+          ),
       ),
     );
   return [
