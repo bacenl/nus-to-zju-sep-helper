@@ -57,13 +57,13 @@ export function openPack(app) {
   const chosen = items.filter((x) => x.module);
   const check = (ok, label) =>
     `<span class="${ok ? "good" : "warn"}">${ok ? "✓" : "!"} ${label}</span>`;
-  const rows = items.map(({ c, module, backup }) => {
+  const rows = items.map(({ c, module, backup, possible }) => {
     const text = app.outline(c);
     return `<li><i class="c${app.hue(c)}"></i><div><b>${esc(c.title)}</b>${backup ? `<small>Backup for ${esc(backup.title)}</small>` : ""}${
       module
         ? `<span>for ${esc(module.code)} ${esc(module.title || "")} · <button class="text" data-assoc="${c.i}">Change</button></span>
     <div class="tags">${check(!!text, text ? "Outline" : "No outline")}${check(weights(text).length > 0, weights(text).length ? "Assessment weights" : "No assessment weights")}${check(!!hours(c), hours(c) ? "Teaching hours" : "Hours unclear")}${module.ready ? check(true, "Prerequisites") : `<button class="warn" data-assoc="${c.i}">! Check prerequisites ›</button>`}</div>`
-        : `<button class="text" data-assoc="${c.i}">Choose the NUS module it could replace</button>`
+        : `<button class="text" data-assoc="${c.i}">${possible ? `Possible match ${esc(possible.code)} · ${esc(possible.title)} ›` : "Choose the NUS module it could replace"}</button>`
     }</div></li>`;
   });
   show(`<div id="pack"><h2>Mapping pack</h2>

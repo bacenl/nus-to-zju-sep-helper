@@ -1510,6 +1510,7 @@ const mappingPack = (all) =>
       c,
       s,
       backup,
+      possible: bestMatch(c).m,
       module: state.maps[c.code]?.[0] && {
         code: state.maps[c.code][0],
         ready: ready(assess(byCode.get(state.maps[c.code][0]), done)),
