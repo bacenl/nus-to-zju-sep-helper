@@ -33,6 +33,7 @@ import {
   findModules,
   correct,
   vocabulary,
+  understand,
   parseTime,
 } from "./core.mjs";
 import { departments, types, headings, englishPart } from "./zju.mjs";
@@ -577,8 +578,40 @@ function restart() {
   $("#results").scrollTop = 0;
 }
 // Say why nothing was found and offer the one press that fixes it.
+// The filters behind a sentence, kept for the button that applies them.
+let meant;
+function fromSentence(text) {
+  const said = understand(text, vocabulary(courses.map((c) => c.title)));
+  if (!said) return "";
+  const { filters: found, avoid, words } = said;
+  // All the words together first, then the word that finds the most.
+  const tries = [words, ...words.map((w) => [w])]
+    .map((list) => list.join(" "))
+    .map((t) => ({ text: t, n: search({ text: t, ...found }).length }));
+  const best = tries[0].n
+    ? tries[0]
+    : tries.slice(1).sort((a, b) => b.n - a.n)[0];
+  const useful = best?.n && (best.text || Object.keys(found).length);
+  meant = useful && { text: best.text, filters: found };
+  const label = useful && [
+    ...(best.text ? [`“${best.text}”`] : []),
+    ...Object.entries(found).map(([k, v]) => choices[k][1](v)),
+  ];
+  const days_ = avoid.map((d) => days[d]).join(" and ");
+  return (
+    (useful
+      ? `<button data-meant>Show ${best.n.toLocaleString("en")} for ${esc(label.join(" · "))}</button>`
+      : "") +
+    (days_
+      ? `<p>To keep ${days_} free, pick courses you like, then press <b>Build plans for me</b>.</p>`
+      : "")
+  );
+}
 function nothing(text, filtered) {
   const words = text.trim().toLowerCase().split(/\s+/).filter(Boolean);
+  const sentence = fromSentence(text);
+  if (sentence)
+    return `<div class="empty"><p>Search looks for words in course names, not whole sentences.</p>${sentence}</div>`;
   const better = correct(words, vocabulary(courses.map((c) => c.title)));
   const wider = text && filtered && search({ text }).length;
   return `<div class="empty"><p>No courses match${text ? ` “${esc(text.trim())}”` : ""}${filtered ? " with these filters" : ""}.</p>${
@@ -1185,6 +1218,11 @@ document.addEventListener("click", (e) => {
   if (b.clear) {
     if (b.clear === "all") filters = { ...noFilters };
     else filters[b.clear] = noFilters[b.clear];
+    restart();
+  }
+  if (b.meant != null && meant) {
+    filters = { ...noFilters, ...meant.filters };
+    $("#search").value = meant.text;
     restart();
   }
   if (b.try) {

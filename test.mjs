@@ -72,7 +72,10 @@ test("module codes from pasted text", () => {
   assert.equal(findModules(list, "struct data").length, 2);
 });
 test("English part of an outline", () => {
-  assert.equal(englishPart("课程简介\n中文\n英文课程简介\nHello all"), "Hello all");
+  assert.equal(
+    englishPart("课程简介\n中文\n英文课程简介\nHello all"),
+    "Hello all",
+  );
   assert.equal(englishPart("课程简介\n中文"), "");
 });
 test("completed modules and suggestions", () => {
@@ -89,6 +92,7 @@ test("completed modules and suggestions", () => {
 test("50 course search limit", () =>
   assert.equal(parseListing(row.repeat(50)).length, 50));
 import { readFileSync } from "node:fs";
+import { understand, vocabulary } from "./web/core.mjs";
 import {
   normalize,
   assess,
@@ -187,7 +191,10 @@ test("courses taught in English come first and theses last", async () => {
     [{ zh: "计算机网络" }, [{ meetings: [] }]],
     [{ zh: "毕业设计（论文）" }, [timed]],
   ].map((x) => usefulness(...x));
-  assert.deepEqual(order, [...order].sort((a, b) => b - a));
+  assert.deepEqual(
+    order,
+    [...order].sort((a, b) => b - a),
+  );
   assert.equal(new Set(order).size, 5);
 });
 
@@ -211,7 +218,10 @@ test("finds near modules when no title matches fully", () => {
     { code: "PF1101", title: "Project Management and Finance" },
   ]);
   assert.equal(near("Human Resource Management")[0].code, "MNO3701");
-  assert.equal(near("Introduction to Statistical Principles")[0].code, "ST1131");
+  assert.equal(
+    near("Introduction to Statistical Principles")[0].code,
+    "ST1131",
+  );
   assert.deepEqual(near("Dermatology"), []);
 });
 test("shows a rough range until units are entered", () => {
@@ -224,4 +234,21 @@ test("keeps buildings and computers apart", () => {
   const c = { title: "Computer Architecture", zh: "" };
   assert(related(c, { title: "Computer Architecture" }));
   assert(!related(c, { title: "History & Theory of Architecture II" }));
+});
+test("turns a sentence into filters", () => {
+  const titles = vocabulary(["Life Science", "Physiology"]);
+  assert.deepEqual(
+    understand("life science class on monday afternoon not on friday", titles),
+    {
+      filters: { day: "0", time: "afternoon" },
+      avoid: [4],
+      words: ["life", "science"],
+    },
+  );
+  assert.deepEqual(understand("easy mods no exam not on friday", titles), {
+    filters: {},
+    avoid: [4],
+    words: [],
+  });
+  assert.equal(understand("human physiology", titles), null);
 });

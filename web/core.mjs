@@ -287,3 +287,44 @@ export function fitting(sections, taken) {
     s.meetings.length && !taken.some((t) => clash(s, t)) ? [i] : [],
   );
 }
+const filler = new Set(
+  "a an and any are at can class classes course courses do find for from get give good have i in is it like me mod mods module modules more my need no not of on or please show some something take taught that the there to want which with without zju".split(
+    " ",
+  ),
+);
+// Students type sentences, such as "life science on monday afternoon". Turn one
+// into filters and the words that do appear in course titles. Days they want to
+// avoid come back separately, because no filter does that.
+export function understand(text, vocabulary) {
+  const tokens = text.toLowerCase().match(/[a-z]+/g) || [];
+  if (tokens.length < 3) return null;
+  const filters = {},
+    avoid = [],
+    words = [];
+  const known = [...vocabulary];
+  tokens.forEach((w, i) => {
+    const day =
+      /^(mon|tue|wed|thu|fri|sat|sun)(s|rs?|day|sday|nesday|rsday|urday)?s?$/.exec(
+        w,
+      );
+    const time = /^(morning|afternoon|evening)s?$/.exec(w);
+    if (day) {
+      const d = "montuewedthufrisatsun".indexOf(day[1]) / 3;
+      if (
+        tokens
+          .slice(Math.max(0, i - 2), i)
+          .some((x) => /^(no|not|except|without|avoid)$/.test(x))
+      )
+        avoid.push(d);
+      else filters.day = String(d);
+    } else if (time) filters.time = time[1];
+    else if (w === "english") filters.language = "全外文";
+    else if (w === "bilingual") filters.language = "双语";
+    else if (Object.hasOwn(campusNames, w)) filters.campus = w;
+    else if (w === "campus" || filler.has(w)) return;
+    else if (known.some((k) => k.startsWith(w))) words.push(w);
+  });
+  return words.length || Object.keys(filters).length || avoid.length
+    ? { filters, avoid, words }
+    : null;
+}
