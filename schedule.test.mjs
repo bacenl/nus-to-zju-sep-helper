@@ -135,7 +135,10 @@ test("prefers the class a student can follow", () => {
     { must: [course], sectionsOf: (c) => c.sections },
     { avoid: (s) => s.lang === "zh" },
   );
-  assert.equal(plans[0].sections.A, 1);
+  assert.deepEqual(
+    plans.map((p) => p.sections.A),
+    [1],
+  );
 });
 
 test("keeps evenings free when asked, and says which are not", () => {

@@ -158,14 +158,19 @@ export function build(
   found.unshift(...best.sort((a, b) => a.score - b.score));
   // Show plans that feel different first: other courses, or other days.
   const seen = new Set(),
+    fewest = new Map(),
     first = [],
     rest = [];
   for (const f of found) {
-    const look =
-      f.picks
-        .map((p) => p.course.code)
-        .sort()
-        .join() + describe(f.picks).free;
+    const codes = f.picks
+      .map((p) => p.course.code)
+      .sort()
+      .join();
+    // The same courses with one more class to avoid is no use beside a better week.
+    const bad = f.picks.filter((p) => avoid(p.section)).length;
+    if (bad > (fewest.get(codes) ?? Infinity)) continue;
+    fewest.set(codes, bad);
+    const look = codes + describe(f.picks).free;
     (seen.has(look) ? rest : first).push(f);
     seen.add(look);
   }
