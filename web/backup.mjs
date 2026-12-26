@@ -8,7 +8,7 @@ import { audience } from "./zju.mjs";
 // codes a course matches closely. Classes without a time can't be checked, so they
 // are left out.
 export function backupsFor(
-  { course, section, others, courses, sectionsOf, modules },
+  { course, section, others, courses, sectionsOf, modules, near = () => true },
   limit = 8,
 ) {
   // A rare word such as "communications" says more than "technology".
@@ -43,7 +43,11 @@ export function backupsFor(
         score:
           both / (weight([...new Set([...mine, ...theirs])]) || 1) +
           (shared.length ? 0.5 : 0) +
-          (both && c.department === course.department ? 0.2 : 0),
+          (both && c.department === course.department ? 0.2 : 0) -
+          // "Communication" means one thing in Engineering, another in Media.
+          (c.department !== course.department && !shared.length && !near(c)
+            ? 0.25
+            : 0),
       };
     })
     .filter((x) => x.score >= 0.25)

@@ -1763,6 +1763,8 @@ function pickBackup(c) {
       courses: courses.filter((x) => x === c || !selected(x)),
       sectionsOf,
       modules: closeModules,
+      // Any field will do for a course outside the student's own.
+      near: closeTo(profile.about)(c) ? closeTo(profile.about) : undefined,
     }),
     spoken,
     choose: (x) => {
