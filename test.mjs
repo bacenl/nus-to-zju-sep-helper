@@ -165,3 +165,16 @@ test("the week shows 13 periods of 45 minutes with lunch and dinner", async () =
     ["Lunch 12:25–13:25", "Dinner 17:50–18:50"],
   );
 });
+test("courses taught in English come first and theses last", async () => {
+  const { usefulness } = await import("./web/core.mjs");
+  const timed = { meetings: [{}] };
+  const order = [
+    [{ zh: "国际金融学" }, [{ ...timed, teachingMode: "全外文" }]],
+    [{ zh: "经济法" }, [{ ...timed, teachingMode: "双语" }]],
+    [{ zh: "设计与实践" }, [timed]],
+    [{ zh: "计算机网络" }, [{ meetings: [] }]],
+    [{ zh: "毕业设计（论文）" }, [timed]],
+  ].map((x) => usefulness(...x));
+  assert.deepEqual(order, [...order].sort((a, b) => b - a));
+  assert.equal(new Set(order).size, 5);
+});

@@ -137,6 +137,18 @@ export const dayRows = starts.flatMap((_, n) => {
 });
 export const partOfDay = (m) =>
   m.start <= 5 ? "morning" : m.start <= 10 ? "afternoon" : "evening";
+// Theses, graduation exams and team training are for ZJU's own final years.
+const notForVisitors =
+  /^本科毕业|毕业(论文|设计|实习|考试)|科研(训练|实践)|训练与比赛/;
+// Higher comes first when the student has not asked for an order.
+export const usefulness = (c, sections) =>
+  (notForVisitors.test(c.zh) ? -10 : 0) +
+  (sections.some((s) => s.meetings.length) ? 4 : 0) +
+  (sections.some((s) => s.teachingMode?.includes("全外文"))
+    ? 2
+    : sections.some((s) => s.teachingMode?.includes("双语"))
+      ? 1
+      : 0);
 // Does a course pass the finder's filters? Sections are its classes with known details.
 export function matches(c, sections, f) {
   const range = f.credits ? f.credits.split("-").map(Number) : null;

@@ -14,6 +14,7 @@ import {
   starts,
   clock,
   dayRows,
+  usefulness,
   clash,
   completed,
   rank,
@@ -183,7 +184,7 @@ function card(c) {
   const free = filters.fits && !selected(c) ? openClasses(c)[0] : undefined;
   const more = c.sections.length - 1;
   const place = departments[c.department] || c.department;
-  return `<div class="course finderRow ${selected(c) ? "chosen" : ""}"><div class="info"><div class="meta"><b>${esc(c.code)}</b><span>${c.credit} ZJU credits</span>${place ? "<span>" + esc(place) + "</span>" : ""}</div><button class="link" data-open="${c.i}"><span lang="zh">${esc(c.zh)}</span>${c.zh !== c.title ? "<span>" + esc(c.title) + "</span>" : ""}</button><small>${esc(when(section(c, free)))}${more > 0 ? " · " + more + (more > 1 ? " more classes" : " more class") : ""}${c.requires ? " <em>Has ZJU prerequisites</em>" : ""}</small></div>
+  return `<div class="course finderRow ${selected(c) ? "chosen" : ""}"><div class="info"><div class="meta"><b>${esc(c.code)}</b><span>${c.credit} ZJU credits</span>${languageTag(c)}${place ? "<span>" + esc(place) + "</span>" : ""}</div><button class="link" data-open="${c.i}"><span lang="zh">${esc(c.zh)}</span>${c.zh !== c.title ? "<span>" + esc(c.title) + "</span>" : ""}</button><small>${esc(when(section(c, free)))}${more > 0 ? " · " + more + (more > 1 ? " more classes" : " more class") : ""}${c.requires ? " <em>Has ZJU prerequisites</em>" : ""}</small></div>
  <div class="actions"><button class="star" data-star="${c.i}" aria-pressed="${saved}" title="${saved ? "Remove from saved" : "Save for later"}" aria-label="${saved ? "Unsave" : "Save"} ${esc(c.title)}">${saved ? "★" : "☆"}</button>${toggle(c)}</div>
  ${mappingRow(c)}</div>`;
 }
@@ -307,10 +308,30 @@ function search({ text = "", scope = "all", ...f } = {}) {
     if (f.wanted && !wantedMatch(c)) return false;
     return scope !== "ready" || state.maps[c.code]?.length || suggested(c).length;
   });
-  // Modules the student asked for come first among possible matches.
-  return scope === "ready"
-    ? found.sort((a, b) => wantedMatch(b) - wantedMatch(a))
-    : found;
+  // Modules the student asked for come first among possible matches, then titles
+  // that contain the search, then courses an exchange student can likely use.
+  const inTitle = (c) =>
+    words.length > 0 &&
+    words.every((w) => (c.zh + " " + c.title).toLowerCase().includes(w));
+  const rankOf = new Map(
+    found.map((c) => [
+      c,
+      (scope === "ready" && wantedMatch(c) ? 200 : 0) +
+        (inTitle(c) ? 100 : 0) +
+        usefulness(c, sectionsOf(c)),
+    ]),
+  );
+  // Equal courses take turns by department, so one faculty can't fill the page.
+  const turns = {};
+  const turn = new Map(
+    found.map((c) => {
+      const key = rankOf.get(c) + (c.department || "");
+      return [c, (turns[key] = (turns[key] || 0) + 1)];
+    }),
+  );
+  return found.sort(
+    (a, b) => rankOf.get(b) - rankOf.get(a) || turn.get(a) - turn.get(b),
+  );
 }
 const wantedMatch = (c) =>
   goals.length > 0 && candidates(c).some((m) => goals.includes(m.code));
@@ -319,6 +340,22 @@ const kind = (value) =>
     .split("/")
     .map((x) => types[x] || x)
     .join(" · ");
+// ZJU says 全外文, wholly in a foreign language. Outside language departments that
+// is normally English, but ZJU does not say which, so we say so on hover.
+const languages = { 全外文: "Mostly in English", 双语: "Bilingual" };
+const languageNote = {
+  全外文: "ZJU marks a class as taught in a foreign language. This is usually English. Check with the department.",
+  双语: "ZJU marks a class as taught in Chinese and a foreign language, usually English.",
+};
+function languageTag(c) {
+  const v = Object.keys(languages).find((k) =>
+    c.sections.some((s) => s.teachingMode?.includes(k)),
+  );
+  const all = c.sections.every((s) => s.teachingMode?.includes(v));
+  return v
+    ? `<span class="lang ${v === "双语" ? "both" : ""}" title="${languageNote[v]}">${all ? "" : "Some classes "}${v === "全外文" && c.department?.includes("外国语") ? "in a foreign language" : all ? languages[v] : languages[v].toLowerCase().replace("english", "English")}</span>`
+    : "";
+}
 const choices = {
   department: ["Department", (v) => departments[v] || v],
   day: ["Any day", (v) => days[v]],
@@ -342,11 +379,7 @@ const choices = {
     (v) => (v.length > 1 ? "All of " : "Only ") + termName(v),
   ],
   type: ["Any course type", kind],
-  language: [
-    "Any teaching language",
-    (v) =>
-      ({ 全外文: "Taught in a foreign language", 双语: "Bilingual" })[v],
-  ],
+  language: ["Any teaching language", (v) => languages[v]],
 };
 const switches = {
   fits: "Fits my timetable",
@@ -368,7 +401,7 @@ function buildFilters() {
     type: distinct(
       courses.flatMap((c) => [c.type, c.group && c.type + "/" + c.group]),
     ).sort(),
-    language: ["全外文", "双语"].filter((v) =>
+    language: Object.keys(languages).filter((v) =>
       courses.some((c) => c.sections.some((s) => s.teachingMode?.includes(v))),
     ),
   };
@@ -385,9 +418,9 @@ function buildFilters() {
   };
   html(
     "#filters",
-    `<div class="filterRow">${["department", "day", "time"].map(select).join("")}</div>
-    <div class="filterRow"><button data-switch="fits" aria-pressed="false">${switches.fits}</button><button id="moreBtn" aria-expanded="false" aria-controls="moreFilters">More filters</button></div>
-    <div id="moreFilters" hidden><div class="filterRow">${["language", "credits", "term", "type"].map(select).join("")}</div>
+    `<div class="filterRow">${["department", "language"].map(select).join("")}</div>
+    <div class="filterRow">${["day", "time"].map(select).join("")}<button data-switch="fits" aria-pressed="false">${switches.fits}</button><button id="moreBtn" aria-expanded="false" aria-controls="moreFilters">More filters</button></div>
+    <div id="moreFilters" hidden><div class="filterRow">${["credits", "term", "type"].map(select).join("")}</div>
     <div class="filterRow">${["free", "timed", "outline", "wanted"].map((k) => `<button data-switch="${k}" aria-pressed="false">${switches[k]}</button>`).join("")}</div></div>`,
   );
   $("#moreBtn").onclick = () => {
@@ -468,7 +501,7 @@ function list() {
         ? ` ${unchecked} in your plan ${unchecked > 1 ? "have" : "has"} no time, so we can't check for clashes with ${unchecked > 1 ? "them" : "it"}.`
         : "") +
       (filters.language
-        ? " ZJU often leaves the teaching language blank, so some courses may be missing."
+        ? " ZJU only says “foreign language”, which is usually English, and often leaves it blank. Check with the department."
         : ""),
   );
   html(
@@ -712,7 +745,7 @@ function details(c, tab = 0) {
  <div class="pane" hidden>
  <p>${demo ? "Example only · " : ""}${esc(when(s))} · ${esc(termName(s.term))} · ${esc(s.teacher)} ${esc(s.room)}</p>
  ${s.exam ? "Exam · " + esc(s.exam) : ""}
- ${demo ? "" : c.sections.length ? c.sections.map((x, i) => `<button data-section="${i}" aria-pressed="${picked()[c.code] === i}">${picked()[c.code] === i ? "Selected" : "Choose"} · ${esc([x.teacher, when(x), termName(x.term)].filter(Boolean).join(" · "))}</button>`).join("") : `<form id="manual"><h3>ZJU lists no time yet. Add one yourself.</h3><select aria-label="Day">${days.map((d, i) => '<option value="' + i + '">' + d + "</option>").join("")}</select><select aria-label="Term">${[...new Set([data.semester, ...data.semester])].map((t) => '<option value="' + t + '">' + termName(t) + "</option>").join("")}</select> <select aria-label="Starts">${starts.map((t, i) => `<option value="${i + 1}">${t} (period ${i + 1})</option>`).join("")}</select> to <select aria-label="Ends">${starts.map((t, i) => `<option value="${i + 1}" ${i === 2 ? "selected" : ""}>${clock({ start: i + 1, end: i + 1 }).split("–")[1]} (period ${i + 1})</option>`).join("")}</select> <button>Add time</button></form>${state.times[c.code] ? '<button id="reset">Clear times I added</button>' : ""}`}
+ ${demo ? "" : c.sections.length ? c.sections.map((x, i) => `<button data-section="${i}" aria-pressed="${picked()[c.code] === i}">${picked()[c.code] === i ? "Selected" : "Choose"} · ${esc([x.teacher, when(x), termName(x.term), languages[Object.keys(languages).find((k) => x.teachingMode?.includes(k))]].filter(Boolean).join(" · "))}</button>`).join("") : `<form id="manual"><h3>ZJU lists no time yet. Add one yourself.</h3><select aria-label="Day">${days.map((d, i) => '<option value="' + i + '">' + d + "</option>").join("")}</select><select aria-label="Term">${[...new Set([data.semester, ...data.semester])].map((t) => '<option value="' + t + '">' + termName(t) + "</option>").join("")}</select> <select aria-label="Starts">${starts.map((t, i) => `<option value="${i + 1}">${t} (period ${i + 1})</option>`).join("")}</select> to <select aria-label="Ends">${starts.map((t, i) => `<option value="${i + 1}" ${i === 2 ? "selected" : ""}>${clock({ start: i + 1, end: i + 1 }).split("–")[1]} (period ${i + 1})</option>`).join("")}</select> <button>Add time</button></form>${state.times[c.code] ? '<button id="reset">Clear times I added</button>' : ""}`}
  <button class="primary" data-toggle="${c.i}">${selected(c) ? "Remove from" : "Add to"} ${esc(demo ? "example" : planName())}</button>
  </div><div class="mapping pane" hidden>
  <h3>Which NUS module could this replace?</h3><p>Pick one for your own planning. NUS makes the final decision. <a target="_blank" rel="noreferrer" href="https://www.comp.nus.edu.sg/programmes/ug/beyond/global/course-mappings/">NUS Computing rules ↗</a></p>

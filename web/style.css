@@ -312,6 +312,17 @@ aside #results {
 .meta b {
   color: var(--blue);
 }
+.lang {
+  padding: 0 7px;
+  border-radius: 99px;
+  font-weight: 600;
+  color: #0f6b4f;
+  background: #e2f5ec;
+}
+.lang.both {
+  color: #1c478f;
+  background: #deebff;
+}
 .course .link {
   display: flex;
   flex-wrap: wrap;
