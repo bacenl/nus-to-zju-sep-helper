@@ -1,5 +1,6 @@
 import { projection, limit } from "./credits.mjs";
 import { openBuilder } from "./builder.mjs";
+import { pdfText, Unreadable } from "./pdf.mjs";
 import {
   normalize,
   assess,
@@ -1157,6 +1158,8 @@ const lists = {
     },
   },
 };
+const aiAsk =
+  "List the module code of every NUS module I passed in this transcript, one per line. Leave out modules I failed, withdrew from or am still taking. Write nothing else.";
 function editProfile(tab = "done") {
   let rows = [],
     at = 0;
@@ -1166,7 +1169,12 @@ function editProfile(tab = "done") {
   <div id="moduleMatches" role="listbox" aria-label="NUS modules" hidden></div>
   <div id="pickNote" role="status"></div>
   <ul id="moduleList"></ul>
-  <details id="bulk"><summary>Fill it in from my transcript or NUSMods</summary><p>Open your transcript or NUSMods timetable link, select everything and paste it here. We keep only the module codes. Grades and other text are not saved.</p><textarea id="bulkText" aria-label="Pasted text"></textarea><div class="decision"><button id="bulkAdd" class="primary">Add modules</button><label class="upload">or open a text file <input id="importCodes" type="file" accept=".csv,.txt"></label></div></details>
+  <details id="bulk" ${done.length ? "" : "open"}><summary>Add them all from my transcript</summary>
+  <label id="drop"><b>Drop your transcript PDF here</b><span>or <u>choose a file</u></span><input id="importCodes" type="file" accept=".pdf,.csv,.txt"></label>
+  <p class="safe">🔒 <b>Your transcript stays on this computer.</b> This page reads it right here and never uploads it. Only module codes are kept, not your name or grades.</p>
+  <details><summary>Paste text instead</summary><p>Open your transcript or NUSMods timetable, select everything and paste it here.</p><textarea id="bulkText" aria-label="Pasted text"></textarea><button id="bulkAdd" class="primary">Add modules</button></details>
+  <details><summary>Ask your own AI to list them</summary><p>Give your AI the transcript with this request, then paste its answer above. That AI will see your whole transcript.</p><blockquote id="aiAsk">${aiAsk}</blockquote><button id="copyAsk">Copy request</button></details>
+  </details>
   <div class="decision"><button id="store" class="primary">Done</button></div>`);
   const box = $("#moduleSearch"),
     panel = $("#moduleMatches");
@@ -1297,10 +1305,51 @@ function editProfile(tab = "done") {
     if (bulk($("#bulkText").value)) $("#bulkText").value = "";
     $("#pickNote").scrollIntoView({ block: "center" });
   };
-  $("#importCodes").onchange = async (e) => {
-    if (e.target.files.length) bulk(await e.target.files[0].text());
-    e.target.value = "";
+  $("#copyAsk").onclick = async (e) => {
+    try {
+      await navigator.clipboard.writeText(aiAsk);
+      e.target.textContent = "Copied ✓";
+    } catch {
+      getSelection().selectAllChildren($("#aiAsk"));
+      e.target.textContent = "Press Ctrl+C to copy";
+    }
+  };
+  async function openFile(file) {
+    if (!file) return;
+    // A transcript lists finished modules, whichever tab is open.
+    tab = "done";
+    note("Reading " + file.name + "…");
+    try {
+      const pdf = /\.pdf$/i.test(file.name) || file.type === "application/pdf";
+      const text = pdf
+        ? await pdfText(new Uint8Array(await file.arrayBuffer()))
+        : await file.text();
+      if (bulk(text)) $("#bulk").open = false;
+    } catch (error) {
+      note(
+        (error instanceof Unreadable
+          ? error.message
+          : "We couldn't read that file.") +
+          " Paste the text or search for your modules instead.",
+      );
+    }
+    draw();
     $("#pickNote").scrollIntoView({ block: "center" });
+  }
+  $("#importCodes").onchange = async (e) => {
+    await openFile(e.target.files[0]);
+    e.target.value = "";
+  };
+  const zone = $("#drop");
+  zone.ondragover = (e) => {
+    e.preventDefault();
+    zone.classList.add("over");
+  };
+  zone.ondragleave = () => zone.classList.remove("over");
+  zone.ondrop = (e) => {
+    e.preventDefault();
+    zone.classList.remove("over");
+    openFile(e.dataTransfer.files[0]);
   };
   $("article").onclick = (e) => {
     const target = e.target.closest("button"),

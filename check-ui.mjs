@@ -98,7 +98,25 @@ try {
   await find.fill("CS1231S");
   await find.press("Enter");
   assert.equal(await stored("localStorage.completed"), "");
-  await page.getByText("Fill it in from my transcript").click();
+  // A PDF is read in the page and always fills the completed list.
+  const sheet = await browser.newPage();
+  await sheet.setContent(
+    "<table><tr><td>MA1521<td>Calculus<td>A-<tr><td>EC1301<td>Economics<td>B+</table>",
+  );
+  const transcript = await sheet.pdf();
+  await sheet.close();
+  await page.locator("#importCodes").setInputFiles({
+    name: "transcript.pdf",
+    mimeType: "application/pdf",
+    buffer: transcript,
+  });
+  await page.getByText("Added 2 modules to Completed").waitFor();
+  assert.equal(await stored("localStorage.completed"), "MA1521 EC1301");
+  for (const code of ["MA1521", "EC1301"])
+    await page.locator(`[data-drop="${code}"]`).click();
+  await page.locator('[data-list="current"]').click();
+  await page.getByText("Add them all from my transcript").click();
+  await page.getByText("Paste text instead").click();
   await page.locator("#bulkText").fill("AY2025 CS2030S A+\nS1101S B");
   await page.locator("#bulkAdd").click();
   assert.equal(await page.locator("#moduleList li").count(), 2);
