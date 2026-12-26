@@ -448,8 +448,7 @@ function buildFilters() {
     if (options[name].length < (name === "language" ? 1 : 2)) return "";
     return `<select data-filter="${name}" aria-label="${any}"><option value="">${name === "department" ? "All departments" : any}</option>${options[name]
       .map((v) => {
-        const own = name === "department" && departments[v] ? " " + v : "";
-        return `<option value="${esc(v)}">${esc(label(v) + own)}</option>`;
+        return `<option value="${esc(v)}">${esc(label(v))}</option>`;
       })
       .join("")}</select>`;
   };
@@ -999,6 +998,9 @@ document.addEventListener("click", (e) => {
     modal.close();
     const remove = () => {
       delete picked()[c.code];
+      // A lock on a course that is in no plan would still shape built plans.
+      if (!demo && !state.plans.some((p) => Object.hasOwn(p, c.code)))
+        state.locked = state.locked.filter((code) => code !== c.code);
       save();
     };
     if (demo && selected(c)) remove();
