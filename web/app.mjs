@@ -441,6 +441,15 @@ function section(c, index = picked()[c.code] ?? 0) {
   }
   return sectionsOf(c)[index] || { term: data.semester, meetings: [] };
 }
+// Students know when they fly, not ZJU's names for its terms.
+const semesterDates = (() => {
+  const [from, to] = data.year.split("-");
+  return data.semester === "春夏"
+    ? `February to June ${to}`
+    : data.semester === "秋冬"
+      ? `September ${from} to January ${to}`
+      : "";
+})();
 const termName = (t) => [...t].map((k) => terms[k]).join(" + ");
 // Most students live in Hangzhou, so that is the guess until they say.
 const away = (s) =>
@@ -1229,7 +1238,9 @@ function render() {
   const all = courses.filter(selected),
     active = all.filter((c) => section(c).term.includes(term)),
     unknown = all.filter((c) => !section(c).meetings.length);
-  $("#year").textContent = data.year + "   /   " + termName(data.semester);
+  $("#year").textContent = semesterDates
+    ? `${semesterDates} · ${termName(data.semester)}`
+    : data.year + "   /   " + termName(data.semester);
   // Once a plan differs between the halves, say how many classes each one has.
   const inTerm = (t) => all.filter((c) => section(c).term.includes(t)).length;
   const halves = [...data.semester].map(inTerm);
@@ -1431,6 +1442,7 @@ function render() {
     " with section data. English titles are working translations. Clock times come from student-made calendars, not an official ZJU page. Check times, enrolment and exams in ZJU.";
 }
 const setup = onboarding({
+  dates: semesterDates,
   $,
   show,
   esc,

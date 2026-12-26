@@ -219,7 +219,7 @@ export function onboarding(app) {
   const screens = {
     welcome:
       () => `<div class="setupHead"><h2>Going to Zhejiang University?</h2>
-      <p>Crossing helps you find ZJU courses, see if they fit in one week, and match them to NUS modules.</p></div>
+      <p>Crossing helps you find ZJU courses, see if they fit in one week, and match them to NUS modules.</p>${app.dates ? `<p class="dates">The courses here are for <b>${app.dates}</b>.</p>` : ""}</div>
       <p>First, a few quick questions so we can show courses that suit you. You can skip any of them.</p>
       <div class="setupStart"><button class="primary" data-start="${steps[0]}">Get started</button><button data-leave="look">Just look around</button></div>
       <p class="safe">🔒 Your answers stay in this browser. Ask AI sees them only if you use it and leave sharing on.</p>`,
