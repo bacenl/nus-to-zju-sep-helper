@@ -136,6 +136,11 @@ try {
     assert(await page.locator('[data-clear="department"]').isVisible());
     await page.reload();
     assert(!(await page.locator("#setup").isVisible()));
+    // Build plans offers courses when nothing is picked yet.
+    await page.locator("#build").click();
+    await page.locator("[data-idea]").first().click();
+    await page.locator("[data-lock]").first().waitFor();
+    await page.locator("#close").click();
     // Nothing sits on top of anything at the bottom of a phone.
     await page.setViewportSize({ width: 390, height: 800 });
     const boxes = await page

@@ -667,7 +667,7 @@ function render() {
   for (const c of hues.keys())
     if (!all.includes(c) && !state.plans.some((p) => Object.hasOwn(p, c.code)))
       hues.delete(c);
-  $("main section").classList.toggle("empty", !all.length);
+  $("main section").classList.toggle("noPicks", !all.length);
   let warnings = [];
   if (demo)
     warnings.push(
@@ -1237,6 +1237,7 @@ $("#build").onclick = () =>
     hue,
     esc,
     sectionsOf,
+    when: (c) => when(section(c)),
     pool: () =>
       courses.filter(
         (c) =>
@@ -1246,6 +1247,21 @@ $("#build").onclick = () =>
       ),
     isLocked: (c) => state.locked.includes(c.code),
     lock: hold,
+    ideas: (pool) => {
+      const near = nearDepartments(profile.about).size > 0;
+      const found = search({ department: near ? "near" : "", timed: true });
+      return {
+        near,
+        courses: found
+          .filter((c) => !pool.includes(c))
+          .sort((a, b) => !!wantedMatch(b) - !!wantedMatch(a))
+          .slice(0, 6),
+      };
+    },
+    take: (code) => {
+      state.short.push(code);
+      save();
+    },
     keep: (sections) => {
       modal.close();
       addPlan(sections);

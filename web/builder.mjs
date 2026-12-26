@@ -38,12 +38,17 @@ export function openBuilder(app) {
     const must = all.filter(isLocked),
       maybe = all.filter((c) => !isLocked(c));
     extra = Math.min(extra, maybe.length);
+    // With little to work with, offer courses instead of an empty window.
+    const { courses: ideas, near } =
+      all.length < 4 ? app.ideas(all) : { courses: [] };
     const { plans, blocked, complete } = build(
       { must, maybe, extra, sectionsOf },
       wishes,
     );
     const problem = !all.length
-      ? "Add or save a few courses first, then come back."
+      ? ideas.length
+        ? ""
+        : "Add or save a few courses first, then come back."
       : blocked.length
         ? blocked
             .map(
@@ -68,6 +73,7 @@ export function openBuilder(app) {
     </div>`
         : ""
     }
+    ${ideas.length ? `<h3>${near ? "Ideas close to your degree" : "Ideas"}</h3><p>Tap any you like. They go to Saved and into the plans below.</p><div class="chips">${ideas.map((c) => chip(`data-idea="${esc(c.code)}" title="${esc(app.when(c))}"`, false, "+ " + esc(c.title))).join("")}</div>` : ""}
     <div role="status">${problem ? `<p class="problem">${problem}</p>` : ""}</div>
     <div class="planCards">${plans
       .map((p, i) => {
@@ -91,7 +97,10 @@ export function openBuilder(app) {
       const b = e.target.closest("button")?.dataset;
       if (!b) return;
       if (b.keep) return keep(plans[b.keep].sections);
-      if (b.lock) lock(b.lock);
+      if (b.idea) {
+        app.take(b.idea);
+        extra++;
+      } else if (b.lock) lock(b.lock);
       else if (b.extra) extra += +b.extra;
       else if (b.free)
         wishes.free = wishes.free.includes(+b.free)

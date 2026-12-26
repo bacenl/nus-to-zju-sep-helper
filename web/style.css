@@ -1329,14 +1329,14 @@ article #calc {
     box-shadow: none;
   }
   /* The week comes straight after the plan buttons, then its courses. */
-  body[data-view="week"] section:not(.empty) {
+  body[data-view="week"] section:not(.noPicks) {
     display: flex;
     flex-direction: column;
   }
-  section:not(.empty) > :is(.courseHead, #draft) {
+  section:not(.noPicks) > :is(.courseHead, #draft) {
     order: 1;
   }
-  section:not(.empty) > :is(#overview, footer) {
+  section:not(.noPicks) > :is(#overview, footer) {
     order: 2;
   }
   section,
