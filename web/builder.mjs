@@ -2,7 +2,7 @@
 import { against, build, repeats } from "./schedule.mjs";
 import { days, starts } from "./core.mjs";
 
-const wishes = { free: [], earliest: 1 };
+const wishes = { free: [], earliest: 1, noEvenings: false };
 let extra = 1;
 const lateStarts = [
   [1, "Any time"],
@@ -98,6 +98,8 @@ export function openBuilder(app) {
     const reasons = [
       never.early.length &&
         `Every class starts before ${starts[wishes.earliest - 1]}: ${list(never.early)}.`,
+      never.late.length &&
+        `Every class is in the evening: ${list(never.late)}.`,
       ...never.days.map(
         (x) => `Every class meets on ${days[x.day]}: ${list(x.courses)}.`,
       ),
@@ -125,7 +127,7 @@ export function openBuilder(app) {
     <div class="chips">${all.map((c) => chip(`data-lock="${esc(c.code)}"`, isLocked(c), `<span class="lockMark">🔒</span> ${esc(c.title)}${inChinese(c)}`)).join("")}</div>
     <div class="wishes">
     ${maybe.length ? `<div role="group" aria-label="Other courses to add"><h3>Add from the rest</h3><div class="stepper"><button data-extra="-1" aria-label="Fewer" ${extra ? "" : "disabled"}>−</button><output>${extra} of ${maybe.length}</output><button data-extra="1" aria-label="More" ${extra < maybe.length ? "" : "disabled"}>+</button></div></div>` : ""}
-    <div role="group" aria-label="Days to keep free"><h3>Keep free</h3><div class="chips">${[0, 1, 2, 3, 4].map((d) => chip(`data-free="${d}"`, wishes.free.includes(d), days[d])).join("")}</div></div>
+    <div role="group" aria-label="Times to keep free"><h3>Keep free</h3><div class="chips">${[0, 1, 2, 3, 4].map((d) => chip(`data-free="${d}"`, wishes.free.includes(d), days[d])).join("")}${chip("data-evenings", wishes.noEvenings, "Evenings")}</div></div>
     <div role="group" aria-label="Earliest class"><h3>Classes start</h3><div class="chips">${lateStarts.map(([n, label]) => chip(`data-start="${n}"`, wishes.earliest === n, label)).join("")}</div></div>
     </div>`
         : ""
@@ -142,7 +144,7 @@ export function openBuilder(app) {
         const same = repeats(p.picks, app.module);
         const names = (list) => list.map((d) => days[d]).join(", ");
         return `<div class="planCard">${miniWeek(p.picks, esc, app.hue)}
-        <div class="tags">${p.free.length ? `<span class="good">${names(p.free)} free</span>` : ""}${missed.length ? `<span class="warn">${names(missed)} not free</span>` : ""}${p.earliest ? `<span class="${early ? "warn" : "good"}">Starts ${starts[p.earliest - 1]}</span>` : ""}${p.unknown.length ? `<span class="warn">${p.unknown.length} without a time</span>` : ""}${p.closed.length ? `<span class="warn">${p.closed.length} may not be open to you</span>` : ""}${same ? `<span class="warn">${same + 1} for one NUS module</span>` : ""}${stuck.length ? `<span class="warn">🚌 Tight between campuses on ${names(stuck)}</span>` : moves ? `<span>🚌 Changes campus ${moves > 1 ? moves + " times" : "once"}</span>` : ""}</div>
+        <div class="tags">${p.free.length ? `<span class="good">${names(p.free)} free</span>` : ""}${missed.length ? `<span class="warn">${names(missed)} not free</span>` : ""}${p.earliest ? `<span class="${early ? "warn" : "good"}">Starts ${starts[p.earliest - 1]}</span>` : ""}${p.evenings.length ? `<span class="${wishes.noEvenings ? "warn" : ""}">Evening class ${names(p.evenings)}</span>` : ""}${p.unknown.length ? `<span class="warn">${p.unknown.length} without a time</span>` : ""}${p.closed.length ? `<span class="warn">${p.closed.length} may not be open to you</span>` : ""}${same ? `<span class="warn">${same + 1} for one NUS module</span>` : ""}${stuck.length ? `<span class="warn">🚌 Tight between campuses on ${names(stuck)}</span>` : moves ? `<span>🚌 Changes campus ${moves > 1 ? moves + " times" : "once"}</span>` : ""}</div>
         <ul>${p.picks.map(({ course: c, section: s }) => `<li><i class="c${app.hue(c)}"></i>${isLocked(c) ? "🔒 " : ""}${esc(c.title)}${inChinese(c, s)}</li>`).join("")}</ul>
         <button class="primary" data-keep="${i}">Save as a new plan</button></div>`;
       })
@@ -182,6 +184,7 @@ export function openBuilder(app) {
         wishes.free = wishes.free.includes(+b.free)
           ? wishes.free.filter((d) => d !== +b.free)
           : [...wishes.free, +b.free];
+      else if ("evenings" in b) wishes.noEvenings = !wishes.noEvenings;
       else if (b.start) wishes.earliest = +b.start;
       else return;
       const [name, value] = Object.entries(b)[0];

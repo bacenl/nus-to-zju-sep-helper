@@ -137,3 +137,22 @@ test("prefers the class a student can follow", () => {
   );
   assert.equal(plans[0].sections.A, 1);
 });
+
+test("keeps evenings free when asked, and says which are not", () => {
+  const at = (day, start) => ({
+    term: "春夏",
+    meetings: [{ day, start, end: start + 1 }],
+  });
+  const course = { code: "A", title: "A", sections: [at(0, 11), at(1, 3)] };
+  const sectionsOf = (c) => c.sections;
+  const { plans } = build({ must: [course], sectionsOf }, { noEvenings: true });
+  assert.deepEqual(
+    plans.map((p) => p.evenings),
+    [[], [0]],
+  );
+  const night = { code: "B", title: "B", sections: [at(2, 12)] };
+  assert.deepEqual(
+    against([course, night], sectionsOf, { noEvenings: true }).late,
+    [night],
+  );
+});

@@ -31,9 +31,15 @@ function options(course, sections, avoid) {
     });
 }
 const weekdays = [0, 1, 2, 3, 4];
+// Periods 11 to 13, after dinner.
+const evening = (m) => m.end > 10;
 // Courses that can never meet a wish, whichever class is picked. Without this a
 // student sees 08:00 plans after asking for a late start and no reason why.
-export function against(courses, sectionsOf, { free = [], earliest = 1 }) {
+export function against(
+  courses,
+  sectionsOf,
+  { free = [], earliest = 1, noEvenings = false },
+) {
   const always = (test) =>
     courses.filter((c) => {
       const classes = sectionsOf(c).filter(timed);
@@ -41,6 +47,7 @@ export function against(courses, sectionsOf, { free = [], earliest = 1 }) {
     });
   return {
     early: always((m) => m.start < earliest),
+    late: noEvenings ? always(evening) : [],
     days: free
       .map((day) => ({ day, courses: always((m) => m.day === day) }))
       .filter((x) => x.courses.length),
@@ -55,6 +62,7 @@ export function describe(picks) {
       ? Math.min(...meetings.map((m) => m.start))
       : null,
     days: busy.size,
+    evenings: [...new Set(meetings.filter(evening).map((m) => m.day))].sort(),
     unknown: picks.filter((p) => !timed(p.section)).map((p) => p.course.code),
     closed: picks
       .filter((p) => notForYou(p.section) === 10)
@@ -67,7 +75,10 @@ export function repeats(picks, module) {
   return codes.length - new Set(codes).size;
 }
 // Wishes rank plans and never hide one, so the student always sees the closest option.
-function score(picks, { free = [], earliest = 1, module = () => null, avoid }) {
+function score(
+  picks,
+  { free = [], earliest = 1, noEvenings, module = () => null, avoid },
+) {
   const about = describe(picks);
   const early = picks
     .flatMap((p) => p.section.meetings)
@@ -76,6 +87,7 @@ function score(picks, { free = [], earliest = 1, module = () => null, avoid }) {
     30 * repeats(picks, module) +
     20 * free.filter((d) => !about.free.includes(d)).length +
     5 * early +
+    (noEvenings ? 5 * about.evenings.length : 0) +
     3 * about.unknown.length +
     picks.reduce(
       (n, p) => n + 4 * notForYou(p.section) + 8 * avoid(p.section),
