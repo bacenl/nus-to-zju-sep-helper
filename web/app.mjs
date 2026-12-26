@@ -397,12 +397,21 @@ function search({ text = "", scope = "all", ...f } = {}) {
   const inTitle = (c) =>
     words.length > 0 &&
     words.every((w) => (c.zh + " " + c.title).toLowerCase().includes(w));
+  // "media" should find Media Studies before Intermediate Accounting.
+  const wholeWord = (c) =>
+    words.every(
+      (w) =>
+        c.zh.includes(w) ||
+        (" " + c.title.toLowerCase())
+          .match(/[^a-z0-9][a-z0-9]+/g)
+          ?.some((x) => x.slice(1).startsWith(w)),
+    );
   const home = profile.about.campus;
   const rankOf = new Map(
     found.map((c) => [
       c,
       (scope === "ready" && wantedMatch(c) ? 200 : 0) +
-        (inTitle(c) ? 100 : 0) +
+        (inTitle(c) ? (wholeWord(c) ? 100 : 50) : 0) +
         usefulness(c, sectionsOf(c), profile.about.chinese === "class") +
         (home && sectionsOf(c).some((s) => campusOf(s) === home) ? 1.5 : 0),
     ]),
@@ -1524,18 +1533,21 @@ function settle(list) {
 const lists = {
   done: {
     label: "Completed",
+    add: "+ I passed this",
     help: "Modules you have passed. These decide which prerequisites you meet.",
     get: () => done,
     set: (codes) => settle((done = codes)),
   },
   current: {
     label: "Before I go",
+    add: "+ I'm taking this",
     help: "Taking now, or finishing before your exchange. Move them to Completed once you pass.",
     get: () => profile.current,
     set: (codes) => settle((profile.current = codes)),
   },
   goals: {
     label: "Want to map",
+    add: "+ I want this",
     help: "NUS modules you hope to replace with a ZJU course. Star the ones you must have.",
     get: () => goals,
     set: (codes) => {
@@ -1619,7 +1631,7 @@ function editProfile(tab = "done", frame) {
       rows
         .map(
           (m, i) =>
-            `<button role="option" id="opt${i}" aria-selected="${i === at}" data-pickmod="${esc(m.code)}" class="${has(m.code) ? "on" : ""}"><strong>${esc(m.code)}</strong><span>${esc(m.title)}</span><small>${has(m.code) ? "✓ Added" : "+ Add"}</small></button>`,
+            `<button role="option" id="opt${i}" aria-selected="${i === at}" data-pickmod="${esc(m.code)}" class="${has(m.code) ? "on" : ""}"><strong>${esc(m.code)}</strong><span>${esc(m.title)}</span><small>${has(m.code) ? "✓ Added" : lists[tab].add}</small></button>`,
         )
         .join(""),
     );
