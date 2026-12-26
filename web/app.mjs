@@ -2586,7 +2586,9 @@ function renderOverview(all) {
   const missing = orderedTargets().filter(
     (code) => !all.some((c) => state.maps[c.code]?.includes(code)),
   );
-  const mapped = packItems(all).filter(
+  const mapped = all.filter((c) => state.maps[c.code]?.length).length;
+  // The pack holds backups too, which add no units.
+  const packed = packItems(all).filter(
     ({ c }) => state.maps[c.code]?.length,
   ).length;
   // A wanted module is not really covered until its prerequisites are met.
@@ -2603,11 +2605,32 @@ function renderOverview(all) {
   const summary = goals.length
     ? `<button id="priorities"><b>${goals.length - missing.length}/${goals.length} modules you want have a match</b><small>${lacking.length ? "Missing prerequisites · " + esc(lacking.join(", ")) : unchecked.length ? "Check prerequisites · " + esc(unchecked.join(", ")) : missing.length ? "Still missing · " + esc(missing.map((x) => x + (profile.must.includes(x) ? " ★" : "")).join(", ")) : "In this plan · NUS still has to approve"} ›</small></button>`
     : `<button id="priorities"><b>Which NUS modules do you want to map?</b><small>Add them to track what's covered ›</small></button>`;
+  const units =
+    !mapped && all.length
+      ? "About " +
+        range(
+          roughTotal({
+            rows: p.rows.map((r) => ({
+              ...r,
+              target: "any",
+              value: r.manual ? r.value : null,
+            })),
+          }),
+        )
+      : p.missing
+        ? "About " + range(roughTotal(p))
+        : (p.estimated ? "Estimated · " : p.total ? "Entered · " : "") +
+          p.total;
+  // Students read ZJU credits as NUS units, so the total shows both. It
+  // waits while only some courses count, or the two numbers would not match.
+  if (all.length && (!mapped || mapped === all.length))
+    $("#stats").textContent +=
+      `   ·   ${String(units).replace(/^[A-Z]/, (x) => x.toLowerCase())} NUS units`;
   html(
     "#overview",
     summary +
-      `<button id="credits"><b>${!mapped && all.length ? "About " + range(roughTotal({ rows: p.rows.map((r) => ({ ...r, target: "any", value: r.manual ? r.value : null })) })) : p.missing ? "About " + range(roughTotal(p)) : (p.estimated ? "Estimated · " : p.total ? "Entered · " : "") + p.total} / ${limit} NUS units</b><small>${!mapped ? (all.length ? "Only if each gets an NUS match" : "Courses count once you pick an NUS match") : p.missing ? (mapped < all.length ? `${mapped} of ${all.length} courses matched so far` : "Rough guess, NUS decides") + (p.duplicates.length ? " · two courses map to the same module" : "") : p.over ? p.over + " over cap" : p.duplicates.length ? "Two courses map to the same module" : "Credit calculator"} ›</small></button>` +
-      `<button id="packBtn"><b>📄 Mapping pack</b><small>${mapped ? mapped + (mapped > 1 ? " courses" : " course") + " ready to save as one PDF" : "Everything NUS asks for, in one PDF"} ›</small></button>`,
+      `<button id="credits"><b>${units} / ${limit} NUS units</b><small>${!mapped ? (all.length ? "Only if each gets an NUS match" : "Courses count once you pick an NUS match") : p.missing ? (mapped < all.length ? `${mapped} of ${all.length} courses matched so far` : "Rough guess, NUS decides") + (p.duplicates.length ? " · two courses map to the same module" : "") : p.over ? p.over + " over cap" : p.duplicates.length ? "Two courses map to the same module" : "Credit calculator"} ›</small></button>` +
+      `<button id="packBtn"><b>📄 Mapping pack</b><small>${packed ? packed + (packed > 1 ? " courses" : " course") + " ready to save as one PDF" : "Everything NUS asks for, in one PDF"} ›</small></button>`,
   );
   $("#packBtn").onclick = () => mappingPack(all);
   $("#priorities").onclick = () => editProfile("goals");
