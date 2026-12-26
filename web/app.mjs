@@ -198,7 +198,9 @@ function mappingRow(c) {
         ? goals.includes(code)
           ? priority(code)
           : "Change"
-        : "Check prerequisites",
+        : assess(byCode.get(code), done) === "Missing prerequisites"
+          ? "Missing prerequisites"
+          : "Check prerequisites",
       "mapped",
     );
   const all = candidates(c);
@@ -1966,8 +1968,11 @@ function renderOverview(all) {
       byCode.has(code) &&
       !ready(assess(byCode.get(code), done)),
   );
+  const lacking = unchecked.filter(
+    (code) => assess(byCode.get(code), done) === "Missing prerequisites",
+  );
   const summary = goals.length
-    ? `<button id="priorities"><b>${goals.length - missing.length}/${goals.length} modules you want have a match</b><small>${unchecked.length ? "Check prerequisites · " + esc(unchecked.join(", ")) : missing.length ? "Still missing · " + esc(missing.map((x) => x + (profile.must.includes(x) ? " ★" : "")).join(", ")) : "All matched in this plan"} ›</small></button>`
+    ? `<button id="priorities"><b>${goals.length - missing.length}/${goals.length} modules you want have a match</b><small>${lacking.length ? "Missing prerequisites · " + esc(lacking.join(", ")) : unchecked.length ? "Check prerequisites · " + esc(unchecked.join(", ")) : missing.length ? "Still missing · " + esc(missing.map((x) => x + (profile.must.includes(x) ? " ★" : "")).join(", ")) : "All matched in this plan"} ›</small></button>`
     : `<button id="priorities"><b>Which NUS modules do you want to map?</b><small>Add them to track what's covered ›</small></button>`;
   html(
     "#overview",
