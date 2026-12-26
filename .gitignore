@@ -15,3 +15,6 @@ web/local.json
 chatgpt.json
 *.har
 .env*
+
+# Screenshots and recordings of simulated students
+qa/runs/
