@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import { campusOf, matches } from "./web/core.mjs";
-import { busFor, trips } from "./web/travel.mjs";
+import { busFor, trips, tripText } from "./web/travel.mjs";
 
 const pick = (title, room, start, end, extra = {}) => ({
   course: { title },
@@ -69,4 +69,16 @@ test("prefers a student bus and needs one that arrives before class", () => {
     "12:40",
   );
   assert.equal(find(bus("spare", "12:30", "13:10")), "12:30");
+});
+
+test("a Zhoushan class is in another city, with no bus offered", () => {
+  const picks = [
+    pick("Sea", "舟山教学楼-124", 1, 2),
+    pick("Maths", "紫金港东1-101", 6, 7),
+  ];
+  assert.equal(campusOf(picks[0].section), "zhoushan");
+  const [trip] = trips(picks);
+  const said = tripText({ trips: [] }, trip);
+  assert.match(said.text, /different cities/);
+  assert.equal(said.trip, null);
 });

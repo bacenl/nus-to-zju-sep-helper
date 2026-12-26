@@ -30,7 +30,10 @@ export const chinese = {
 };
 // Haining has its own classes, so the planner treats it as a place and not a campus filter.
 const places = { ...campusNames, haining: "Haining" };
-const notes = { haining: "International Campus, in another city" };
+const notes = {
+  zhoushan: "Ocean College, in another city",
+  haining: "International Campus, in another city",
+};
 const campuses = [...Object.entries(places), ["unsure", "I don't know yet"]];
 const questions = {
   year: ["What year are you in?", "So Ask AI and these questions suit you."],

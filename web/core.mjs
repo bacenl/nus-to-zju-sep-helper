@@ -192,6 +192,7 @@ const prefixes = {
   西溪: "xixi",
   华家池: "huajiachi",
   之江: "zhijiang",
+  舟山: "zhoushan",
 };
 export const campusNames = {
   zijingang: "Zijingang",
@@ -199,7 +200,11 @@ export const campusNames = {
   xixi: "Xixi",
   huajiachi: "Huajiachi",
   zhijiang: "Zhijiang",
+  zhoushan: "Zhoushan",
 };
+// Two campuses are in cities of their own. The rest are in Hangzhou.
+export const cityOf = (campus) =>
+  ({ zhoushan: "Zhoushan", haining: "Haining" })[campus] || "Hangzhou";
 // The campus of a class, or "" when a room names none or its rooms disagree.
 export function campusOf(section) {
   const found = new Set(

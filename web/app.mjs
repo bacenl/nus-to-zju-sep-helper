@@ -27,6 +27,7 @@ import {
   usefulness,
   campusNames,
   campusOf,
+  cityOf,
   classMatches,
   clash,
   completed,
@@ -431,8 +432,13 @@ function section(c, index = picked()[c.code] ?? 0) {
   return sectionsOf(c)[index] || { term: data.semester, meetings: [] };
 }
 const termName = (t) => [...t].map((k) => terms[k]).join(" + ");
+// Most students live in Hangzhou, so that is the guess until they say.
+const away = (s) =>
+  !!campusOf(s) && cityOf(campusOf(s)) !== cityOf(profile.about.campus);
 const campus = (s) =>
-  campusOf(s) ? " · " + campusNames[campusOf(s)] + " campus" : "";
+  campusOf(s)
+    ? ` · ${campusNames[campusOf(s)]} campus${away(s) ? ", in another city" : ""}`
+    : "";
 const when = (s) =>
   s.meetings
     .map(
@@ -489,7 +495,8 @@ function classFor(c) {
       // A class they can't follow is worse than a clash, which is easy to see.
       (classMatches(s, filters) ? 5 : 0) +
       (littleChinese() && !unmarked([s]) ? 5 : 0) +
-      (home && campusOf(s) === home ? 1 : 0),
+      (home && campusOf(s) === home ? 1 : 0) -
+      (away(s) ? 8 : 0),
   );
   return Math.max(0, scores.indexOf(Math.max(...scores)));
 }
@@ -500,6 +507,16 @@ const noHaining = () =>
   courses.some((c) => c.sections.some((s) => /海宁/.test(s.room || "")))
     ? ""
     : 'This list has no Haining classes. Haining is another city, so ask your exchange coordinator for its course list. <button class="text" data-guide-ask="haining">Haining or Hangzhou?</button>';
+// What a student living outside Hangzhou should know about this list.
+function outside() {
+  if (profile.about.campus === "haining") return noHaining();
+  const n = courses.filter((c) =>
+    c.sections.some((s) => campusOf(s) === "zhoushan"),
+  ).length;
+  return profile.about.campus === "zhoushan"
+    ? `Only ${n} courses here have classes at Zhoushan. The rest are in other cities. <button class="text" data-campus="zhoushan">See the ${n} at Zhoushan</button>`
+    : "";
+}
 // A class on another campus that no bus we know of reaches in time.
 const journeys = new Map();
 function stranded(c, s, picks) {
@@ -1076,9 +1093,11 @@ function list() {
   );
   // The built-in list is tiny. Say so before a student looks for a department.
   const missing =
-    profile.about.campus === "haining" || /hai\s?ning|海宁/i.test(text)
-      ? noHaining()
-      : "";
+    filters.campus === "zhoushan"
+      ? ""
+      : /hai\s?ning|海宁/i.test(text)
+        ? noHaining()
+        : outside();
   $("#partial").hidden = data !== pilot && !missing;
   html(
     "#partial",
@@ -1198,6 +1217,11 @@ function render() {
           `ZJU may not let you take ${c.title}. The class is marked “${note.text}”.`,
         );
     }
+  const far = all.filter((c) => away(section(c)));
+  if (!demo && far.length)
+    warnings.push(
+      `In another city: ${far.map((c) => `${c.title} (${cityOf(campusOf(section(c)))})`).join(", ")}. ${campusNames[profile.about.campus] ? `You said you will live in ${cityOf(profile.about.campus)}.` : "Most ZJU campuses are in Hangzhou."}`,
+    );
   const chinese = all.filter((c) => unmarked([section(c)]));
   if (!demo && littleChinese() && chinese.length)
     warnings.push(
@@ -1214,7 +1238,7 @@ function render() {
       travel
         .map(
           (t) =>
-            `<p class="${t.ok ? "trip" : ""}">🚌 ${esc(t.text)} <button class="text" data-guide-trip="${esc(JSON.stringify(t.trip))}">See buses</button></p>`,
+            `<p class="${t.ok ? "trip" : ""}">🚌 ${esc(t.text)}${t.trip ? ` <button class="text" data-guide-trip="${esc(JSON.stringify(t.trip))}">See buses</button>` : ""}</p>`,
         )
         .join(""),
   );
@@ -1341,10 +1365,7 @@ const setup = onboarding({
     return {
       near: found.length,
       // The guide opens after setup, so its button is left out here.
-      warning:
-        profile.about.campus === "haining"
-          ? noHaining().replace(/ <button.*/, "")
-          : "",
+      warning: outside().replace(/ <button.*/, ""),
       english: littleChinese()
         ? found.filter((c) => !unmarked(sectionsOf(c))).length
         : null,
@@ -1716,6 +1737,11 @@ document.addEventListener("click", (e) => {
     else filters[b.clear] = noFilters[b.clear];
     restart();
   }
+  if (b.campus) {
+    filters = { ...noFilters, campus: b.campus };
+    $("#search").value = "";
+    restart();
+  }
   if (b.meant != null && meant) {
     filters = { ...noFilters, ...meant.filters };
     $("#search").value = meant.text;
@@ -1854,11 +1880,8 @@ $("#build").onclick = () =>
     module: (c) =>
       state.maps[c.code]?.[0] ||
       candidates(c).find((m) => goals.includes(m.code))?.code,
-    warning:
-      profile.about.campus === "haining"
-        ? noHaining().replace(/ <button.*/, "")
-        : "",
-    avoid: (s) => littleChinese() && unmarked([s]),
+    warning: outside().replace(/ <button.*/, ""),
+    avoid: (s) => away(s) || (littleChinese() && unmarked([s])),
     // Worth saying again here for a student who can't follow a class in Chinese.
     inChinese: (c, s) =>
       profile.about.chinese !== "class" &&

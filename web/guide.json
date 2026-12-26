@@ -421,6 +421,22 @@
       ]
     },
     {
+      "id": "zhoushan",
+      "topic": "travel",
+      "q": "Where is the Zhoushan campus?",
+      "a": "In Zhoushan, a port city on islands outside Hangzhou. The Ocean College is there. Plan on classes in one city or the other. We found no official bus times between them, so ask your exchange coordinator how students travel.",
+      "sources": [
+        {
+          "title": "ZJU Ocean College, introduction",
+          "url": "http://oc.zju.edu.cn/global/wwwww/list.htm"
+        },
+        {
+          "title": "ZJU Ocean College, contact and address",
+          "url": "http://oc.zju.edu.cn/global/wontactwws/list.htm"
+        }
+      ]
+    },
+    {
       "id": "city",
       "topic": "travel",
       "q": "How do I get around Hangzhou?",

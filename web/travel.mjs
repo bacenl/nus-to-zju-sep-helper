@@ -1,5 +1,13 @@
 // Finds days that need a trip between campuses, and a bus for each trip.
-import { campusNames, campusOf, clock, days, starts, termOf } from "./core.mjs";
+import {
+  campusNames,
+  campusOf,
+  cityOf,
+  clock,
+  days,
+  starts,
+  termOf,
+} from "./core.mjs";
 import { busesBetween } from "./guide.mjs";
 
 // picks are { course, section }. Neighbouring classes on one day are compared.
@@ -60,16 +68,19 @@ export function busFor(bus, trip) {
 }
 export function tripText(bus, t) {
   const found = bus && busFor(bus, t);
+  const apart = cityOf(t.from) !== cityOf(t.to);
   return {
     ok: found?.rider === "student",
-    // What the bus window needs to show this trip.
-    trip: { from: t.from, to: t.to, day: t.day, after: t.leave },
+    // What the bus window needs to show this trip. It covers Hangzhou only.
+    trip: apart ? null : { from: t.from, to: t.to, day: t.day, after: t.leave },
     text:
       `${days[t.day]}: ${t.after.title} ends ${t.leave} at ${campusNames[t.from]}, then ${t.before.title} starts ${t.start} at ${campusNames[t.to]}. ` +
-      (!found
-        ? "No bus we know of arrives in time."
-        : found.rider === "student"
-          ? `Student bus ${found.depart}, arrives ${found.arrive}.`
-          : `Staff bus ${found.depart}, arrives ${found.arrive}, but only if seats are left.`),
+      (apart
+        ? "They are in different cities."
+        : !found
+          ? "No bus we know of arrives in time."
+          : found.rider === "student"
+            ? `Student bus ${found.depart}, arrives ${found.arrive}.`
+            : `Staff bus ${found.depart}, arrives ${found.arrive}, but only if seats are left.`),
   };
 }
