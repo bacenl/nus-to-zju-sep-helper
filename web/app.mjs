@@ -2588,7 +2588,7 @@ function editProfile(tab = "done", frame) {
     else box.setAttribute("aria-activedescendant", "opt" + at);
   }
   // Report every code we could not place, with one-press corrections.
-  function bulk(text) {
+  function bulk(text, source = "that text") {
     const { found, unknown } = readCodes(text, known);
     const fresh = found.filter((code) => !has(code));
     if (found.length) put(found);
@@ -2597,8 +2597,11 @@ function editProfile(tab = "done", frame) {
         ? `Added ${fresh.length} ${fresh.length === 1 ? "module" : "modules"} to ${lists[tab].label}.${found.length > fresh.length ? " The rest were already there." : ""}`
         : unknown.length
           ? ""
-          : "No module codes found in that text.",
+          : "",
       unknown,
+      found.length + unknown.length
+        ? ""
+        : `No NUS modules in ${source}. ${source === "that text" ? "Check what you pasted, or search for them above." : "Is it the right file? Choose another, or search for them above."}`,
     );
     return found.length + unknown.length > 0;
   }
@@ -2609,10 +2612,11 @@ function editProfile(tab = "done", frame) {
       `<p>Added ${esc(code)} to ${lists[tab].label}. Want to take it at ZJU instead? <button data-want="${esc(code)}">Move to ${lists.goals.label}</button></p>`,
     );
   }
-  function note(message, unknown = []) {
+  function note(message, unknown = [], problem = "") {
     html(
       "#pickNote",
-      (message ? "<p>" + esc(message) + "</p>" : "") +
+      (problem ? `<p class="unsure">${esc(problem)}</p>` : "") +
+        (message ? "<p>" + esc(message) + "</p>" : "") +
         unknown
           .map(
             ({ code, near }) =>
@@ -2686,9 +2690,11 @@ function editProfile(tab = "done", frame) {
       const text = pdf
         ? await pdfText(new Uint8Array(await file.arrayBuffer()))
         : await file.text();
-      if (bulk(text)) $("#bulk").open = false;
+      if (bulk(text, file.name)) $("#bulk").open = false;
     } catch (error) {
       note(
+        "",
+        [],
         (error instanceof Unreadable
           ? error.message
           : "We couldn't read that file.") +
