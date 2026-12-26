@@ -37,7 +37,14 @@ import {
   termOf,
   holds,
 } from "./core.mjs";
-import { audience, departments, types, headings, englishPart } from "./zju.mjs";
+import {
+  subjectWords,
+  audience,
+  departments,
+  types,
+  headings,
+  englishPart,
+} from "./zju.mjs";
 const $ = (s) => document.querySelector(s),
   html = (s, v) => ($(s).innerHTML = v);
 const esc = (s) =>
@@ -192,6 +199,33 @@ function oneEach(list) {
     if (!kept.has(key) || named) kept.set(key, m);
   }
   return [...kept.values()];
+}
+// Search for a match: the student's own subject first. With few full matches,
+// add modules of that subject that share any of the words.
+function searchFor(q) {
+  const full = findModules(nus.courses, q).filter(
+    (m) => !/^[A-Z]+[5-9]/.test(m.code),
+  );
+  const words = /\p{Script=Han}/u.test(q)
+    ? subjectWords(q)
+    : q
+        .toLowerCase()
+        .split(/\s+/)
+        .filter((w) => w.length > 2);
+  const own = mine();
+  const more =
+    full.length < 8
+      ? nus.courses.filter(
+          (m) =>
+            mappable(m) &&
+            own.has(m.code.match(/^[A-Z]+/)[0]) &&
+            words.some((w) => holds(m.title.toLowerCase(), w)),
+        )
+      : [];
+  const undergraduate = oneEach([...new Set([...closerFirst(full), ...more])]);
+  return undergraduate.length
+    ? undergraduate.slice(0, 30)
+    : oneEach(findModules(nus.courses, q));
 }
 let closestTo;
 // Weaker leads for the mapping window, when a title has no full match.
@@ -1788,7 +1822,7 @@ function mappingPanel(c) {
     const results = q
       ? /\d{4}/.test(q)
         ? findModules(nus.courses, q)
-        : oneEach(findModules(nus.courses, q))
+        : searchFor(q)
       : [
           ...new Map(
             [
