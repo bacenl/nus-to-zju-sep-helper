@@ -137,3 +137,22 @@ test("conversion keeps class details and reads odd weeks", () => {
   assert.deepEqual(b.meetings, [{ day: 0, start: 1, end: 2, weeks: "odd" }]);
   assert.equal(b.raw, "周一第1,2节{单周}");
 });
+test("a prerequisite box that says none is not a prerequisite", () => {
+  const read = (prerequisites) =>
+    toApp({
+      year: "2031-2032",
+      semester: "2",
+      date: "2032-01-02T00:00:00Z",
+      courses: [
+        {
+          code: "AB1000M",
+          zh: "例",
+          requires: true,
+          classes: [],
+          details: { prerequisites },
+        },
+      ],
+    }).courses[0].requires;
+  assert.equal(read("无"), false);
+  assert.equal(read("微积分"), true);
+});
