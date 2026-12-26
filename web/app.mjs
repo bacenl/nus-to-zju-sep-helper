@@ -799,6 +799,12 @@ function fromSentence(text) {
 }
 function nothing(text, filtered) {
   const words = text.trim().toLowerCase().split(/\s+/).filter(Boolean);
+  // The search may be fine and only the tab too narrow, or the other way round.
+  const elsewhere = scope !== "all" && search({ text, ...filters }).length;
+  if (scope === "short" && text && state.short.length)
+    return `<div class="empty"><p>None of your ${state.short.length} saved ${state.short.length > 1 ? "courses match" : "courses matches"} “${esc(text.trim())}”.</p><button data-wipe>Clear the search</button></div>`;
+  if (scope === "ready" && text && elsewhere)
+    return `<div class="empty"><p>No “${esc(text.trim())}” course matches an NUS module you can take now.</p><button data-scope="all">See ${elsewhere.toLocaleString("en")} in All courses</button></div>`;
   const sentence = fromSentence(text);
   if (sentence)
     return `<div class="empty"><p>Search looks for words in course names, not whole sentences.</p>${sentence}</div>`;
@@ -1456,6 +1462,10 @@ document.addEventListener("click", (e) => {
       ? state.short.filter((x) => x !== code)
       : [...state.short, code];
     save();
+  }
+  if ("wipe" in b) {
+    $("#search").value = "";
+    restart();
   }
   if (b.scope) {
     scope = b.scope;
