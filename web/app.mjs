@@ -2078,7 +2078,20 @@ $("#editPlan").onclick = () => {
 $("#dropPlan").onclick = () => {
   const size = Object.keys(state.picked).length;
   show(
-    `<h2>Delete ${esc(planName())}?</h2><p>${size ? `It has ${size} ${size === 1 ? "course" : "courses"}. Your other plans keep theirs. ` : ""}</p><div class="decision"><button id="deletePlan" class="danger">Delete</button><button id="keepPlan">Keep it</button></div>`,
+    `<h2>Delete ${esc(planName())}?</h2><p>${size ? `It has ${size === 1 ? "this course" : `these ${size} courses`}. Your other plans keep theirs.` : ""}</p>${
+      size
+        ? `<ul>${courses
+            .filter((c) => Object.hasOwn(state.picked, c.code))
+            .map((c) => {
+              // What no other plan holds is what the student would lose.
+              const only = !state.plans.some(
+                (plan) => plan !== state.picked && Object.hasOwn(plan, c.code),
+              );
+              return `<li>${esc(c.title)}${only && state.plans.length > 1 ? " <b>· only in this plan</b>" : ""}</li>`;
+            })
+            .join("")}</ul>`
+        : ""
+    }<div class="decision"><button id="deletePlan" class="danger">Delete</button><button id="keepPlan">Keep it</button></div>`,
   );
   $("#keepPlan").onclick = () => modal.close();
   $("#deletePlan").onclick = () => {
