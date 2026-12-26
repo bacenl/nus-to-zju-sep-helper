@@ -229,7 +229,10 @@ export function matches(c, sections, f) {
 export function classMatches(s, f) {
   return (
     (!f.term || s.term === f.term) &&
-    (!f.language || !!s.teachingMode?.includes(f.language)) &&
+    (!f.language ||
+      (f.language === "either" ? ["全外文", "双语"] : [f.language]).some((x) =>
+        s.teachingMode?.includes(x),
+      )) &&
     (!f.campus || campusOf(s) === f.campus) &&
     // Every class of the week has to start late, not just one.
     (f.time !== "late" ||

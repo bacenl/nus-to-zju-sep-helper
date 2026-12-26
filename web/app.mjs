@@ -636,7 +636,10 @@ const choices = {
   term: ["Any term", (v) => (v.length > 1 ? "All of " : "Only ") + termName(v)],
   campus: ["Any campus", (v) => campusNames[v] + " campus"],
   type: ["Any course type", kind],
-  language: ["Any teaching language", (v) => languages[v]],
+  language: [
+    "Any teaching language",
+    (v) => (v === "either" ? "English or bilingual" : languages[v]),
+  ],
 };
 const switches = {
   fits: "Fits my timetable",
@@ -675,6 +678,7 @@ function buildFilters() {
       0,
       "general",
     );
+  if (options.language.length > 1) options.language.push("either");
   const select = (name) => {
     const [any, label] = choices[name];
     // One option filters nothing.
