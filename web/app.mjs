@@ -1,6 +1,7 @@
 import { limit, projection, range, roughly, roughTotal } from "./credits.mjs";
 import { openBuilder } from "./builder.mjs";
 import { backupsFor, openBackups } from "./backup.mjs";
+import { describe, relink } from "./refresh.mjs";
 import { leadsFor } from "./leads.mjs";
 import { busFor, tripText, trips } from "./travel.mjs";
 import { openPack } from "./mapping.mjs";
@@ -511,6 +512,18 @@ function classFor(c) {
 }
 // Classes of this course that do not clash with the rest of the current plan.
 const zjuCode = new Map(courses.map((c) => [c.code, c]));
+// A newer course list may have moved the classes this student saved.
+{
+  const news = relink(state, zjuCode);
+  state.news = [
+    ...(state.news || []).filter((x) => !news.some((n) => n.code === x.code)),
+    ...news,
+  ];
+  if (news.length) {
+    state.marks = describe(state, zjuCode);
+    localStorage.setItem(key, JSON.stringify(state));
+  }
+}
 // Empty once a course list has classes there.
 const noHaining = () =>
   courses.some((c) => c.sections.some((s) => /海宁/.test(s.room || "")))
@@ -564,6 +577,7 @@ function openClasses(c, plan = state.picked) {
   ).filter((i) => !stranded(c, all[i], picks));
 }
 function save() {
+  state.marks = describe(state, zjuCode);
   try {
     localStorage.setItem(key, JSON.stringify(state));
     localStorage.setItem("completed", done.join(" "));
@@ -1378,6 +1392,22 @@ function render() {
           "</p></div>"
         : ""),
   );
+  const changed = {
+    gone: "is no longer in ZJU's list, so it left your plan",
+    time: "has a new time",
+    class: "lost the class you picked, so we put in another",
+  };
+  html(
+    "#news",
+    !demo && state.news.length
+      ? `<b>ZJU changed some of your courses</b><ul>${state.news
+          .map(
+            (x) =>
+              `<li>${zjuCode.has(x.code) ? `<button class="text" data-times="${zjuCode.get(x.code).i}">${esc(x.title)}</button>` : esc(x.title)} ${changed[x.kind]}.</li>`,
+          )
+          .join("")}</ul><button data-news>OK</button>`
+      : "",
+  );
   html(
     "#draft",
     all
@@ -1831,6 +1861,10 @@ document.addEventListener("click", (e) => {
     else localStorage.removeItem("hideSteps");
     render();
     $("[data-steps]").focus();
+  }
+  if ("news" in b) {
+    state.news = [];
+    save();
   }
   if (b.profile) editProfile(b.profile);
   if (b.setup) setup.resume();

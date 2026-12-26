@@ -546,6 +546,17 @@ aside #results {
   padding: 3px 8px;
   font-size: 12px;
 }
+#news:not(:empty) {
+  margin: 8px 0 12px;
+  padding: 14px;
+  background: #fff3dc;
+  border-radius: 10px;
+}
+#news ul {
+  margin: 6px 0 10px;
+  padding-left: 22px;
+  line-height: 1.7;
+}
 .steps {
   grid-column: 1/-1;
   position: relative;

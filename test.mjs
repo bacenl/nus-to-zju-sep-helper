@@ -19,6 +19,7 @@ import {
   faculties,
   mappingAnswer,
 } from "./web/degrees.mjs";
+import { describe, relink } from "./web/refresh.mjs";
 import { audience, englishPart, forYear, likelyAudience } from "./web/zju.mjs";
 const row =
   "ECON3028M（01102081） 经济法 3.0 学分课程类别：专业课开课学院：经济学院状态：未选\n展开关闭\n教师\t学期\t上课时间\t上课地点\t考试时间\n张三\t春夏\t周一第6,7,8节\t紫金港北2-114\t2027年06月16日(10:30-12:30)\t--\t--\t否\t线上线下课程\t0/100\t0\t0\t选课\n";
@@ -438,4 +439,57 @@ test("words such as theory and methods do not hide a close module", () => {
     "Real Estate Evaluation Theory and Methods",
   );
   assert.equal(first, re);
+});
+test("finds saved classes again in a newer course list", () => {
+  const at = (teacher, raw) => ({ teacher, term: "春", raw });
+  const list = (sections, extra = []) =>
+    new Map(
+      [{ code: "A", title: "Tea", sections }, ...extra].map((c) => [c.code, c]),
+    );
+  const old = list(
+    [at("Li", "Mon"), at("Wu", "Tue"), at("Wu", "Wed")],
+    [{ code: "B", title: "Law", sections: [at("Xu", "Fri")] }],
+  );
+  const fresh = (over) => {
+    const state = {
+      plans: [{ A: 1, B: 0 }],
+      backups: {},
+      times: {},
+      short: ["B"],
+      locked: ["B"],
+      ...over,
+    };
+    state.marks = describe(state, old);
+    return state;
+  };
+  // Nothing changed, so nothing moves.
+  let state = fresh();
+  assert.deepEqual(relink(state, old), []);
+  assert.deepEqual(state.plans, [{ A: 1, B: 0 }]);
+  // A new class in front, and a course that ZJU dropped.
+  state = fresh();
+  assert.deepEqual(
+    relink(state, list([at("Zhou", "Mon"), at("Li", "Mon"), at("Wu", "Tue")])),
+    [{ code: "B", title: "Law", kind: "gone" }],
+  );
+  assert.deepEqual(state.plans, [{ A: 2 }]);
+  assert.deepEqual([state.short, state.locked], [[], []]);
+  // The same teacher's only class has a new time.
+  state = fresh();
+  assert.equal(
+    relink(state, list([at("Li", "Mon"), at("Wu", "Thu")]))[0].kind,
+    "time",
+  );
+  assert.deepEqual(state.plans, [{ A: 1 }]);
+  // The class is gone.
+  state = fresh();
+  assert.equal(relink(state, list([at("Li", "Mon")]))[0].kind, "class");
+  assert.deepEqual(state.plans, [{ A: 0 }]);
+  // The student's own time comes after ZJU's classes, however many there are.
+  state = fresh({ plans: [{ A: 3 }], times: { A: { from: 1 } } });
+  relink(state, list([at("Zhou", "Mon"), at("Wu", "Tue")]));
+  assert.deepEqual(
+    [state.plans, state.times],
+    [[{ A: 2 }], { A: { from: 1 } }],
+  );
 });
