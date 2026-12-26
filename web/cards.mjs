@@ -29,7 +29,10 @@ function courseCard(x, { change, planName }) {
   const card = el("div", { className: "aiCourse" + colour(c) });
   const add = button("", () => {
     x.planned = !x.planned;
-    change(x.planned ? { add: { [c.code]: x.index } } : { remove: [c.code] });
+    const id = c.code + "#" + (x.index + 1);
+    if (x.planned)
+      change({ add: { [c.code]: x.index } }, `added ${id} to ${planName()}`);
+    else change({ remove: [c.code] }, `removed ${id} from ${planName()}`);
     draw();
   });
   const draw = () => {
@@ -39,7 +42,7 @@ function courseCard(x, { change, planName }) {
   };
   draw();
   const save = button("☆ Save", () => {
-    change({ shortlist: [c.code] });
+    change({ shortlist: [c.code] }, "saved " + c.code);
     save.textContent = "★ Saved";
     save.disabled = true;
   });
@@ -58,7 +61,11 @@ function courseCard(x, { change, planName }) {
       ...x.campus.map((name) => chip(name, "place")),
       x.language === "foreign" && chip("Foreign language", "good"),
       x.language === "bilingual" && chip("Bilingual", "good"),
-      chip(c.credit + " credits"),
+      x.language === "not stated" && chip("Language not stated"),
+      x.audience && chip("For " + x.audience, "warn"),
+      chip(c.credit + (c.credit === 1 ? " credit" : " credits")),
+      x.left === 0 && chip("Full when last checked", "bad"),
+      x.left > 0 && x.left < 6 && chip(x.left + " places left", "warn"),
       c.requires && chip("ZJU prerequisites", "warn"),
       x.nus && chip("Maps to " + x.nus, "good"),
       x.compare &&
@@ -168,6 +175,7 @@ function timetable(o, { change }) {
             chip(`${x.day}: ${x.minutes} min to reach ${x.to}`, "bad"),
           ),
         chip(o.credits + " ZJU credits"),
+        ...o.full.map((x) => chip("Full when last checked: " + x, "bad")),
         ...o.exams.map((x) => chip("Exams clash: " + x, "bad")),
       ),
     );
@@ -186,7 +194,7 @@ function timetable(o, { change }) {
   const use = button(
     "Save as a new plan",
     () => {
-      change(o.change);
+      change(o.change, `saved the timetable "${o.name}" as a new plan`);
       use.textContent = "✓ Saved as a new plan";
       use.disabled = true;
     },
@@ -269,7 +277,12 @@ function confirm(view, { change }) {
       const wanted =
         view.pick && boxes.filter((x) => x.checked).map((x) => x.value);
       if (view.pick && !wanted.length) return;
-      change(view.pick ? { [view.change]: wanted } : view.change);
+      change(
+        view.pick ? { [view.change]: wanted } : view.change,
+        view.pick
+          ? `added ${wanted.join(", ")} to ${view.change}`
+          : `chose the mapping ${view.rows.map((r) => r[1]).join(" to ")}`,
+      );
       boxes.forEach((x) => x && (x.disabled = true));
       go.replaceWith(chip("✓ " + view.done, "good"));
     },

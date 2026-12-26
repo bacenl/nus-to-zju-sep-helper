@@ -1,7 +1,16 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
-import { campuses, language, run, tools, view, week } from "./web/advisor.mjs";
+import {
+  campuses,
+  language,
+  placesLeft,
+  run,
+  shortOutline,
+  tools,
+  view,
+  week,
+} from "./web/advisor.mjs";
 const cls = (term, day, start, end, more = {}) => ({
   term,
   teacher: "",
@@ -261,6 +270,48 @@ test("buses and guide answers come from the saved files", () => {
   assert.equal(view(p, "show_guide", { ids: ["visa"] }).items.length, 1);
   assert(view(p, "show_guide", { ids: ["nope"] }).error);
   assert(view(planner(), "show_buses", trip).error);
+});
+test("keywords match whole words and say where they were found", () => {
+  const p = planner();
+  p.courses[0].title = "Smart Computer Architecture";
+  p.courses[1].title = "Visual Arts";
+  p.courses[2].title = "艺术 Drawing";
+  const r = run(p, "find_zju_courses", { keywords: ["art", "艺术"] }, true);
+  assert.deepEqual(codes(r), ["BBB1001M", "CCC1001M"]);
+  assert.deepEqual(r.courses[0].keywords_found_in.title, ["art"]);
+  assert(find({ keywords: ["c++ (a"] }).matching === 0);
+  const none = find({ department: "Business" });
+  assert.equal(none.no_such_department, "Business");
+  assert.equal(none.departments.length, 1);
+});
+test("a short outline leaves out the weekly schedule", () => {
+  const text =
+    "课程简介\nA\n（二）育人目标\nB\n三、课程要求\nC\n四、教学安排\nD\n五、参考教材\nE\n英文课程简介\nF\n英文教学大纲\nG";
+  assert.equal(shortOutline(text).replace(/[^A-G]/g, ""), "ACEF");
+});
+test("full classes are marked and come last", () => {
+  assert.equal(placesLeft({ places: "-9/48" }), 0);
+  assert.equal(placesLeft({ places: "60/80" }), 60);
+  assert.equal(placesLeft({ places: "" }), null);
+  const p = planner();
+  p.courses[0].sections[0].places = "0/40";
+  p.courses[0].sections[1].places = "3/40";
+  const r = run(p, "find_timetables", { must_have: ["AAA1001M"] });
+  assert.deepEqual(
+    r.timetables.map((t) => t.classes[0].places_left),
+    [3, 0],
+  );
+  const [first] = view(p, "show_courses", {
+    courses: [{ class: "AAA1001M#1" }],
+  }).items;
+  assert.equal(first.left, 0);
+});
+test("what the student told the app about themselves is optional", () => {
+  const about = { year: 2, faculty: "Computing" };
+  const read = (p, share) => run(p, "get_my_profile", {}, share);
+  assert.deepEqual(read(planner({ about }), true).about, about);
+  assert(!("about" in read(planner(), true)));
+  assert(!("about" in read(planner({ about }), false)));
 });
 test("every tool lists all its fields, as strict mode requires", () => {
   for (const { parameters: x } of tools(true))

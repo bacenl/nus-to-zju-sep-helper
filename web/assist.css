@@ -107,7 +107,7 @@
   text-decoration: none;
 }
 #assistLog {
-  height: min(560px, calc(100dvh - 345px));
+  height: min(640px, calc(100dvh - 290px));
   min-height: 120px;
   overflow: auto;
   overscroll-behavior: contain;
@@ -166,6 +166,12 @@
   display: block;
   width: 100%;
   margin-top: 4px;
+}
+/* The question box grows with the text, up to a few lines. */
+#assist #assistQuestion {
+  field-sizing: content;
+  max-height: 120px;
+  resize: none;
 }
 /* Chat cards */
 .assistMsg.busy {

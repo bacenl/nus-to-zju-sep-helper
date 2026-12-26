@@ -87,7 +87,7 @@ The student's campus, year, faculty and Chinese level are not in the profile, so
 
 Questions, the conversation so far and the matches found in the catalogue go to OpenAI, or to the other service if the student set one. They go nowhere else. The panel says which service is in use.
 
-Private notes are never sent. Completed modules, targets, mappings and plans are sent only while **Share my modules and plans with the AI** is ticked. Unticking it starts a new chat, because earlier turns may contain them. Conversations are kept only until the page is reloaded.
+Private notes are never sent. Completed modules, targets, mappings and plans are sent only while **Share my modules and plans with the AI** is ticked. While it is ticked, the next question also says which card buttons the student pressed. Unticking it starts a new chat, because earlier turns may contain them. Conversations are kept only until the page is reloaded.
 
 The first model OpenAI lists for the account is used. Set `CROSSING_CHAT_MODEL` to choose another. `CROSSING_HOME`, `CROSSING_DATA`, `CROSSING_AUTH_URL`, `CROSSING_API_URL` and `PORT` exist for tests. The two URLs only accept 127.0.0.1.
 

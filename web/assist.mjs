@@ -60,11 +60,11 @@ root.innerHTML = `
     <div id="assistLog" role="log" aria-label="Conversation"></div>
     <p class="assistError" id="assistChatError" role="alert"></p>
     <form id="assistForm">
-      <textarea id="assistQuestion" rows="2" aria-label="Your question" placeholder="Ask about courses or mappings"></textarea>
+      <textarea id="assistQuestion" rows="1" aria-label="Your question" placeholder="Ask about courses or mappings"></textarea>
       <button class="primary" id="assistAsk">Ask</button>
     </form>
-    <label class="assistShare"><input type="checkbox" id="assistShare" checked> Share my modules and plans with the AI</label>
-    <p class="assistNote">AI can be wrong, so check before you submit. <span id="assistPlan">Using ChatGPT plan · <a href="https://chatgpt.com/settings/usage" target="_blank" rel="noreferrer">Manage usage</a> · <button type="button" class="link" data-assist="logout">Sign out</button></span><span id="assistUsingKey" hidden></span></p>
+    <label class="assistShare"><input type="checkbox" id="assistShare" checked> Share my modules and plans</label>
+    <p class="assistNote">AI can be wrong. <span id="assistPlan">Using ChatGPT plan · <a href="https://chatgpt.com/settings/usage" target="_blank" rel="noreferrer">Manage usage</a> · <button type="button" class="link" data-assist="logout">Sign out</button></span><span id="assistUsingKey" hidden></span></p>
   </div>
 </div>`;
 document.body.append(root);
@@ -298,11 +298,16 @@ function thinking(div, label = "Thinking…") {
   div.classList.add("busy");
   div.textContent = label;
 }
+// What the student did with the cards, so the AI knows at the next question.
+let pressed = [];
 // The AI only suggests. Things change when the student presses a button.
 async function showCard(shown) {
   const { planner: read, applyChange } = await app();
   const div = card(shown, {
-    change: applyChange,
+    change: (what, note) => {
+      applyChange(what);
+      pressed.push(note);
+    },
     planName: () => {
       const { names, active } = read();
       return names?.[active] || "Plan " + (active + 1);
@@ -321,7 +326,13 @@ async function ask(question) {
   const share = $("Share").checked;
   const turn = [
     ...history,
-    { type: "message", role: "user", content: question },
+    {
+      type: "message",
+      role: "user",
+      content:
+        question +
+        (share && pressed.length ? `\n\n(${pressed.join("; ")})` : ""),
+    },
   ];
   $("ChatError").textContent = "";
   $("Log").querySelector(".assistIdeas")?.remove();
@@ -331,7 +342,8 @@ async function ask(question) {
   const asked = bubble("user", question);
   const answer = bubble("ai");
   thinking(answer);
-  const cards = [];
+  const cards = [],
+    noted = pressed.length;
   let written = "";
   try {
     for (let round = 0; ; round++) {
@@ -392,6 +404,7 @@ async function ask(question) {
     if (mine.signal.aborted) return;
     if (!written && !cards.length) throw failure("incomplete");
     history = turn;
+    pressed = pressed.slice(noted);
     answer.classList.remove("busy");
     if (written) await linkCodes(answer);
     else answer.remove();
@@ -419,6 +432,7 @@ function newChat() {
   busy?.abort();
   busy = null;
   history = [];
+  pressed = [];
   $("Ask").disabled = false;
   $("New").hidden = true;
   $("ChatError").textContent = "";

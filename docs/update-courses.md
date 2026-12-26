@@ -48,7 +48,7 @@ Everything is in `course-data/`, which Git ignores.
 | `2026-2027-2.list.json` | The course list for that term. `incomplete` should be empty                                          |
 | `failed.json`           | Courses that were skipped, with the reason. Run again to retry them                                  |
 
-`places` is places taken and total at the time of collection. It goes out of date quickly during course selection.
+`places` is places left and total at the time of collection. The portal does not label it. The first number is sometimes negative and was never above the total in 1,262 classes, which only fits places left. It goes out of date quickly during course selection.
 
 Graduate courses and resits are not included. The list is what one account can see, so another student might see slightly different courses.
 

@@ -153,7 +153,7 @@ const fake = createServer(async (req, res) => {
           arguments: JSON.stringify(args),
         },
       });
-    if (input.input.at(-1).content === "Not sure")
+    if (last.content.startsWith("Not sure"))
       call("ask_student", {
         question: "Which campus?",
         options: ["Zijingang", "Yuquan <b>"],
@@ -462,10 +462,15 @@ try {
   assert(state.short.includes("OPT2020M"));
   assert.deepEqual(state.maps.OPT2020M, ["CS2105"]);
   // A question from the AI is answered with one press.
+  await page.locator("#assistShare").check();
   await page.locator("#assistQuestion").fill("Not sure");
   await page.locator("#assistAsk").click();
   await page.getByRole("button", { name: "Yuquan <b>", exact: true }).waitFor();
   await idle();
+  assert.match(
+    seen.chat.at(-1).input.at(-1).content,
+    /^Not sure\n\n\(added OPT2020M#1 to Plan 1; removed/,
+  );
   mode = "ok";
   await press("Yuquan <b>");
   await page.locator(".assistMsg.user", { hasText: "Yuquan <b>" }).waitFor();
