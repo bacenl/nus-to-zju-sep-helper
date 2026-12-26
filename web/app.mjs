@@ -175,6 +175,24 @@ const closeModules = (c) =>
       );
     })
     .map((m) => m.code);
+// NUS lists some modules once for each class group, such as LC1001A to LC1001H.
+// Keep the first of each, or the one the student already named.
+function oneEach(list) {
+  const kept = new Map();
+  for (const m of list) {
+    const key =
+      m.code.slice(0, m.code.search(/\d/) + 4) +
+      m.title.replace(/\s*\([A-Z]\)$/, "").toLowerCase();
+    const named = [
+      ...done,
+      ...goals,
+      ...profile.current,
+      ...Object.values(state.maps).flat(),
+    ].includes(m.code);
+    if (!kept.has(key) || named) kept.set(key, m);
+  }
+  return [...kept.values()];
+}
 let closestTo;
 // Weaker leads for the mapping window, when a title has no full match.
 function leads(c) {
@@ -1750,11 +1768,13 @@ function mappingPanel(c) {
     if (code) $("#clearMap").onclick = () => choose(null);
     const targetCodes = [...orderedTargets(), ...(state.legacy[c.code] || [])];
     const results = q
-      ? findModules(nus.courses, q)
+      ? /\d{4}/.test(q)
+        ? findModules(nus.courses, q)
+        : oneEach(findModules(nus.courses, q))
       : [
           ...new Map(
             [
-              ...candidates(c),
+              ...oneEach(candidates(c)),
               ...(suggestions.get(c.code).length ? [] : leads(c)),
               ...targetCodes.map((code) => byCode.get(code)).filter(Boolean),
             ].map((m) => [m.code, m]),
