@@ -13,7 +13,7 @@ const sourced = (list) => {
     assert.ok(title);
     assert.match(
       url,
-      /^https?:\/\/[^/]+\.(zju\.edu\.cn|gov\.cn|nus\.edu\.sg)\//,
+      /^https?:\/\/[^/]+\.(edu\.cn|gov\.cn|hangzhou\.com\.cn|nus\.edu\.sg|gov\.sg|gov\.uk)\//,
     );
   }
 };
@@ -122,6 +122,34 @@ test("search finds the question a student means", () => {
   assert.equal(first("wifi"), "wifi");
   assert.equal(first("how do I get a mappings approved"), "mapping");
   assert.equal(first("mapping"), "mapping");
+  for (const [query, id] of [
+    ["pray", "pray"],
+    ["mosque", "pray"],
+    ["prayer room", "pray"],
+    ["church", "church"],
+    ["doctor", "doctor"],
+    ["hospital", "doctor"],
+    ["SIM card", "sim"],
+    ["phone number", "sim"],
+    ["payment", "payment"],
+    ["alipay", "payment"],
+    ["cash", "payment"],
+    ["money", "payment"],
+    ["fees", "roomcost"],
+    ["emergency", "emergency"],
+    ["police", "emergency"],
+    ["lost passport", "lostpassport"],
+    ["taxi", "city"],
+    ["VPN", "internet"],
+    ["mental health", "counselling"],
+    ["laundry", "laundry"],
+    ["gym", "gym"],
+    ["plug", "weather"],
+    ["accommodation", "room"],
+    ["visa", "visa"],
+    ["bus", "bus"],
+  ])
+    assert.equal(first(query), id, query);
   for (const [query, id] of [
     ["science mapping", "mapping-science"],
     ["FASS", "mapping-fass"],
