@@ -436,7 +436,9 @@ function classFor(c) {
       // A class meant for other students comes last, even when it fits.
       (({ closed: -8, ask: -1.5 })[audience(s.audience)?.level] || 0) +
       (open.includes(i) ? 4 : 0) +
-      (classMatches(s, filters) ? 2 : 0) +
+      // A class they can't follow is worse than a clash, which is easy to see.
+      (classMatches(s, filters) ? 5 : 0) +
+      (littleChinese() && !unmarked([s]) ? 5 : 0) +
       (home && campusOf(s) === home ? 1 : 0),
   );
   return Math.max(0, scores.indexOf(Math.max(...scores)));
