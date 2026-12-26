@@ -248,15 +248,14 @@ export function classMatches(s, f) {
         s.teachingMode?.includes(x),
       )) &&
     (!f.campus || campusOf(s) === f.campus) &&
-    // Every class of the week has to start late, not just one.
-    (f.time !== "late" ||
-      (s.meetings.length > 0 && s.meetings.every((m) => m.start >= 3))) &&
-    (!(f.day || f.time || f.timed) ||
-      s.meetings.some(
-        (m) =>
-          (!f.day || m.day === +f.day) &&
-          (!f.time || f.time === "late" || partOfDay(m) === f.time),
-      ))
+    // Every meeting of the week has to suit, not just one. A class with an
+    // afternoon and a Friday morning is no afternoon class.
+    (!f.time ||
+      (s.meetings.length > 0 &&
+        s.meetings.every((m) =>
+          f.time === "late" ? m.start >= 3 : partOfDay(m) === f.time,
+        ))) &&
+    (!(f.day || f.timed) || s.meetings.some((m) => !f.day || m.day === +f.day))
   );
 }
 function oneEdit(a, b) {

@@ -83,3 +83,12 @@ test("a Zhoushan class is in another city, with no bus offered", () => {
   assert.equal(said.trip, null);
   assert.equal(said.day, 0);
 });
+test("an afternoon class has no morning meeting", () => {
+  const class_ = (...starts) => ({
+    term: "春",
+    meetings: starts.map((start, day) => ({ day, start, end: start + 1 })),
+  });
+  const shows = (section) => matches({}, [section], { time: "afternoon" });
+  assert.equal(shows(class_(6, 7)), true);
+  assert.equal(shows(class_(6, 3)), false);
+});
