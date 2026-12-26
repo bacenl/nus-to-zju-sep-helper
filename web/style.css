@@ -1398,3 +1398,122 @@ article #calc {
     background: none;
   }
 }
+
+/* First-time questions */
+.setupHead {
+  padding-right: 48px;
+}
+.setupHead small {
+  color: var(--muted);
+}
+.setupBar {
+  display: flex;
+  gap: 4px;
+  margin-bottom: 6px;
+}
+.setupBar i {
+  flex: 1;
+  height: 6px;
+  border-radius: 3px;
+  background: var(--rule);
+}
+.setupBar i.on {
+  background: var(--blue);
+}
+.setupOptions {
+  display: grid;
+  gap: 8px;
+}
+.setupOptions.faculty {
+  grid-template-columns: 1fr 1fr;
+}
+.setupOptions button {
+  min-height: 48px;
+  padding: 10px 16px;
+  text-align: left;
+}
+.setupOptions small {
+  display: block;
+  margin-top: 2px;
+}
+.setupOptions button[aria-pressed="true"],
+.setupChips button[aria-pressed="true"] {
+  background: var(--blue-soft);
+  border-color: var(--blue);
+}
+.setupChips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.setupChips button {
+  min-height: 40px;
+  border-radius: 20px;
+}
+#otherDegree {
+  margin-top: 18px;
+}
+#otherDegree div {
+  display: flex;
+  gap: 8px;
+  margin-top: 6px;
+}
+#otherDegree input {
+  flex: 1;
+  min-width: 0;
+}
+.setupNav {
+  position: sticky;
+  bottom: -24px;
+  z-index: 2;
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+  margin: 20px -28px -24px;
+  padding: 14px 28px;
+  border-top: 1px solid var(--rule);
+  background: #fff;
+}
+.setupNav button,
+.setupStart button {
+  min-height: 44px;
+  min-width: 120px;
+}
+.setupStart {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  margin: 18px 0;
+}
+.setupBest {
+  padding: 0;
+  list-style: none;
+}
+.setupBest li {
+  margin-bottom: 8px;
+  padding: 10px 14px;
+  border: 1px solid var(--rule);
+  border-radius: 12px;
+}
+.setupBest small {
+  display: block;
+}
+.setupAnswers div {
+  display: grid;
+  grid-template-columns: 130px 1fr auto;
+  align-items: center;
+  gap: 10px;
+  padding: 7px 0;
+  border-top: 1px solid var(--rule);
+}
+.setupAnswers dt,
+.setupAnswers .none {
+  color: var(--muted);
+}
+.setupAnswers dd {
+  margin: 0;
+}
+/* Under the cursor, an option must not look like it is already chosen. */
+.setupOptions button[aria-pressed="false"]:hover {
+  background: #fff;
+}

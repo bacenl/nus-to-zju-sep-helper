@@ -14,7 +14,7 @@ root.innerHTML = `
   <div id="assistFeedbackForm">
     <label for="assistText">What's wrong, confusing or missing?</label>
     <textarea id="assistText" rows="5" maxlength="5000"></textarea>
-    <p class="assistNote" id="assistFeedbackNote">We also save which screen you're on. Your modules and plans are not included.</p>
+    <p class="assistNote" id="assistFeedbackNote">We also save which screen you're on. Your profile, modules and plans are not included.</p>
     <p class="assistError" id="assistFeedbackError" role="alert"></p>
     <button type="button" class="primary" id="assistSend" data-assist="send">Send</button>
   </div>
@@ -27,7 +27,7 @@ root.innerHTML = `
   <div id="assistSignIn" hidden>
     <p>Ask about ZJU courses, what could map to your NUS modules, and which classes clash.</p>
     <a id="assistLogin" class="primary" href="/chatgpt/login" target="_blank" rel="noopener">Continue with ChatGPT</a>
-    <p class="assistNote">Uses your own ChatGPT Plus or Pro plan. Your questions go to OpenAI, along with your modules and timetable plans if you choose to share them. Private notes are never sent.</p>
+    <p class="assistNote">Uses your own ChatGPT Plus or Pro plan. Your questions go to OpenAI, along with your year, degree, Chinese level, modules and timetable plans if you choose to share them. Private notes are never sent.</p>
   </div>
   <div id="assistTalk" hidden>
     <div id="assistLog" role="log" aria-label="Conversation"></div>
@@ -36,7 +36,7 @@ root.innerHTML = `
       <textarea id="assistQuestion" rows="2" aria-label="Your question" placeholder="Ask about courses or mappings"></textarea>
       <button class="primary" id="assistAsk">Ask</button>
     </form>
-    <label class="assistShare"><input type="checkbox" id="assistShare" checked> Share my modules and plans with the AI</label>
+    <label class="assistShare"><input type="checkbox" id="assistShare" checked> Share my profile, modules and plans with the AI</label>
     <p class="assistNote">AI can be wrong. Check before you submit a mapping.</p>
     <p class="assistNote">Using ChatGPT plan · <a href="https://chatgpt.com/settings/usage" target="_blank" rel="noreferrer">Manage usage</a> · <button type="button" class="link" data-assist="logout">Sign out</button></p>
   </div>

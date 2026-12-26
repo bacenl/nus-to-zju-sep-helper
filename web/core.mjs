@@ -141,14 +141,17 @@ export const partOfDay = (m) =>
 const notForVisitors =
   /^本科毕业|毕业(论文|设计|实习|考试)|科研(训练|实践)|训练与比赛/;
 // Higher comes first when the student has not asked for an order.
-export const usefulness = (c, sections) =>
+// A student who can follow Chinese doesn't need classes in English first.
+export const usefulness = (c, sections, readsChinese = false) =>
   (notForVisitors.test(c.zh) ? -10 : 0) +
   (sections.some((s) => s.meetings.length) ? 4 : 0) +
-  (sections.some((s) => s.teachingMode?.includes("全外文"))
-    ? 2
-    : sections.some((s) => s.teachingMode?.includes("双语"))
-      ? 1
-      : 0);
+  (readsChinese
+    ? 0
+    : sections.some((s) => s.teachingMode?.includes("全外文"))
+      ? 2
+      : sections.some((s) => s.teachingMode?.includes("双语"))
+        ? 1
+        : 0);
 // Does a course pass the finder's filters? Sections are its classes with known details.
 export function matches(c, sections, f) {
   const range = f.credits ? f.credits.split("-").map(Number) : null;
@@ -165,7 +168,8 @@ export function matches(c, sections, f) {
       (!(f.day || f.time || f.timed) ||
         s.meetings.some(
           (m) =>
-            (!f.day || m.day === +f.day) && (!f.time || partOfDay(m) === f.time),
+            (!f.day || m.day === +f.day) &&
+            (!f.time || partOfDay(m) === f.time),
         )),
   );
 }
@@ -177,7 +181,9 @@ function oneEdit(a, b) {
   if (a.length < b.length) return a.slice(i) === b.slice(i + 1);
   return (
     a.slice(i + 1) === b.slice(i + 1) ||
-    (a[i] === b[i + 1] && a[i + 1] === b[i] && a.slice(i + 2) === b.slice(i + 2))
+    (a[i] === b[i + 1] &&
+      a[i + 1] === b[i] &&
+      a.slice(i + 2) === b.slice(i + 2))
   );
 }
 // Pick NUS codes out of any pasted text. Anything that looks like a code but is not

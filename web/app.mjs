@@ -2,6 +2,8 @@ import { projection, limit } from "./credits.mjs";
 import { openBuilder } from "./builder.mjs";
 import { backupsFor, openBackups } from "./backup.mjs";
 import { openPack } from "./mapping.mjs";
+import { onboarding, summary } from "./onboard.mjs";
+import { nearDepartments } from "./degrees.mjs";
 import { pdfText, Unreadable } from "./pdf.mjs";
 import {
   normalize,
@@ -98,6 +100,7 @@ profile.current ??= [];
 // Older versions also kept modules for after the exchange.
 delete profile.planned;
 profile.must ??= [];
+profile.about ??= {};
 state.units ??= {};
 const priority = (code) =>
   profile.must.includes(code) ? "Must have" : "Nice to have";
@@ -278,7 +281,7 @@ function undoable(message, change) {
     was.picked = was.plans[was.active];
     state = was;
     save();
-    if ($("#moduleList")) editProfile(openList);
+    if ($("#moduleList")) editProfile(openList, openFrame);
   });
 }
 let toastTimer;
@@ -320,10 +323,13 @@ const noFilters = {
 let filters = { ...noFilters },
   shown = 40;
 function search({ text = "", scope = "all", ...f } = {}) {
+  const near = f.department === "near" && nearDepartments(profile.about);
+  if (near) f.department = "";
   const words = text.trim().toLowerCase().split(/\s+/).filter(Boolean);
   const module = byCode.get(text.trim().toUpperCase());
   const found = courses.filter((c) => {
     if (scope === "short" && !state.short.includes(c.code)) return false;
+    if (near && !near.has(c.department)) return false;
     if (!matches(c, sectionsOf(c), f)) return false;
     if (f.outline && !outline(c)) return false;
     if (words.length) {
@@ -347,7 +353,9 @@ function search({ text = "", scope = "all", ...f } = {}) {
     }
     if (f.fits && !openClasses(c).length) return false;
     if (f.wanted && !wantedMatch(c)) return false;
-    return scope !== "ready" || state.maps[c.code]?.length || suggested(c).length;
+    return (
+      scope !== "ready" || state.maps[c.code]?.length || suggested(c).length
+    );
   });
   // Modules the student asked for come first among possible matches, then titles
   // that contain the search, then courses an exchange student can likely use.
@@ -359,7 +367,7 @@ function search({ text = "", scope = "all", ...f } = {}) {
       c,
       (scope === "ready" && wantedMatch(c) ? 200 : 0) +
         (inTitle(c) ? 100 : 0) +
-        usefulness(c, sectionsOf(c)),
+        usefulness(c, sectionsOf(c), profile.about.chinese === "class"),
     ]),
   );
   // Equal courses take turns by department, so one faculty can't fill the page.
@@ -385,7 +393,8 @@ const kind = (value) =>
 // is normally English, but ZJU does not say which, so we say so on hover.
 const languages = { 全外文: "Mostly in English", 双语: "Bilingual" };
 const languageNote = {
-  全外文: "ZJU marks a class as taught in a foreign language. This is usually English. Check with the department.",
+  全外文:
+    "ZJU marks a class as taught in a foreign language. This is usually English. Check with the department.",
   双语: "ZJU marks a class as taught in Chinese and a foreign language, usually English.",
 };
 function languageTag(c) {
@@ -398,7 +407,14 @@ function languageTag(c) {
     : "";
 }
 const choices = {
-  department: ["Department", (v) => departments[v] || v],
+  department: [
+    "Department",
+    (v) =>
+      v === "near"
+        ? "Close to " +
+          (profile.about.degrees?.join(" or ") || profile.about.faculty)
+        : departments[v] || v,
+  ],
   day: ["Any day", (v) => days[v]],
   time: [
     "Any time",
@@ -415,10 +431,7 @@ const choices = {
       ({ "0-2": "Under 2", "2-3": "2 to 2.5", "3-99": "3 or more" })[v] +
       " ZJU credits",
   ],
-  term: [
-    "Any term",
-    (v) => (v.length > 1 ? "All of " : "Only ") + termName(v),
-  ],
+  term: ["Any term", (v) => (v.length > 1 ? "All of " : "Only ") + termName(v)],
   type: ["Any course type", kind],
   language: ["Any teaching language", (v) => languages[v]],
 };
@@ -446,11 +459,17 @@ function buildFilters() {
       courses.some((c) => c.sections.some((s) => s.teachingMode?.includes(v))),
     ),
   };
+  const near = nearDepartments(profile.about);
+  if (options.department.some((d) => near.has(d)))
+    options.department.unshift("near");
+  else if (filters.department === "near") filters.department = "";
   const select = (name) => {
     const [any, label] = choices[name];
     // One option filters nothing.
     if (options[name].length < (name === "language" ? 1 : 2)) return "";
-    return `<select data-filter="${name}" aria-label="${any}"><option value="">${name === "department" ? "All departments" : any}</option>${options[name]
+    return `<select data-filter="${name}" aria-label="${any}"><option value="">${name === "department" ? "All departments" : any}</option>${options[
+      name
+    ]
       .map((v) => {
         return `<option value="${esc(v)}">${esc(label(v))}</option>`;
       })
@@ -499,7 +518,9 @@ function list() {
   const items = search({ text, scope, ...filters });
   const active = Object.keys(noFilters).filter((k) => filters[k]);
   const hidden = active.filter((k) =>
-    $("#moreFilters").querySelector(`[data-filter="${k}"],[data-switch="${k}"]`),
+    $("#moreFilters").querySelector(
+      `[data-filter="${k}"],[data-switch="${k}"]`,
+    ),
   ).length;
   $("#moreBtn").textContent = "More filters" + (hidden ? ` (${hidden})` : "");
   // Say what a time filter leaves out, since many classes have no listed time.
@@ -587,8 +608,7 @@ function render() {
   for (const id of ["#build", "#copy", "#newPlan", "#editPlan"])
     $(id).disabled = demo;
   $("#dropPlan").disabled = demo || state.plans.length < 2;
-  $("#dropPlan").title =
-    state.plans.length < 2 ? "This is your only plan" : "";
+  $("#dropPlan").title = state.plans.length < 2 ? "This is your only plan" : "";
   $("#historyBtn").textContent =
     "My NUS modules" + (done.length ? " (" + done.length + ")" : "");
   const all = courses.filter(selected),
@@ -695,8 +715,8 @@ function render() {
       })
       .join("") ||
       (localStorage.getItem("hideSteps")
-        ? '<p class="steps short">No courses yet. Press <b>+ Add</b> on one you like. <button class="text" data-steps="show">How this works</button></p>'
-        : `<div class="steps"><button class="remove" data-steps="hide" aria-label="Hide these steps">×</button><ol><li class="${done.length ? "ticked" : ""}"><button class="text" data-profile="done">Add your NUS modules</button> so we can check prerequisites.</li><li>Press <b>+ Add</b> on ZJU courses you like.</li><li>Check here for clashes and NUS units.</li></ol></div>`),
+        ? `<p class="steps short">No courses yet. Press <b>+ Add</b> on one you like. ${setup.waiting() ? '<button data-setup="1" class="text">Finish setting up</button> ' : ""}<button class="text" data-steps="show">How this works</button></p>`
+        : `<div class="steps"><button class="remove" data-steps="hide" aria-label="Hide these steps">×</button>${setup.waiting() ? '<p><button data-setup="1" class="primary">Finish setting up</button></p>' : ""}<ol><li class="${done.length ? "ticked" : ""}"><button class="text" data-profile="done">Add your NUS modules</button> so we can check prerequisites.</li><li>Press <b>+ Add</b> on ZJU courses you like.</li><li>Check here for clashes and NUS units.</li></ol></div>`),
   );
   $("#source").textContent =
     "ZJU • " +
@@ -707,6 +727,47 @@ function render() {
     courses.filter((c) => c.sections.length).length +
     " with section data. English titles are working translations. Clock times come from student-made calendars, not an official ZJU page. Check times, enrolment and exams in ZJU.";
 }
+const setup = onboarding({
+  $,
+  show,
+  esc,
+  about: () => profile.about,
+  save: () => {
+    save();
+    buildFilters();
+    list();
+  },
+  close: () => modal.close(),
+  modules: editProfile,
+  count: (id) => lists[id].get().length,
+  courses: () => {
+    const found = nearDepartments(profile.about).size
+      ? search({ department: "near" })
+      : [];
+    const timed = found.filter((c) =>
+      sectionsOf(c).some((s) => s.meetings.length),
+    );
+    // Courses for a wanted module first. sort() keeps the rest in order.
+    const best = timed.sort((a, b) => !!wantedMatch(b) - !!wantedMatch(a));
+    return {
+      near: found.length,
+      best: best.slice(0, 3).map((c) => ({
+        title: c.title,
+        note: [
+          when(sectionsOf(c).find((s) => s.meetings.length)),
+          suggested(c).length ? "May match " + suggested(c)[0].code : "",
+        ]
+          .filter(Boolean)
+          .join(" · "),
+      })),
+    };
+  },
+  showNear: () => {
+    filters = { ...noFilters, department: "near" };
+    scope = "all";
+    restart();
+  },
+});
 // Read-only view for the chat panel. Private notes stay out.
 export const planner = () => ({
   data,
@@ -721,6 +782,8 @@ export const planner = () => ({
   short: state.short,
   maps: state.maps,
   profile,
+  // The answers to the first-time questions.
+  about: profile.about,
   outline,
   possible,
   search,
@@ -776,7 +839,10 @@ function openWindow() {
 }
 if (history.state?.window) history.replaceState(null, "");
 modal.addEventListener("close", () => {
-  if (!modal.open && history.state?.window) history.back();
+  if (modal.open) return;
+  if (history.state?.window) history.back();
+  setup.closed();
+  render();
 });
 addEventListener("popstate", () => modal.open && modal.close());
 // The second half of a double-click must not undo the first.
@@ -784,7 +850,7 @@ document.addEventListener(
   "click",
   (e) => {
     const once =
-      "[data-toggle],[data-swap],[data-star],[data-hold],[data-lock],[data-drop],[data-pickmod],[data-must],#newPlan,#copy,#deletePlan,#toast button";
+      "[data-answer],[data-go],[data-degree],[data-toggle],[data-swap],[data-star],[data-hold],[data-lock],[data-drop],[data-pickmod],[data-must],#newPlan,#copy,#deletePlan,#toast button";
     if (e.detail > 1 && e.target.closest(once)) e.stopImmediatePropagation();
   },
   true,
@@ -912,7 +978,8 @@ function details(c, tab = 0) {
     $("#manual").onsubmit = (e) => {
       e.preventDefault();
       const [d, t, a, b] = Array.from(e.target.elements);
-      if (+a.value > +b.value) return alert("The end must come after the start.");
+      if (+a.value > +b.value)
+        return alert("The end must come after the start.");
       const prev = state.times[c.code];
       if (prev && prev.term !== t.value)
         return alert("Clear the times you added before changing the term.");
@@ -984,6 +1051,7 @@ document.addEventListener("click", (e) => {
     $("[data-steps]").focus();
   }
   if (b.profile) editProfile(b.profile);
+  if (b.setup) setup.resume();
   if (b.times != null) details(courses[b.times], 1);
   if (b.view) {
     document.body.dataset.view = b.view;
@@ -1067,7 +1135,8 @@ function pickBackup(c) {
       modules: (x) => candidates(x).map((m) => m.code),
     }),
     choose: (x) => {
-      if (x) state.backups[c.code] = { code: x.course.code, section: x.section };
+      if (x)
+        state.backups[c.code] = { code: x.course.code, section: x.section };
       else delete state.backups[c.code];
       modal.close();
       save();
@@ -1194,7 +1263,8 @@ function mappingPanel(c) {
   function check() {
     const status = assess(focus, [...staged]);
     $("#progress").textContent =
-      statusText(status) + " · Check grades and faculty restrictions separately.";
+      statusText(status) +
+      " · Check grades and faculty restrictions separately.";
     // Unsure students can still note the module. It stays marked to check.
     $("#confirm").disabled = status === "Already completed";
     $("#confirm").textContent = !ready(status)
@@ -1265,8 +1335,7 @@ function mappingPanel(c) {
             .forEach(
               (other) => (other.checked = staged.has(other.dataset.node)),
             );
-          $("#notice").textContent =
-            "Your ticks are not saved yet.";
+          $("#notice").textContent = "Your ticks are not saved yet.";
           check();
         }),
     );
@@ -1275,7 +1344,8 @@ function mappingPanel(c) {
       settle(done);
       save();
       check();
-      $("#notice").textContent = "Saved to My NUS modules. Your mapping is unchanged.";
+      $("#notice").textContent =
+        "Saved to My NUS modules. Your mapping is unchanged.";
     };
     $("#confirm").onclick = () => choose(m.code);
     check();
@@ -1356,24 +1426,27 @@ const lists = {
 };
 const aiAsk =
   "List the module code of every NUS module I passed in this transcript, one per line. Leave out modules I failed, withdrew from or am still taking. Write nothing else.";
-let openList = "done";
-function editProfile(tab = "done") {
+let openList = "done",
+  openFrame;
+// The first-time questions reuse this window for one list at a time, in a frame.
+function editProfile(tab = "done", frame) {
   let rows = [],
     at = 0;
   openList = tab;
-  show(`<h2>My NUS modules</h2><p>Saved as you go, only in this browser.</p>
-  <div class="tabs" id="lists"></div><p id="listHelp"></p>
+  openFrame = frame;
+  show(`${frame ? frame.head : `<h2>My NUS modules</h2><p>Saved as you go, only in this browser.</p><p class="aboutMe"><b>${esc(summary(profile.about) || "Tell us your year and degree")}</b> <button class="text" id="editAbout">${summary(profile.about) ? "Change" : "Add"}</button></p>`}
+  <div class="tabs" id="lists" ${frame ? "hidden" : ""}></div><p id="listHelp" ${frame ? "hidden" : ""}></p>
   <input id="moduleSearch" type="search" role="combobox" aria-expanded="false" aria-controls="moduleMatches" autocomplete="off" aria-label="Search NUS modules" placeholder="Search NUS modules by name or code">
   <div id="moduleMatches" role="listbox" aria-label="NUS modules" hidden></div>
   <div id="pickNote" role="status"></div>
   <ul id="moduleList"></ul>
-  <details id="bulk" ${done.length ? "" : "open"}><summary>Add them all from my transcript</summary>
+  <details id="bulk" ${done.length || (frame && tab !== "done") ? "" : "open"} ${frame && tab !== "done" ? "hidden" : ""}><summary>Add them all from my transcript</summary>
   <label id="drop"><b>Drop your transcript PDF here</b><span>or <u>choose a file</u></span><input id="importCodes" type="file" accept=".pdf,.csv,.txt"></label>
   <p class="safe">🔒 <b>Your transcript stays on this computer.</b> This page reads it right here and never uploads it. Only module codes are kept, not your name or grades.</p>
   <details><summary>Paste text instead</summary><p>Open your transcript or NUSMods timetable, select everything and paste it here.</p><textarea id="bulkText" aria-label="Pasted text"></textarea><button id="bulkAdd" class="primary">Add modules</button></details>
   <details><summary>Ask your own AI to list them</summary><p>Give your AI the transcript with this request, then paste its answer above. That AI will see your whole transcript.</p><blockquote id="aiAsk">${aiAsk}</blockquote><button id="copyAsk">Copy request</button></details>
   </details>
-  <div class="decision"><button id="store" class="primary">Done</button></div>`);
+  ${frame ? frame.foot : '<div class="decision"><button id="store" class="primary">Done</button></div>'}`);
   const box = $("#moduleSearch"),
     panel = $("#moduleMatches");
   const name = (code) => byCode.get(code)?.title || "Not offered this year";
@@ -1409,6 +1482,7 @@ function editProfile(tab = "done") {
         })
         .join("") || "<li class=empty>Nothing here yet.</li>",
     );
+    frame?.changed();
     results();
   }
   function results() {
@@ -1583,7 +1657,10 @@ function editProfile(tab = "done") {
       if (b.fix) put([b.fix]);
     }
   };
-  $("#store").onclick = () => modal.close();
+  if (!frame) {
+    $("#store").onclick = () => modal.close();
+    $("#editAbout").onclick = () => setup.review();
+  }
   if (!nus.courses.length)
     note("The NUS module list isn't loaded. Type full codes and press Enter.");
   draw();
@@ -1663,3 +1740,9 @@ function creditDialog(all) {
     modal.close();
   };
 }
+setup.begin(
+  !localStorage.getItem(key) &&
+    !done.length &&
+    !goals.length &&
+    !profile.current.length,
+);

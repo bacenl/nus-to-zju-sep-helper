@@ -192,6 +192,7 @@ try {
   const context = await browser.newContext({
     viewport: { width: 1320, height: 870 },
   });
+  await context.addInitScript(() => localStorage.setItem("setup", "finished"));
   const page = await context.newPage();
   page.setDefaultTimeout(8000);
   const errors = [];

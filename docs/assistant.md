@@ -51,11 +51,11 @@ Any mix of keywords, department, term, campus, teaching language, days, earliest
 - **Unknown times** are left out of clash and time searches, and the AI is told how many.
 - **Who a class is for** is passed on as ZJU wrote it. The AI cannot tell whether ZJU will let an exchange student in.
 
-The student's campus, year, faculty and Chinese level are not in the profile, so the AI asks when they matter.
+Year, faculty, degrees and Chinese level are in the profile as `about` if the student answered the first-time questions. Their campus is not, so the AI asks when it matters.
 
 ### Privacy
 
-Private notes are never sent. Completed modules, targets, mappings and plans are sent only while **Share my modules and plans with the AI** is ticked. Unticking it starts a new chat, because earlier turns may contain them. Conversations are kept only until the page is reloaded.
+Private notes are never sent. Year, faculty, degrees, Chinese level, completed modules, targets, mappings and plans are sent only while **Share my profile, modules and plans with the AI** is ticked. Unticking it starts a new chat, because earlier turns may contain them. Conversations are kept only until the page is reloaded.
 
 The first model OpenAI lists for the account is used. Set `CROSSING_CHAT_MODEL` to choose another. `CROSSING_HOME`, `CROSSING_DATA`, `CROSSING_AUTH_URL`, `CROSSING_API_URL` and `PORT` exist for tests. The two URLs only accept 127.0.0.1.
 

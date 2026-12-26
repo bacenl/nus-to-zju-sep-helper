@@ -52,6 +52,7 @@ try {
       contentType: types[file.split(".").pop()] || "application/json",
     });
   });
+  await page.addInitScript(() => localStorage.setItem("setup", "finished"));
   await page.goto(home);
   await page.locator(".finderRow").first().waitFor();
   await page.getByRole("link", { name: "Read the code" }).waitFor();
