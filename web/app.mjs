@@ -954,6 +954,11 @@ function fromSentence(text) {
 }
 // The spelling the last empty search most likely meant.
 let guess = "";
+// The filters without the departments that setup turned on.
+const beyondNear = () => ({
+  ...filters,
+  department: filters.department === "near" ? "" : filters.department,
+});
 function nothing(text, filtered) {
   guess = "";
   const words = text.trim().toLowerCase().split(/\s+/).filter(Boolean);
@@ -974,7 +979,7 @@ function nothing(text, filtered) {
   const fixed = correct(words, vocabulary(courses.map((c) => c.title)));
   // Only offer a spelling that finds something.
   const better =
-    fixed && search({ text: fixed.join(" "), scope, ...filters }).length
+    fixed && search({ text: fixed.join(" "), scope, ...beyondNear() }).length
       ? fixed
       : null;
   guess = better ? better.join(" ") : "";
@@ -1026,10 +1031,21 @@ function list() {
   });
   let items = search({ text, scope, ...filters });
   const active = Object.keys(noFilters).filter((k) => filters[k]);
+  // Setup turns on the departments close to a degree. A search that finds nothing
+  // there looks in all of them, since the student may not know it is on.
+  const everywhere =
+    text.trim() && !items.length && filters.department === "near"
+      ? search({ text, scope, ...beyondNear() })
+      : [];
+  if (everywhere.length) items = everywhere;
   const empty = items.length ? "" : nothing(text, active.length);
   // A misspelled search shows what it most likely meant, and says so.
   const meantText = items.length ? "" : guess;
-  if (meantText) items = search({ text: meantText, scope, ...filters });
+  if (meantText) {
+    items = search({ text: meantText, scope, ...filters });
+    if (!items.length)
+      items = search({ text: meantText, scope, ...beyondNear() });
+  }
   const hidden = active.filter((k) =>
     $("#moreFilters").querySelector(
       `[data-filter="${k}"],[data-switch="${k}"]`,
@@ -1113,6 +1129,7 @@ function list() {
   const filteredOut =
     text.trim() &&
     !meantText &&
+    !everywhere.length &&
     active.length &&
     items.length &&
     items.length <= shown
@@ -1122,7 +1139,9 @@ function list() {
     "#results",
     (meantText
       ? `<p class="hiddenMatches respelled">Nothing says “${esc(text.trim())}”. These match <b>${esc(meantText)}</b>.</p>`
-      : "") +
+      : everywhere.length
+        ? `<p class="hiddenMatches respelled">Nothing ${esc(choices.department[1]("near").replace("Close", "close"))} matches “${esc(text.trim())}”. These are from all departments.</p>`
+        : "") +
       items.slice(0, shown).map(card).join("") +
       (filteredOut > 0
         ? `<p class="hiddenMatches">Your filters hide ${filteredOut.toLocaleString("en")} more for “${esc(text.trim())}”. <button class="text" data-clear="all">Show them</button></p>`
