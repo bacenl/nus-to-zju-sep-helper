@@ -29,7 +29,7 @@ The 17 November 2026 timetable was typed from ZJU's sheet for each bus and compa
 
 ## `web/guide.json`
 
-Each question has an `id`, a `topic`, the question `q`, the answer `a` and at least one source. A blank line in an answer starts a new paragraph.
+Each question has an `id`, a `topic`, the question `q`, the answer `a` and at least one source. A blank line in an answer starts a new paragraph. Optional `words` are other words students might search, such as "money" for the payment question. They aren't shown.
 
 ## Using it elsewhere
 

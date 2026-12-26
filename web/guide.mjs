@@ -51,14 +51,15 @@ export function findAnswers(guide, query) {
   const topics = new Map(guide.topics.map((t) => [t.id, t.title]));
   // "mappings" should find "mapping", and "map" should find both.
   const hit = (list, word) => {
-    const stem = word.length > 3 ? word.replace(/s$/, "") : word;
+    const stem = word.length > 4 ? word.replace(/s$/, "") : word;
     return list.some((other) => other.startsWith(stem));
   };
   const found = guide.questions.map((item) => {
     const title = words(item.q);
+    const also = words((item.words ?? []).join(" "));
     const rest = words(`${item.a} ${topics.get(item.topic)}`);
     const scores = wanted.map((word) =>
-      hit(title, word) ? 3 : hit(rest, word) ? 1 : 0,
+      hit(title, word) ? 3 : hit(also, word) ? 2 : hit(rest, word) ? 1 : 0,
     );
     return {
       item,

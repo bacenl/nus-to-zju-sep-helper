@@ -75,6 +75,13 @@
       "id": "room",
       "topic": "before",
       "q": "How do I book a room?",
+      "words": [
+        "dorm",
+        "accommodation",
+        "housing",
+        "hostel",
+        "rent"
+      ],
       "a": "ZJU emails you a booking link before you arrive, and you book and pay online. You can move in up to 3 days before registration day, and you pay for those extra days.",
       "sources": [
         {
@@ -91,6 +98,14 @@
       "id": "roomcost",
       "topic": "before",
       "q": "What does a room cost?",
+      "words": [
+        "rent",
+        "fees",
+        "budget",
+        "dorm",
+        "accommodation",
+        "price"
+      ],
       "a": "Two examples for stays over three months, charged per room: a twin at the Asian Youth Center on Zijingang is 120 yuan a day, and a single at Chengyue is 80 yuan a day. Water, electricity and bedding are extra.",
       "sources": [
         {
@@ -103,6 +118,9 @@
       "id": "insurance",
       "topic": "before",
       "q": "Do I need ZJU's insurance?",
+      "words": [
+        "medical"
+      ],
       "a": "Yes. Exchange students must buy the insurance ZJU names, and it must cover your whole stay. The 2026 guidebook listed 400 yuan for six months. Buy it at lxbx.net.\n\nIt covers treatment only at public hospitals in mainland China.",
       "sources": [
         {
@@ -132,6 +150,31 @@
       ]
     },
     {
+      "id": "weather",
+      "topic": "before",
+      "q": "What should I pack for the weather and power sockets?",
+      "words": [
+        "climate",
+        "rain",
+        "temperature",
+        "adapter",
+        "plug",
+        "power",
+        "electricity",
+        "voltage",
+        "tap",
+        "water",
+        "drink"
+      ],
+      "a": "January is coldest and July is hottest. It rains on about 155 days a year, so bring a rain jacket. Power is 220 volts, and your plugs may need an adapter.\n\nDon't drink tap water. Boil it or buy bottled water.",
+      "sources": [
+        {
+          "title": "ZJU everyday life tips (Chinese)",
+          "url": "https://iczu.zju.edu.cn/qtshcs/list.htm"
+        }
+      ]
+    },
+    {
       "id": "register",
       "topic": "arrive",
       "q": "What do I bring to registration?",
@@ -151,6 +194,9 @@
       "id": "police",
       "topic": "arrive",
       "q": "Do I have to register my address?",
+      "words": [
+        "registration"
+      ],
       "a": "Yes, within 24 hours of arriving. In a ZJU dorm, take your passport to the front desk and they do it. If you live off campus, register with the local police yourself.",
       "sources": [
         {
@@ -211,6 +257,12 @@
       "id": "sim",
       "topic": "arrive",
       "q": "Where do I get a Chinese SIM card?",
+      "words": [
+        "phone",
+        "mobile",
+        "number",
+        "data"
+      ],
       "a": "In the dorm lobbies during registration, or at any mobile shop. Do this first, because ZJU DingTalk and bank cards need a Chinese number.",
       "sources": [
         {
@@ -228,6 +280,88 @@
         {
           "title": "ZJU guidebook for exchange students, 2026",
           "url": "https://iczu.zju.edu.cn/iczuen/2026/0303/c90357a3137038/page.htm"
+        }
+      ]
+    },
+    {
+      "id": "payment",
+      "topic": "arrive",
+      "q": "How do I pay for things in China?",
+      "words": [
+        "payment",
+        "payments",
+        "money",
+        "cash",
+        "visa card",
+        "mastercard",
+        "credit",
+        "debit",
+        "alipay",
+        "wechat",
+        "atm"
+      ],
+      "a": "Mostly by phone. You can link a foreign Visa or Mastercard to Alipay or WeChat Pay, so set one up before you fly. Bank machines give yuan in cash, which is a good backup.\n\nOn campus, use your campus card. Some campus services need Alipay.",
+      "sources": [
+        {
+          "title": "Chinese government: payment guide for visitors, April 2024",
+          "url": "https://english.www.gov.cn/news/202404/11/content_WS6617c858c6d0868f4e8e5f4d.html"
+        },
+        {
+          "title": "ZJU guidebook for exchange students, 2026",
+          "url": "https://iczu.zju.edu.cn/iczuen/2026/0303/c90357a3137038/page.htm"
+        }
+      ]
+    },
+    {
+      "id": "emergency",
+      "topic": "arrive",
+      "q": "Who do I call in an emergency?",
+      "words": [
+        "help",
+        "police",
+        "ambulance",
+        "fire",
+        "danger",
+        "safety",
+        "crime",
+        "accident",
+        "110",
+        "119",
+        "120",
+        "12345",
+        "hotline"
+      ],
+      "a": "Police 110, fire 119, ambulance 120. ZJU says 110 answers in 12 languages.\n\nFor questions that aren't urgent, Zhejiang's 12345 line has English speakers on working days, 8:30 to 17:30.",
+      "sources": [
+        {
+          "title": "ZJU important phone numbers (Chinese)",
+          "url": "https://iczu.zju.edu.cn/zydh/list.htm"
+        },
+        {
+          "title": "Singapore Ministry of Foreign Affairs: China",
+          "url": "https://www.mfa.gov.sg/travelling-overseas/travel-advisories-notices-and-visa-information/china/"
+        },
+        {
+          "title": "Hangzhou government: 12345 in English, August 2026",
+          "url": "https://ehangzhou.gov.cn/2026-08/31/c_298851.htm"
+        }
+      ]
+    },
+    {
+      "id": "lostpassport",
+      "topic": "arrive",
+      "q": "What if I lose my passport?",
+      "words": [
+        "stolen",
+        "consulate",
+        "embassy",
+        "ica"
+      ],
+      "a": "Report it to the local police straight away. If you hold a Singapore passport, also report it to ICA online, then apply for a new one there or at a Singapore consulate. Leaving China without it takes an exit permit, usually about 5 working days.",
+      "sources": [
+        {
+          "title": "Singapore Ministry of Foreign Affairs: China",
+          "url": "https://www.mfa.gov.sg/travelling-overseas/travel-advisories-notices-and-visa-information/china/"
         }
       ]
     },
@@ -259,6 +393,9 @@
       "id": "bus",
       "topic": "travel",
       "q": "Can I take the ZJU bus between campuses?",
+      "words": [
+        "shuttle"
+      ],
       "a": "Sometimes. Most are staff buses. You may board at the bus's last stop on each campus with your student card, only if seats are left. Nobody may stand, so have another way to get to class.\n\nSee the Buses tab for times.",
       "sources": [
         {
@@ -284,9 +421,43 @@
       ]
     },
     {
+      "id": "city",
+      "topic": "travel",
+      "q": "How do I get around Hangzhou?",
+      "words": [
+        "taxi",
+        "cab",
+        "didi",
+        "grab",
+        "metro",
+        "subway",
+        "bike",
+        "bicycle",
+        "cycling",
+        "transport",
+        "bus"
+      ],
+      "a": "Metro, public bus and shared bikes. Alipay works for metro, buses and booking a car. You can also order a taxi by phone on 96520.",
+      "sources": [
+        {
+          "title": "ZJU guidebook for exchange students, 2026",
+          "url": "https://iczu.zju.edu.cn/iczuen/2026/0303/c90357a3137038/page.htm"
+        },
+        {
+          "title": "ZJU important phone numbers (Chinese)",
+          "url": "https://iczu.zju.edu.cn/zydh/list.htm"
+        }
+      ]
+    },
+    {
       "id": "calendar",
       "topic": "study",
       "q": "When does the semester start and end, and when are exams?",
+      "words": [
+        "dates",
+        "term",
+        "week"
+      ],
       "a": "The spring and summer semester covers the months February to June 2027. Register on 19 February, unless your admission letter gives another date. Holidays start on 27 June.\n\nSpring half: classes from 22 February, exams on 17–18 and 24–25 April. Summer half: classes from 19 April, exams from 15 to 26 June.\n\nDays off: 5 April, 1–2 May and 9 June. ZJU announces make-up classes later.\n\nThe autumn and winter semester before it runs from 14 September 2026 to 15 January 2027. Haining has its own calendar.",
       "sources": [
         {
@@ -311,6 +482,9 @@
       "id": "english",
       "topic": "study",
       "q": "Are there courses in English?",
+      "words": [
+        "language"
+      ],
       "a": "Some. Most ZJU programmes are taught in Chinese, with several English-taught courses. For Chinese-taught courses ZJU generally asks for HSK 5 with more than 180 points.",
       "sources": [
         {
@@ -335,6 +509,9 @@
       "id": "wifi",
       "topic": "live",
       "q": "How do I get on the campus Wi-Fi?",
+      "words": [
+        "internet"
+      ],
       "a": "Activate your network account at myvpn.zju.edu.cn, then join ZJUWLAN and sign in with your student number. The basic plan was 10 yuan a month in 2026, after a free trial.",
       "sources": [
         {
@@ -347,6 +524,12 @@
       "id": "card",
       "topic": "live",
       "q": "What is the campus card for?",
+      "words": [
+        "library",
+        "canteen",
+        "student id",
+        "lost"
+      ],
       "a": "Dorm and library entry, canteens and campus shops. Top it up in ZJU DingTalk or Alipay. There's also a digital card in ZJU DingTalk. A replacement card costs 20 yuan.",
       "sources": [
         {
@@ -359,6 +542,11 @@
       "id": "food",
       "topic": "live",
       "q": "Where can I get food on campus?",
+      "words": [
+        "eat",
+        "restaurant",
+        "canteens"
+      ],
       "a": "Every Hangzhou campus has canteens. Lunch is usually 11:00–13:00 and dinner 16:30–18:30, and some places stay open later. Pay with your campus card.\n\nSome canteens close or move during holidays, so check the notice before a break.",
       "sources": [
         {
@@ -379,6 +567,9 @@
       "id": "halal",
       "topic": "live",
       "q": "Is there halal food, or food without pork?",
+      "words": [
+        "muslim"
+      ],
       "a": "Yes. Look for the Minzu Canteen (民族餐厅), which ZJU lists as serving halal food. On Zijingang it's on the 2nd floor of the main canteen building. On Yuquan it's next to Yishantang (怡膳堂), near Dormitory 12.\n\nZJU's 2023 English list also shows one on Xixi, but its current page doesn't. We found none listed on Huajiachi or Zhijiang. We couldn't find halal certificates, so ask at the canteen if you need one.\n\nTo say you don't eat pork: 我不吃猪肉 (wǒ bù chī zhūròu).",
       "sources": [
         {
@@ -407,6 +598,15 @@
       "id": "doctor",
       "topic": "live",
       "q": "Where do I go if I'm sick?",
+      "words": [
+        "doctor",
+        "ill",
+        "hospital",
+        "clinic",
+        "medicine",
+        "pharmacy",
+        "medical"
+      ],
       "a": "The campus hospital for everyday care, or a public hospital in the city with your passport. Call 120 for an ambulance.",
       "sources": [
         {
@@ -424,6 +624,173 @@
         {
           "title": "ZJU exchange fact sheet, spring and summer 2027 (PDF)",
           "url": "https://www.zju.edu.cn/_upload/article/files/0a/30/397e0aca4965a0e5f405b758d615/5ec21007-e981-44ac-abd5-780c6f6edadf.pdf"
+        }
+      ]
+    },
+    {
+      "id": "pray",
+      "topic": "live",
+      "q": "Where can I pray, and is there a mosque nearby?",
+      "words": [
+        "prayer",
+        "muslim",
+        "islam",
+        "islamic",
+        "mosques",
+        "friday",
+        "jumuah",
+        "religion",
+        "religious"
+      ],
+      "a": "We found no ZJU page that lists a prayer room on any campus. Ask the International College before you arrive.\n\nHangzhou Mosque (杭州清真寺), 301 Yunhe East Road, is the closest to Huajiachi, about 2.5 km. Phoenix Mosque (凤凰寺), 227 Zhongshan Middle Road, is the closest to the others: Xixi 4 km, Yuquan 5 km, Zhijiang 7.5 km, Zijingang 11 km. Distances are straight lines on a map. We found no confirmed mosque near Haining campus.\n\nAn unofficial source says Friday prayers moved from Phoenix Mosque to Hangzhou Mosque. We couldn't confirm that or the times, so ask before you go. Group worship has to be at a registered place, so don't organise your own.",
+      "sources": [
+        {
+          "title": "Hangzhou religious affairs bureau: Hangzhou Mosque (Chinese)",
+          "url": "https://mzj.hangzhou.gov.cn/art/2025/4/30/art_1632095_58918515.html"
+        },
+        {
+          "title": "Hangzhou city culture site: Phoenix Mosque",
+          "url": "https://ywhz.hangzhou.com.cn/en/zjwh/content/content_6265997.htm"
+        },
+        {
+          "title": "Rules on foreigners' religious activities, from May 2025 (Shaanxi Normal University copy)",
+          "url": "https://study.snnu.edu.cn/en/info/1085/2006.htm"
+        }
+      ]
+    },
+    {
+      "id": "church",
+      "topic": "live",
+      "q": "Is there a church I can go to?",
+      "words": [
+        "christian",
+        "christianity",
+        "catholic",
+        "mass",
+        "worship",
+        "religion",
+        "religious"
+      ],
+      "a": "Hangzhou's religious affairs bureau lists Chongyi Church (崇一堂), a Protestant church on Xintang Road, and Hangzhou Catholic Church (杭州天主堂) at 415 Zhongshan North Road.\n\nWe couldn't confirm service times or English services, so contact the church first. Group worship has to be at a registered place.",
+      "sources": [
+        {
+          "title": "Hangzhou religious affairs bureau: Chongyi Church (Chinese)",
+          "url": "https://mzj.hangzhou.gov.cn/art/2021/8/1/art_1632095_35072091.html"
+        },
+        {
+          "title": "Hangzhou religious affairs bureau: Catholic Church (Chinese)",
+          "url": "https://mzj.hangzhou.gov.cn/art/2019/2/1/art_1632095_35072080.html"
+        },
+        {
+          "title": "Rules on foreigners' religious activities, from May 2025 (Shaanxi Normal University copy)",
+          "url": "https://study.snnu.edu.cn/en/info/1085/2006.htm"
+        }
+      ]
+    },
+    {
+      "id": "internet",
+      "topic": "live",
+      "q": "Will Google and other sites work?",
+      "words": [
+        "vpn",
+        "gmail",
+        "facebook",
+        "instagram",
+        "youtube",
+        "whatsapp",
+        "telegram",
+        "blocked",
+        "online",
+        "website"
+      ],
+      "a": "Not all of them. Google, Facebook, YouTube and X are blocked in China, and others sometimes are. Before you leave, save what you need offline and give NUS and your family another way to reach you, such as WeChat.",
+      "sources": [
+        {
+          "title": "UK government travel advice: China",
+          "url": "https://www.gov.uk/foreign-travel-advice/china/safety-and-security"
+        }
+      ]
+    },
+    {
+      "id": "counselling",
+      "topic": "live",
+      "q": "Who can I talk to if I feel low or stressed?",
+      "words": [
+        "mental",
+        "health",
+        "counsellor",
+        "counseling",
+        "counselor",
+        "therapy",
+        "psychologist",
+        "stress",
+        "anxiety",
+        "depression",
+        "lonely",
+        "homesick",
+        "suicide"
+      ],
+      "a": "ZJU's counselling centre is for enrolled ZJU students. It's in the Yinquan student centre on Zijingang and Yongqian Activity Centre on Yuquan. Book a first talk on its site. We couldn't confirm sessions in English, so ask when you book.\n\nThe national support line, 12356, is open 24 hours. If someone is in danger, call 120 or 110.",
+      "sources": [
+        {
+          "title": "ZJU counselling centre: booking (Chinese)",
+          "url": "http://www.xlzx.zju.edu.cn/xlfw/list.htm"
+        },
+        {
+          "title": "ZJU counselling centre: helplines (Chinese)",
+          "url": "http://www.xlzx.zju.edu.cn/qtqzfs/list.htm"
+        },
+        {
+          "title": "ZJU important phone numbers (Chinese)",
+          "url": "https://iczu.zju.edu.cn/zydh/list.htm"
+        }
+      ]
+    },
+    {
+      "id": "laundry",
+      "topic": "live",
+      "q": "Can I cook and do laundry in the dorm?",
+      "words": [
+        "kitchen",
+        "cooking",
+        "washing",
+        "machine",
+        "dryer",
+        "clothes"
+      ],
+      "a": "The Zijingang and Yuquan international dorms list shared kitchens, drinking water, and self-service washers and dryers.",
+      "sources": [
+        {
+          "title": "ZJU accommodation notice, 4 November 2026",
+          "url": "https://iczu.zju.edu.cn/iczuen/2026/1104/c66169a3223152/page.htm"
+        }
+      ]
+    },
+    {
+      "id": "gym",
+      "topic": "live",
+      "q": "Where can I exercise on campus?",
+      "words": [
+        "sport",
+        "sports",
+        "fitness",
+        "swim",
+        "swimming",
+        "pool",
+        "tennis",
+        "badminton",
+        "basketball",
+        "running"
+      ],
+      "a": "Zijingang has two gyms and a pool, and Yuquan has a gym in the Shaw Sports Complex. ZJU's list is from 2023, so check opening hours when you arrive.",
+      "sources": [
+        {
+          "title": "ZJU fitness rooms, 2023",
+          "url": "https://www.zju.edu.cn/english/2023/0405/c74930a2737866/page.psp"
+        },
+        {
+          "title": "ZJU indoor sports facilities, 2023",
+          "url": "https://www.zju.edu.cn/english/2023/0405/c74930a2737868/page.htm"
         }
       ]
     },
@@ -579,6 +946,10 @@
       "id": "passfail",
       "topic": "nus",
       "q": "Can I map a pass/fail or online course?",
+      "words": [
+        "grades",
+        "gpa"
+      ],
       "a": "Not at Computing, where every course you transfer must be graded. FASS doesn't accept online-only courses, and NUS College doesn't transfer pass/fail ones. Ask your faculty if it isn't listed here.",
       "sources": [
         {
