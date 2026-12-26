@@ -16,6 +16,8 @@ The app totals individual entered results for the active plan, including unsched
 
 The [FASS workload table](https://fass.nus.edu.sg/unit-ratios-for-sep-swp/) lists 15 ZJU credits for a workload equivalent to 20 NUS units. It is a useful comparison, but does not establish the AY2026/27 ZJU setting inside the student calculator. There is no verified current ZJU-specific rate in this repo.
 
+Until a student enters results, the app shows a range between this table and the scenario below, such as "About 4–5 / 24 NUS units", labelled as a rough guess. It never shows one number that could pass for an official one.
+
 The optional scenario starts with a student-supplied hypothesis of 1.6 ZJU credits for 2.5 NUS units. This gives a multiplier of 1.5625. Each course is multiplied and rounded up separately. Entered results override estimates.
 
 | ZJU credits | Unrounded scenario | Rounded NUS units | 15 to 20 comparison |

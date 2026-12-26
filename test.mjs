@@ -127,7 +127,13 @@ test("only same-site exact query field accepted for optional GET", () => {
     "https://zdbk.zju.edu.cn/jwglxt/course?kch=EE2661M",
   );
 });
-import { projection, estimate } from "./web/credits.mjs";
+import {
+  projection,
+  estimate,
+  range,
+  roughly,
+  roughTotal,
+} from "./web/credits.mjs";
 test("credit forecast rounds per course and excludes unpaired or duplicate targets", () => {
   const courses = [
     { code: "A", credit: 1.6 },
@@ -191,4 +197,10 @@ test("module search forgives one wrong letter and puts undergraduate modules fir
   assert.deepEqual(codes("introdution media"), ["NM1101E"]);
   assert.deepEqual(codes("lsm2"), ["LSM2105"]);
   assert.deepEqual(codes("zzzzz"), []);
+});
+test("shows a rough range until units are entered", () => {
+  assert.equal(range(roughly(3)), "4–5");
+  const [a, b, c] = [3, 2, 4].map((credit, i) => ({ code: "x" + i, credit }));
+  const p = projection([a, b, c], { x0: ["EC1"], x1: ["EC2"] }, { x1: 4 });
+  assert.deepEqual(roughTotal(p), [8, 9]);
 });

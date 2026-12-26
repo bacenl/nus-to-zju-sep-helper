@@ -1,4 +1,4 @@
-import { projection, limit } from "./credits.mjs";
+import { limit, projection, range, roughly, roughTotal } from "./credits.mjs";
 import { openBuilder } from "./builder.mjs";
 import { backupsFor, openBackups } from "./backup.mjs";
 import { tripText, trips } from "./travel.mjs";
@@ -1821,7 +1821,7 @@ function renderOverview(all) {
   html(
     "#overview",
     summary +
-      `<button id="credits"><b>${p.estimated ? "Estimated" : "Entered"} · ${p.total} / ${limit} NUS units</b><small>${p.over ? p.over + " over cap" : p.duplicates.length ? "Two courses map to the same module" : p.missing ? p.missing + (p.missing > 1 ? " mapped courses need" : " mapped course needs") + " NUS units" : "Credit calculator"} ›</small></button>` +
+      `<button id="credits"><b>${p.missing ? "About " + range(roughTotal(p)) : (p.estimated ? "Estimated · " : p.total ? "Entered · " : "") + p.total} / ${limit} NUS units</b><small>${!mapped ? "Courses count once you pick an NUS match" : p.missing ? "Rough guess, NUS decides" + (p.duplicates.length ? " · two courses map to the same module" : "") : p.over ? p.over + " over cap" : p.duplicates.length ? "Two courses map to the same module" : "Credit calculator"} ›</small></button>` +
       `<button id="packBtn"><b>📄 Mapping pack</b><small>${mapped ? mapped + (mapped > 1 ? " courses" : " course") + " ready to save as one PDF" : "Everything NUS asks for, in one PDF"} ›</small></button>`,
   );
   $("#packBtn").onclick = () => mappingPack(all);
@@ -1865,11 +1865,13 @@ function creditDialog(all) {
     fields.forEach(
       (el, i) =>
         (el.placeholder =
-          p.rows[i].value == null ? "—" : "~" + p.rows[i].value),
+          p.rows[i].value == null
+            ? "~" + range(roughly(all[i].credit))
+            : "~" + p.rows[i].value),
     );
     html(
       "#forecast",
-      `<strong>${p.estimated ? "Estimated" : "Entered"} subtotal · ${p.total} / ${limit} units</strong>${p.over ? p.over + " units above the limit. Choose fewer transfers." : p.remaining + " units below the limit."}${p.missing ? "<p>Missing values for " + p.missing + " mapped courses.</p>" : ""}${p.duplicates.length ? "<p>Matched twice, so not counted · " + esc(p.duplicates.join(", ")) + ". Choose one alternative in this plan.</p>" : ""}`,
+      `<strong>${p.estimated ? "Estimated" : "Entered"} subtotal · ${p.total} / ${limit} units</strong>${p.over ? p.over + " units above the limit. Choose fewer transfers." : p.remaining + " units below the limit."}${p.missing ? "<p>With rough guesses for the " + p.missing + " not entered, about " + range(roughTotal(p)) + " units.</p>" : ""}${p.duplicates.length ? "<p>Matched twice, so not counted · " + esc(p.duplicates.join(", ")) + ". Choose one alternative in this plan.</p>" : ""}`,
     );
     return r;
   }

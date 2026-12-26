@@ -8,6 +8,23 @@ export function estimate(credits, ratio) {
     return null;
   return Math.ceil((credits * ratio.nus) / ratio.zju - 1e-10);
 }
+// NUS publishes no rate for ZJU here, so show the spread between the two
+// comparisons in docs/credits.md, never one number that looks official.
+const guesses = [
+  { zju: 15, nus: 20 },
+  { zju: 1.6, nus: 2.5 },
+];
+export const roughly = (credits) => guesses.map((g) => estimate(credits, g));
+export function range([low, high]) {
+  return low === high ? "" + low : `${low}–${high}`;
+}
+// Units for the whole plan, using rough values where none was entered.
+export function roughTotal(p) {
+  return p.rows
+    .filter((r) => r.target && !r.duplicate)
+    .map((r) => (r.value == null ? roughly(r.c.credit) : [r.value, r.value]))
+    .reduce(([a, b], [low, high]) => [a + low, b + high], [0, 0]);
+}
 export function projection(courses, maps, units = {}, ratio = null) {
   const seen = new Set(),
     duplicates = new Set();
