@@ -1658,3 +1658,20 @@ article #calc {
   display: block;
   color: #a3271b;
 }
+.skip {
+  position: absolute;
+  left: 12px;
+  top: -60px;
+  z-index: 5;
+  padding: 10px 14px;
+  border-radius: 9px;
+  background: white;
+}
+.skip:focus {
+  top: 12px;
+}
+@media print {
+  .skip {
+    display: none;
+  }
+}
