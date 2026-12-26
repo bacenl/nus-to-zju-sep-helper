@@ -455,9 +455,11 @@ function classFor(c) {
   return Math.max(0, scores.indexOf(Math.max(...scores)));
 }
 // Classes of this course that do not clash with the rest of the current plan.
+const zjuCode = new Map(courses.map((c) => [c.code, c]));
 function openClasses(c, plan = state.picked) {
-  const taken = courses
-    .filter((x) => x !== c && Object.hasOwn(plan, x.code))
+  const taken = Object.keys(plan)
+    .map((code) => zjuCode.get(code))
+    .filter((x) => x && x !== c)
     .map((x) => sectionsOf(x)[plan[x.code]])
     .filter(Boolean);
   return fitting(sectionsOf(c), taken);
