@@ -673,18 +673,19 @@ function render() {
     }
     const { c } = m;
     const long = m.end - m.start + 1;
-    const cells = Array.from({ length: long }, (_, n) => {
-      const room = `${m.weeks ? (m.weeks === "odd" ? "Odd weeks " : "Even weeks ") : ""}${esc(section(c).room)}`;
-      const time = clock({ start: m.start + n, end: m.start + n });
-      const text =
-        n === 0
-          ? `<b>${esc(c.title)}</b>${long === 1 ? `<small>${room}</small>` : ""}`
-          : n === 1 && room
-            ? `<small>${room}</small>`
-            : `<small>${time}</small>`;
-      return `<span class="c${c.i % 6}" style="grid-row:${2 * n + 1}">${text}</span>`;
-    }).join("");
-    events += `<button data-open="${c.i}" title="${esc(c.code + " · " + c.title + " · " + clock(m))}" class="block" style="grid-column:${m.day + 2};grid-row:${2 * m.start}/span ${2 * long - 1};width:calc(${100 / lanes.length}% - 6px);margin-left:calc(${(m.lane * 100) / lanes.length}% + 3px)">${cells}</button>`;
+    const { room } = section(c);
+    const weeks = m.weeks === "odd" ? "Odd weeks" : m.weeks && "Even weeks";
+    // One shape per class, with a line across it at every break.
+    const cells =
+      Array.from(
+        { length: long - 1 },
+        (_, n) => `<i style="grid-row:${2 * n + 2}"></i>`,
+      ).join("") +
+      `<span><b>${esc(c.title)}</b><small>${clock(m)}</small>${[weeks, room]
+        .filter(Boolean)
+        .map((x) => `<small>${esc(x)}</small>`)
+        .join("")}</span>`;
+    events += `<button data-open="${c.i}" title="${esc(c.code + " · " + c.title + " · " + clock(m))}" class="block c${c.i % 6}" style="grid-column:${m.day + 2};grid-row:${2 * m.start}/span ${2 * long - 1};width:calc(${100 / lanes.length}% - 6px);margin-left:calc(${(m.lane * 100) / lanes.length}% + 3px)">${cells}</button>`;
   });
   $("#grid").style.setProperty("--n", width);
   html(
