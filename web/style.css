@@ -1679,3 +1679,15 @@ article #calc {
   opacity: 0.35;
   filter: grayscale(1);
 }
+/* Wanted modules carry two buttons, so each name gets a full row. */
+#moduleList:has([data-find]) {
+  grid-template-columns: 1fr;
+}
+@media (max-width: 600px) {
+  #moduleList li:has([data-find]) {
+    flex-wrap: wrap;
+  }
+  #moduleList li:has([data-find]) > span {
+    flex: 1 0 100%;
+  }
+}
