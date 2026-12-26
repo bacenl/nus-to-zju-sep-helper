@@ -1,0 +1,225 @@
+// The ZJU guide window: a bus finder and common questions. It adds its own
+// button and window, so removing its two lines in index.html removes it.
+import { busesBetween, findAnswers } from "./guide.mjs";
+
+const days = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"];
+const labels = {
+  student: "Student bus",
+  spare: "If seats left",
+  grad: "Graduate students",
+};
+const esc = (text) =>
+  String(text).replace(/[&<>"]/g, (c) => `&#${c.charCodeAt(0)};`);
+const readable = (date) =>
+  new Date(date + "T00:00").toLocaleDateString("en-GB", {
+    day: "numeric",
+    month: "long",
+    year: "numeric",
+  });
+const load = async (name) => {
+  const response = await fetch(name);
+  if (!response.ok) throw new Error(name);
+  return response.json();
+};
+
+const open = document.createElement("button");
+open.id = "guideBtn";
+open.type = "button";
+open.textContent = "ZJU guide";
+document.querySelector("#historyBtn").after(open);
+
+const panel = document.createElement("dialog");
+panel.id = "guide";
+panel.setAttribute("aria-labelledby", "guideTitle");
+panel.innerHTML = `
+<div class="line"><h2 id="guideTitle">ZJU guide</h2><button type="button" id="guideClose" aria-label="Close">×</button></div>
+<div class="tabs" role="group" aria-label="Guide sections">
+  <button type="button" data-guide="questions">Questions</button><button type="button" data-guide="buses">Buses</button>
+</div>
+<div id="guideBody"></div>`;
+document.body.append(panel);
+const body = panel.querySelector("#guideBody");
+
+let data;
+let view = "questions";
+let topic = "";
+const now = new Date();
+const trip = {
+  from: "yuquan",
+  to: "zijingang",
+  day: (now.getDay() + 6) % 7,
+  after: "",
+  grad: false,
+};
+
+const links = (sources) =>
+  sources
+    .map(
+      ({ title, url }) =>
+        `<a href="${esc(url)}" target="_blank" rel="noopener">${esc(title)}</a>`,
+    )
+    .join("");
+const pressed = (on) => `aria-pressed="${on}"`;
+
+function questionsView() {
+  body.innerHTML = `
+<input type="search" id="guideSearch" placeholder="Search, for example visa or Wi-Fi" aria-label="Search questions" />
+<div class="guideChips" id="guideTopics" role="group" aria-label="Topics">${[
+    { id: "", title: "All" },
+    ...data.guide.topics,
+  ]
+    .map(
+      (t) =>
+        `<button type="button" data-topic="${t.id}" ${pressed(t.id === topic)}>${esc(t.title)}</button>`,
+    )
+    .join("")}</div>
+<div id="guideList"></div>
+<small>Checked ${readable(data.guide.checked)}. Rules change, so open the source before you rely on one.</small>`;
+  listQuestions();
+}
+
+function listQuestions() {
+  const query = body.querySelector("#guideSearch").value;
+  const found = findAnswers(data.guide, query);
+  const row = (item) => `<details name="guideQuestion">
+<summary>${esc(item.q)}</summary>
+${item.a
+  .split("\n\n")
+  .map((text) => `<p>${esc(text)}</p>`)
+  .join("")}
+${item.id === "bus" ? '<button type="button" data-guide="buses">See bus times</button>' : ""}
+<div class="guideSources"><small>Source</small>${links(item.sources)}</div></details>`;
+  // A search looks everywhere. Otherwise questions are grouped by topic.
+  body.querySelector("#guideTopics").hidden = Boolean(query.trim());
+  body.querySelector("#guideList").innerHTML = query.trim()
+    ? found.map(row).join("") ||
+      `<p role="status">Nothing found. Try a shorter word, or ask ZJU's International College.</p>`
+    : data.guide.topics
+        .filter((t) => !topic || t.id === topic)
+        .map(
+          (t) =>
+            `<h3>${esc(t.title)}</h3>${found
+              .filter((item) => item.topic === t.id)
+              .map(row)
+              .join("")}`,
+        )
+        .join("");
+}
+
+function busesView() {
+  const campuses = (chosen) =>
+    Object.entries(data.bus.campuses)
+      .map(
+        ([id, c]) =>
+          `<option value="${id}" ${id === chosen ? "selected" : ""}>${esc(c.en)} ${esc(c.zh)}</option>`,
+      )
+      .join("");
+  body.innerHTML = `
+<div class="guideRoute">
+  <label>From <select id="busFrom">${campuses(trip.from)}</select></label>
+  <button type="button" id="busSwap" aria-label="Swap from and to" title="Swap">⇄</button>
+  <label>To <select id="busTo">${campuses(trip.to)}</select></label>
+</div>
+<div class="guideChips" id="busDays" role="group" aria-label="Day">${days
+    .map(
+      (name, i) =>
+        `<button type="button" data-day="${i}" ${pressed(i === trip.day)}>${name}</button>`,
+    )
+    .join("")}</div>
+<div class="guideOptions">
+  <label>Leaving after <input type="time" id="busAfter" value="${trip.after}" /></label>
+  <label><input type="checkbox" id="busGrad" ${trip.grad ? "checked" : ""} /> I'm a graduate student</label>
+</div>
+<details><summary>Can I get on?</summary><ul>${data.bus.notes.map((note) => `<li>${esc(note)}</li>`).join("")}</ul></details>
+<div id="busList" role="status"></div>
+<details id="busLoops"></details>
+<div class="guideSources"><small>Timetable of ${readable(data.bus.updated)}, checked ${readable(data.bus.checked)}</small>${links(data.bus.sources)}</div>`;
+  listBuses();
+}
+
+function listBuses() {
+  const { from, to, day, after, grad } = trip;
+  const riders = ["student", "spare", ...(grad ? ["grad"] : [])];
+  const found = busesBetween(data.bus, from, to, { day, after, riders });
+  const name = (id) => esc(data.bus.campuses[id].en);
+  body.querySelector("#busList").innerHTML =
+    from === to
+      ? "<p>Choose two different places.</p>"
+      : found.length
+        ? `<ul class="busRows">${found
+            .map(
+              (
+                b,
+              ) => `<li><b>${b.depart ?? "Not listed"}</b><span aria-label="arrives">→ ${b.arrive ?? "no time given"}</span>
+<span lang="zh">${esc(b.bus)}</span><mark class="${b.rider}">${labels[b.rider]}</mark>${b.classOnly ? "<mark>Class days</mark>" : ""}${b.note ? `<small>${esc(b.note)}</small>` : ""}</li>`,
+            )
+            .join("")}</ul>`
+        : `<p>No direct bus you can take from ${name(from)} to ${name(to)} ${after ? `after ${after} ` : ""}on ${days[day]}. Use the metro or a taxi.</p>`;
+  const kind = day < 5 ? "weekday" : "weekend";
+  body.querySelector("#busLoops").innerHTML =
+    `<summary>Shuttle inside Zijingang</summary>${data.bus.loops
+      .filter((loop) => loop.days === kind)
+      .map(
+        (loop) =>
+          `<p><b>${esc(loop.from)} → ${esc(loop.to)}</b><br>${loop.times.join(" · ")}</p>`,
+      )
+      .join("")}`;
+}
+
+function show(next = view) {
+  view = next;
+  for (const tab of panel.querySelectorAll(".tabs [data-guide]"))
+    tab.setAttribute("aria-pressed", tab.dataset.guide === view);
+  view === "buses" ? busesView() : questionsView();
+  panel.scrollTop = 0;
+}
+
+open.onclick = async () => {
+  panel.showModal();
+  if (data) return;
+  body.innerHTML = "<p role='status'>Loading…</p>";
+  try {
+    const [guide, bus] = await Promise.all([
+      load("guide.json"),
+      load("bus.json"),
+    ]);
+    data = { guide, bus };
+    show();
+  } catch {
+    body.innerHTML =
+      "<p role='alert'>The guide didn't load. Close this window and open it again.</p>";
+  }
+};
+panel.querySelector("#guideClose").onclick = () => panel.close();
+panel.addEventListener("click", (event) => {
+  if (event.target === panel) return panel.close();
+  const button = event.target.closest("button");
+  if (!button || !data) return;
+  const press = (key) => {
+    for (const other of button.parentElement.children)
+      other.setAttribute("aria-pressed", other === button);
+    return button.dataset[key];
+  };
+  if (button.dataset.guide) show(button.dataset.guide);
+  else if (button.dataset.topic !== undefined) {
+    topic = press("topic");
+    listQuestions();
+  } else if (button.dataset.day) {
+    trip.day = Number(press("day"));
+    listBuses();
+  } else if (button.id === "busSwap") {
+    [trip.from, trip.to] = [trip.to, trip.from];
+    body.querySelector("#busFrom").value = trip.from;
+    body.querySelector("#busTo").value = trip.to;
+    listBuses();
+  }
+});
+panel.addEventListener("input", ({ target }) => {
+  if (target.id === "guideSearch") return listQuestions();
+  if (target.id === "busFrom") trip.from = target.value;
+  else if (target.id === "busTo") trip.to = target.value;
+  else if (target.id === "busAfter") trip.after = target.value;
+  else if (target.id === "busGrad") trip.grad = target.checked;
+  else return;
+  listBuses();
+});

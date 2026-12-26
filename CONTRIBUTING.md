@@ -17,7 +17,8 @@ One student with a ZJU login can do this for everyone.
 3. Refresh the saved prerequisite graphs for popular modules, for example `node trees.mjs CS2105 CS4243`. The new year replaces the old graphs.
 4. Check that the NUS links and rules still hold: the 24-unit limit in `web/credits.mjs`, the policy link in `web/app.mjs`, [docs/credits.md](docs/credits.md) and the mapping policy in [docs/design.md](docs/design.md).
 5. Compare a few courses with ZJU's own site before sharing. Check the time, room, exam and English summary.
-6. Update the year in the README commands.
+6. Update the bus times and ZJU guide by following [docs/guide.md](docs/guide.md).
+7. Update the year in the README commands.
 
 The app reads the year and semester from the course data. Plans are saved separately for each semester, so new data does not overwrite old plans.
 
