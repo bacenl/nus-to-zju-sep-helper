@@ -81,4 +81,5 @@ test("a Zhoushan class is in another city, with no bus offered", () => {
   const said = tripText({ trips: [] }, trip);
   assert.match(said.text, /different cities/);
   assert.equal(said.trip, null);
+  assert.equal(said.day, 0);
 });

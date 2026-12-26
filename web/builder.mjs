@@ -140,7 +140,7 @@ export function openBuilder(app) {
         const early = p.earliest != null && p.earliest < wishes.earliest;
         const all = app.trips(p.picks),
           moves = all.length,
-          stuck = [...new Set(all.filter((t) => !t.ok).map((t) => t.trip.day))];
+          stuck = [...new Set(all.filter((t) => !t.ok).map((t) => t.day))];
         const same = repeats(p.picks, app.module);
         const names = (list) => list.map((d) => days[d]).join(", ");
         return `<div class="planCard">${miniWeek(p.picks, esc, app.hue)}

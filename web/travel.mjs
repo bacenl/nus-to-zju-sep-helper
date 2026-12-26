@@ -70,6 +70,7 @@ export function tripText(bus, t) {
   const found = bus && busFor(bus, t);
   const apart = cityOf(t.from) !== cityOf(t.to);
   return {
+    day: t.day,
     ok: found?.rider === "student",
     // What the bus window needs to show this trip. It covers Hangzhou only.
     trip: apart ? null : { from: t.from, to: t.to, day: t.day, after: t.leave },
