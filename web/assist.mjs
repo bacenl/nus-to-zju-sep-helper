@@ -4,7 +4,19 @@ import { card } from "./cards.mjs";
 // The planner loads only when the chat needs it, so feedback works even when
 // the planner fails to start.
 const app = () => import("./app.mjs");
-const planner = async () => (await app()).planner();
+// The guide and bus times are extra. Without them the rest still works.
+const file = (name) =>
+  fetch(name)
+    .then((res) => (res.ok ? res.json() : null))
+    .catch(() => null);
+let extras;
+const planner = async () => {
+  const [{ planner: read }, [guide, bus]] = await Promise.all([
+    app(),
+    (extras ??= Promise.all([file("guide.json"), file("bus.json")])),
+  ]);
+  return { ...read(), guide, bus };
+};
 
 const root = document.createElement("div");
 root.id = "assist";
@@ -278,6 +290,8 @@ const DOING = {
   find_nus_modules: "Searching NUS modules…",
   get_nus_module: "Checking NUS modules…",
   find_timetables: "Building timetables…",
+  find_buses: "Checking bus times…",
+  search_guide: "Searching the ZJU guide…",
   get_my_profile: "Checking your modules and plans…",
 };
 function thinking(div, label = "Thinking…") {
@@ -418,6 +432,7 @@ function newChat() {
         "Find courses that could replace my NUS modules",
         "Find something fun outside my major",
         "Help me add the modules I've taken",
+        "Ask about visas, housing or buses",
       ],
     },
     { ask },

@@ -162,6 +162,11 @@ function timetable(o, { change }) {
             name.includes("+") ? "warn" : "place",
           ),
         ),
+        ...week.campus_changes
+          .filter((x) => x.too_short)
+          .map((x) =>
+            chip(`${x.day}: ${x.minutes} min to reach ${x.to}`, "bad"),
+          ),
         chip(o.credits + " ZJU credits"),
         ...o.exams.map((x) => chip("Exams clash: " + x, "bad")),
       ),
@@ -287,5 +292,91 @@ function choices(view, { ask }) {
   return box;
 }
 
-const kinds = { courses, timetables, confirm, choices };
+function buses(view) {
+  const box = el("div", { className: "aiCard" });
+  const when = [
+    view.day,
+    view.leave_after && "after " + view.leave_after,
+    view.arrive_by && "arriving by " + view.arrive_by,
+  ].filter(Boolean);
+  box.append(
+    el("strong", {
+      textContent:
+        `${view.from} → ${view.to}` +
+        (when.length ? " · " + when.join(", ") : ""),
+    }),
+  );
+  const row = (x) =>
+    el(
+      "div",
+      { className: "aiBus" },
+      el("b", {
+        textContent:
+          (x.depart || "Time not listed") + (x.arrive ? " → " + x.arrive : ""),
+      }),
+      el("span", { textContent: "Bus " + x.bus }),
+      !view.day &&
+        chip(
+          {
+            weekday: "Mon–Fri",
+            weekend: "Sat–Sun",
+            daily: "Daily",
+            "mon-thu": "Mon–Thu",
+          }[x.days] || x.days,
+        ),
+      x.rider === "spare" && chip("Only if seats are left", "warn"),
+      x.rider === "student" && chip("Student bus", "good"),
+      x.rider === "grad" && chip("Graduate students"),
+      x.classOnly && chip("Class days only", "warn"),
+      x.note && el("small", { textContent: x.note }),
+    );
+  const rows = view.trips.map(row);
+  if (!rows.length)
+    box.append(
+      el("p", {
+        textContent: "No bus that students can take. Try the metro or a taxi.",
+      }),
+    );
+  box.append(...rows.slice(0, 5));
+  if (rows.length > 5) {
+    const more = button("Show " + (rows.length - 5) + " more", () =>
+      more.replaceWith(...rows.slice(5)),
+    );
+    box.append(more);
+  }
+  box.append(
+    el("p", {
+      textContent: `ZJU timetable of ${view.timetable_date}. Not for holidays.`,
+    }),
+  );
+  return box;
+}
+function guide(view) {
+  const box = el("div", { className: "aiCard" });
+  for (const item of view.items)
+    box.append(
+      el(
+        "div",
+        { className: "aiAnswer" },
+        el("strong", { textContent: item.q }),
+        ...item.a.split("\n\n").map((text) => el("p", { textContent: text })),
+        el(
+          "div",
+          { className: "aiChips" },
+          ...item.sources.map(({ title, url }) =>
+            el("a", {
+              href: url,
+              target: "_blank",
+              rel: "noopener",
+              textContent: title,
+            }),
+          ),
+        ),
+      ),
+    );
+  box.append(el("p", { textContent: "Checked " + view.checked + "." }));
+  return box;
+}
+
+const kinds = { buses, courses, guide, timetables, confirm, choices };
 export const card = (view, tools) => kinds[view.kind](view, tools);

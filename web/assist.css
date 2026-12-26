@@ -394,6 +394,31 @@
   width: 50%;
   justify-self: end;
 }
+.aiBus {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 9px;
+  padding: 8px 0;
+  border-bottom: 1px solid #e6ecf5;
+  font-size: 13px;
+}
+.aiBus b {
+  font-size: 15px;
+}
+.aiBus small {
+  flex-basis: 100%;
+}
+.aiAnswer {
+  padding: 11px 13px;
+  margin-bottom: 8px;
+  border: 1px solid #dfe6f1;
+  border-left: 5px solid #17805a;
+  border-radius: 12px;
+}
+.aiAnswer a {
+  font-size: 12px;
+}
 .aiWarn {
   color: #744500;
 }

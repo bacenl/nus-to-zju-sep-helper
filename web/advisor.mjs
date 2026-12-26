@@ -3,6 +3,7 @@
 import { clash, clock, completed, days, findModules } from "./core.mjs";
 import { assess, ready, related } from "./requirements.mjs";
 import { departments, types } from "./zju.mjs";
+import { busesBetween, findAnswers } from "./guide.mjs";
 
 const CAMPUSES = {
   紫金港: "Zijingang",
@@ -285,14 +286,48 @@ export function week(p, parts) {
       campus_by_day: Object.fromEntries(
         days.filter((d) => used[d]).map((d) => [d, [...used[d]].join(" + ")]),
       ),
+      campus_changes: changes(parts, term),
     };
+  });
+}
+// Going to another campus between two classes on one day. Buses take about 40
+// minutes and do not leave at once, so under an hour is called too short.
+function changes(parts, term) {
+  const visits = parts
+    .filter(({ s }) => s.term.includes(term))
+    .flatMap(({ s }) =>
+      s.meetings.map((m, i) => {
+        const [from, to] = span(m).map(minutes);
+        const places = campusOfMeeting(s, i);
+        return { m, from, to, place: places.length === 1 ? places[0] : "" };
+      }),
+    )
+    .filter((x) => x.place)
+    .sort((a, b) => a.m.day - b.m.day || a.from - b.from);
+  return visits.slice(1).flatMap((next, i) => {
+    const last = visits[i];
+    const sameWeek =
+      !last.m.weeks || !next.m.weeks || last.m.weeks === next.m.weeks;
+    if (last.m.day !== next.m.day || last.place === next.place || !sameWeek)
+      return [];
+    const gap = next.from - last.to;
+    return [
+      {
+        day: days[next.m.day],
+        from: last.place,
+        to: next.place,
+        minutes: gap,
+        too_short: gap < 60,
+      },
+    ];
   });
 }
 // Higher is better. Soft wishes only change the order, never what is allowed.
 function score(p, parts, wish) {
   const weeks = week(p, parts);
   let n = -examClashes(parts).length * 4;
-  for (const { free_days, campus_by_day } of weeks) {
+  for (const { free_days, campus_by_day, campus_changes } of weeks) {
+    n -= campus_changes.filter((x) => x.too_short).length * 8;
     const places = Object.values(campus_by_day);
     n -= places.filter((x) => x.includes("+")).length * 2;
     if (wish.prefer_campus && places.length)
@@ -551,7 +586,54 @@ export function view(p, name, args) {
     return { kind: "choices", title: short(args.question, 160), options };
   }
   if (name === "suggest_change") return suggest(p, args);
+  if (name === "show_buses") {
+    const found = buses(p, args);
+    return found.error ? found : { kind: "buses", ...found };
+  }
+  if (name === "show_guide") {
+    const items = list(args.ids)
+      .slice(0, 3)
+      .flatMap((id) => p.guide?.questions.find((x) => x.id === id) || []);
+    if (!items.length) return { error: "No such answer. Use search_guide." };
+    return { kind: "guide", items, checked: p.guide.checked };
+  }
   return null;
+}
+
+const PLACES = [
+  "Zijingang",
+  "Yuquan",
+  "Xixi",
+  "Huajiachi",
+  "Zhijiang",
+  "Hubin",
+];
+function buses(p, args) {
+  if (!p.bus) return { error: "Bus times are not available" };
+  const [from, to] = [args.from, args.to].map((x) =>
+    String(x).trim().toLowerCase(),
+  );
+  if (!p.bus.campuses[from] || !p.bus.campuses[to] || from === to)
+    return { error: "Unknown places" };
+  const day = days.indexOf(args.day);
+  const by = minutes(args.arrive_by);
+  const trips = busesBetween(p.bus, from, to, {
+    day: day < 0 ? undefined : day,
+    after:
+      minutes(args.leave_after) == null
+        ? ""
+        : args.leave_after.padStart(5, "0"),
+    ...(args.graduate && { riders: ["student", "spare", "grad"] }),
+  }).filter((x) => by == null || (x.arrive ? minutes(x.arrive) <= by : false));
+  return {
+    from: args.from,
+    to: args.to,
+    day: day < 0 ? null : args.day,
+    leave_after: args.leave_after || null,
+    arrive_by: args.arrive_by || null,
+    timetable_date: p.bus.updated,
+    trips,
+  };
 }
 const code = (plan, c) => Object.hasOwn(plan, c.code);
 
@@ -763,6 +845,36 @@ const TOOLS = [
     },
   ),
 ];
+const trip = {
+  from: { type: "string", enum: PLACES },
+  to: { type: "string", enum: PLACES },
+  day: oneOf(days),
+  leave_after: { ...maybe("string"), description: "HH:MM" },
+  arrive_by: { ...maybe("string"), description: "HH:MM" },
+  graduate: { ...maybe("boolean"), description: "True for a graduate student" },
+};
+TOOLS.push(
+  tool(
+    "find_buses",
+    "ZJU buses between campuses, for your own checking. Hubin is a city stop. rider student is for students. rider spare is a staff bus that takes a student only at its last stop on the campus and only if seats are left. A null time is one ZJU does not list.",
+    trip,
+  ),
+  tool(
+    "show_buses",
+    "Show buses between two campuses as a card with times and who may board. Set day and a time when you know them, so the card stays short.",
+    trip,
+  ),
+  tool(
+    "search_guide",
+    "Search checked answers on visas, arrival, payment, phones, campuses, transport, class times, choosing courses, exams, housing and NUS mapping rules. Use one or two keywords. Without a match it lists every question.",
+    { query: text },
+  ),
+  tool(
+    "show_guide",
+    "Show up to three of those answers in full with their official sources.",
+    { ids: { type: "array", items: text } },
+  ),
+);
 const PROFILE = tool(
   "get_my_profile",
   "The student's modules, targets, shortlist, chosen mappings and timetable plans.",
@@ -777,8 +889,10 @@ Break a fuzzy request into searches. Try several Chinese and English keywords be
 Turn wishes into conditions. "Must", "need" or "can't" is strict. "Most days", "ideally" or "try to" is a prefer_ condition. If nothing meets a strict wish, say which one is in the way and show the closest option.
 Work out weeks with find_timetables, never yourself. Say only what its results show about free days and campuses. Spring and Summer weeks can differ, so check both.
 Language "foreign" means ZJU marked the class as taught in a foreign language, which is not always English. "not stated" means ZJU did not say, so never call it a Chinese or an English class. Tell the student to check. "meant_for" says who the class is for. An exchange student may not be allowed into a class meant for another group. ZJU decides that.
+campus_changes lists days that need a trip between campuses. Never recommend a timetable where one is too_short without saying so.
+For visas, arrival, housing, rules or travel, use search_guide and show_guide or show_buses. If the guide has no answer, say so and name who to ask. Never answer those from memory. Never promise a seat on a spare bus.
 A suggested mapping is only a title match. NUS decides mappings. NUS Computing asks for at least 70% content overlap, one-to-one mapping and prerequisites, and other faculties may differ. Compare outlines when both are available and say when you cannot.
-Always show, don't list. Use show_courses for courses, show_timetables for weeks, ask_student for a question and suggest_change for profile changes. The cards already show codes, times, campus, credits and clashes, so never repeat those in text. Call the card tools and write your one or two closing sentences in the same reply.
+Always show, don't list. Use show_courses for courses, show_timetables for weeks, ask_student for a question, show_buses for buses, show_guide for practical answers and suggest_change for profile changes. The cards already show codes, times, campus, credits and clashes, so never repeat those in text. Call the card tools and write your one or two closing sentences in the same reply.
 When a student tells you what modules they have taken, even vaguely, find the codes and use suggest_change. You cannot enrol anyone or submit a mapping.
 Some classes have no time, or one the app cannot read. Searches by time leave them out, and find_timetables lists them under time_unknown, so never say they fit. Show what is listed and ask the student to check. Classes in odd weeks and even weeks can share a slot.
 On screen, shortlisted courses are called "Saved" and target modules "Want to map". Use those words.
@@ -819,6 +933,17 @@ export function run(p, name, args, share) {
       prerequisite,
       preclusion,
       ...(share && { student_status: assess(m, p.done) }),
+    };
+  }
+  if (name === "find_buses") return buses(p, args);
+  if (name === "search_guide") {
+    if (!p.guide) return { error: "The guide is not available" };
+    const found = findAnswers(p.guide, String(args.query)).slice(0, 5);
+    if (found.length)
+      return { answers: found.map(({ id, q, a }) => ({ id, q, a })) };
+    return {
+      no_match: true,
+      questions: p.guide.questions.map(({ id, q }) => ({ id, q })),
     };
   }
   if (name === "get_my_profile" && share) return profile(p);

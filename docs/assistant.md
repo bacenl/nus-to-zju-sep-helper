@@ -73,6 +73,9 @@ How it works:
 
 Any mix of keywords, department, term, campus, teaching language, days, earliest start, latest finish, credits, ZJU prerequisites, similarity to an NUS title, and classes that fit around chosen ones. It can also build up to five timetables without clashes and flag exams that overlap. Strict times and days are never broken. A preferred campus, free day, later start or fewer days only decides which timetables come first. The app works out free days and the campus of each day, for each term.
 
+It also answers practical questions from `web/guide.json` and bus questions from `web/bus.json`, and never from the AI's memory. See [the guide](guide.md).
+
+- **Changing campus** between two classes on one day is flagged when the gap is under 60 minutes. ZJU's listed buses take about 40 minutes from Zijingang to Yuquan. The 60 is our own margin.
 - **Campus** is read from the room name.
 - **Teaching language** is ZJU's own mark. 全外文 means a foreign language, not always English. A blank mark means ZJU did not say.
 - **Unknown times** are left out of clash and time searches, and the AI is told how many.

@@ -1,5 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
 import { campuses, language, run, tools, view, week } from "./web/advisor.mjs";
 const cls = (term, day, start, end, more = {}) => ({
   term,
@@ -219,6 +220,47 @@ test("an empty catalogue gives empty answers, not errors", () => {
   );
   assert(view(p, "show_courses", { courses: [{ class: "AAA1001M" }] }).error);
   assert.deepEqual(run(p, "get_my_profile", {}, true).plans[0].classes, []);
+});
+test("a short trip between campuses is flagged", () => {
+  const p = planner();
+  const at = (start, end, room, more) => ({
+    c: p.courses[0],
+    s: { ...cls("春", 0, start, end, { room }), ...more },
+  });
+  // Periods 1-2 end at 09:35 and period 3 starts at 10:00.
+  const [close] = week(p, [at(1, 2, "紫金港西1"), at(3, 4, "玉泉教7")]);
+  assert.deepEqual(close.campus_changes, [
+    {
+      day: "Mon",
+      from: "Zijingang",
+      to: "Yuquan",
+      minutes: 25,
+      too_short: true,
+    },
+  ]);
+  const [far] = week(p, [at(1, 2, "紫金港西1"), at(11, 12, "玉泉教7")]);
+  assert.equal(far.campus_changes[0].too_short, false);
+  const [same] = week(p, [at(1, 2, "玉泉教7"), at(3, 4, "玉泉教7")]);
+  assert.deepEqual(same.campus_changes, []);
+});
+test("buses and guide answers come from the saved files", () => {
+  const read = (name) => JSON.parse(readFileSync("web/" + name));
+  const p = planner({ bus: read("bus.json"), guide: read("guide.json") });
+  const trip = { from: "Yuquan", to: "Zijingang", day: "Mon" };
+  const all = view(p, "show_buses", trip);
+  assert.equal(all.kind, "buses");
+  assert(all.trips.length > 1);
+  assert(all.trips.every((x) => ["student", "spare"].includes(x.rider)));
+  const early = run(p, "find_buses", { ...trip, arrive_by: "08:00" });
+  assert(early.trips.length < all.trips.length);
+  assert(early.trips.every((x) => x.arrive <= "08:00"));
+  assert(view(p, "show_buses", { ...trip, to: "Yuquan" }).error);
+  const { answers } = run(p, "search_guide", { query: "visa" });
+  assert(answers.some((x) => x.id === "visa"));
+  assert(run(p, "search_guide", { query: "zzzz" }).questions.length > 5);
+  assert.equal(view(p, "show_guide", { ids: ["visa"] }).items.length, 1);
+  assert(view(p, "show_guide", { ids: ["nope"] }).error);
+  assert(view(planner(), "show_buses", trip).error);
 });
 test("every tool lists all its fields, as strict mode requires", () => {
   for (const { parameters: x } of tools(true))
