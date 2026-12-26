@@ -1,5 +1,5 @@
 // The "Build plans for me" window. app.mjs passes in its state and helpers.
-import { build } from "./schedule.mjs";
+import { against, build } from "./schedule.mjs";
 import { days, starts } from "./core.mjs";
 import { trips } from "./travel.mjs";
 
@@ -66,6 +66,16 @@ export function openBuilder(app) {
           : !plans.length
             ? "These can't all fit in one week. Unlock a course or add fewer."
             : "";
+    const never = against(all, sectionsOf, wishes);
+    const list = (courses) =>
+      courses.map((c) => `<b>${esc(c.title)}</b>`).join(", ");
+    const reasons = [
+      never.early.length &&
+        `Every class starts before ${starts[wishes.earliest - 1]}: ${list(never.early)}.`,
+      ...never.days.map(
+        (x) => `Every class meets on ${days[x.day]}: ${list(x.courses)}.`,
+      ),
+    ].filter(Boolean);
     const content = `<div id="builder"><h2>Build plans for me</h2>
     ${ideas.length ? `<h3>Ideas close to your degree</h3><p>Tap any you like. They go to Saved and into the plans below.</p><div class="chips">${ideas.map((c) => chip(`data-idea="${esc(c.code)}" title="${esc(app.when(c))}"`, all.includes(c), (all.includes(c) ? "✓ " : "+ ") + esc(c.title))).join("")}</div>` : ""}
     ${
@@ -79,7 +89,7 @@ export function openBuilder(app) {
     </div>`
         : ""
     }
-    <div role="status">${problem ? `<p class="problem">${problem}</p>` : ""}</div>
+    <div role="status">${problem ? `<p class="problem">${problem}</p>` : ""}${reasons.length ? `<p class="problem">${reasons.join("<br>")}</p>` : ""}</div>
     ${swaps.length ? `<div class="chips">${swaps.map(({ from, course: c, why }, i) => chip(`data-instead="${i}" title="${esc(why)}"`, false, `${esc(c.title)} <small>instead of ${esc(from.title)}</small>`)).join("")}</div>` : ""}
     <div class="planCards">${plans
       .map((p, i) => {

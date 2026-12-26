@@ -29,6 +29,21 @@ function options(course, sections) {
     });
 }
 const weekdays = [0, 1, 2, 3, 4];
+// Courses that can never meet a wish, whichever class is picked. Without this a
+// student sees 08:00 plans after asking for a late start and no reason why.
+export function against(courses, sectionsOf, { free = [], earliest = 1 }) {
+  const always = (test) =>
+    courses.filter((c) => {
+      const classes = sectionsOf(c).filter(timed);
+      return classes.length && classes.every((s) => s.meetings.some(test));
+    });
+  return {
+    early: always((m) => m.start < earliest),
+    days: free
+      .map((day) => ({ day, courses: always((m) => m.day === day) }))
+      .filter((x) => x.courses.length),
+  };
+}
 export function describe(picks) {
   const meetings = picks.flatMap((p) => p.section.meetings);
   const busy = new Set(meetings.map((m) => m.day));
