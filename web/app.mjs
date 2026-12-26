@@ -621,6 +621,10 @@ const unmarked = (sections) =>
   !sections.some((s) =>
     Object.keys(languages).some((k) => s.teachingMode?.includes(k)),
   );
+// The teaching language of one class in words, or nothing worth saying.
+const spoken = (s) =>
+  languages[Object.keys(languages).find((k) => s.teachingMode?.includes(k))] ||
+  (profile.about.chinese === "class" ? "" : "Probably in Chinese");
 const littleChinese = () => ["none", "basic"].includes(profile.about.chinese);
 function languageTag(c) {
   const v = Object.keys(languages).find((k) =>
@@ -1618,6 +1622,7 @@ function pickBackup(c) {
       sectionsOf,
       modules: closeModules,
     }),
+    spoken,
     choose: (x) => {
       if (x)
         state.backups[c.code] = { code: x.course.code, section: x.section };

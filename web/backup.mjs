@@ -78,7 +78,7 @@ export function openBackups(app) {
         const on =
           chosen?.code === x.course.code && chosen.section === x.section;
         const s = app.sectionsOf(x.course)[x.section];
-        return `<li><div><b>${esc(x.course.title)}</b><span lang="zh">${esc(x.course.zh)}</span><small>${esc([x.why, when(s), s.teacher].filter(Boolean).join(" · "))}</small></div><button data-backup="${i}" aria-pressed="${on}">${on ? "✓ Backup" : "Use as backup"}</button></li>`;
+        return `<li><div><b>${esc(x.course.title)}</b><span lang="zh">${esc(x.course.zh)}</span><small>${esc([x.why, app.spoken(s), when(s), s.teacher].filter(Boolean).join(" · "))}</small></div><button data-backup="${i}" aria-pressed="${on}">${on ? "✓ Backup" : "Use as backup"}</button></li>`;
       })
       .join("") || "<li>Nothing similar fits around the rest of this plan.</li>"
   }</ul></div>`);
