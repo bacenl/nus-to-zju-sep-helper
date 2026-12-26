@@ -3,6 +3,7 @@
 //   node qa/session.mjs triage <out>                                        what to tell the triager
 //   node qa/session.mjs file <out> <issues.json>                            files what the triager returned
 import {
+  copyFileSync,
   mkdirSync,
   readFileSync,
   writeFileSync,
@@ -30,6 +31,9 @@ if (cmd === "start") {
   mkdirSync(desk, { recursive: true });
   mkdirSync(out, { recursive: true });
   copy(resolve(a), app);
+  // A catalogue kept elsewhere, so real data never sits in the repo's web folder.
+  if (process.env.CROSSING_CATALOGUE)
+    copyFileSync(process.env.CROSSING_CATALOGUE, app + "/web/local.json");
   const server = await serve(app),
     port = await freePort();
   writeFileSync(

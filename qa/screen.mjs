@@ -75,11 +75,17 @@ async function start() {
   );
   page.on("filechooser", async (f) => {
     const types = await f.element().getAttribute("accept");
+    if (hasTranscript && (!types || types.includes(".pdf"))) {
+      await f.setFiles(out + "/transcript.pdf");
+      return notices.push(
+        "A file picker opened and you chose your transcript PDF.",
+      );
+    }
     notices.push(
       `A file picker opened. It only lets you choose ${types || "any file"}. ` +
         (hasTranscript
           ? "Your transcript is a PDF, so it is greyed out."
-          : "You have no such file.") +
+          : "You have no such file here. You would have to go and get your transcript first.") +
         " You cancelled it.",
     );
   });
@@ -336,9 +342,21 @@ async function call(name, a) {
     selectOpen = null;
   } else if (name === "dig_out_transcript") {
     clock += hasTranscript ? 5 : persona.transcriptMinutes * 60;
+    if (!hasTranscript) {
+      const sheet = await browser.newPage();
+      await sheet.setContent(
+        "<h2>National University of Singapore</h2><p>Unofficial transcript</p>" +
+          persona.transcriptText
+            .split(/, (?=[A-Z]{2,4}\d{4})/)
+            .map((line) => `<p>${line.replace(/[&<]/g, " ")}</p>`)
+            .join(""),
+      );
+      await sheet.pdf({ path: out + "/transcript.pdf" });
+      await sheet.close();
+    }
     hasTranscript = true;
     note =
-      "You have the PDF open on your phone. Mods you took: " +
+      "It downloaded as transcript.pdf and you have it open. Mods you took: " +
       persona.transcriptText;
   } else if (name === "look") {
     // Only the glance itself.
