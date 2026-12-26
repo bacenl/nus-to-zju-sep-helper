@@ -14,12 +14,11 @@ const lateStarts = [
 const rowOf = (period) => period + (period > 5) + (period > 10);
 function miniWeek(picks, esc, hue) {
   const blocks = picks.flatMap(({ course, section }) =>
-    section.meetings.map(
-      (m) =>
-        Array.from({ length: m.end - m.start + 1 }, (_, n) => {
-          const period = m.start + n;
-          return `<i class="c${hue(course)}" style="grid-column:${m.day + 1};grid-row:${rowOf(period)}" title="${esc(course.title)}"></i>`;
-        }).join(""),
+    section.meetings.map((m) =>
+      Array.from({ length: m.end - m.start + 1 }, (_, n) => {
+        const period = m.start + n;
+        return `<i class="c${hue(course)}" style="grid-column:${m.day + 1};grid-row:${rowOf(period)}" title="${esc(course.title)}"></i>`;
+      }).join(""),
     ),
   );
   const wide = picks.some((p) => p.section.meetings.some((m) => m.day > 4));
@@ -27,7 +26,9 @@ function miniWeek(picks, esc, hue) {
   return `<div class="miniWeek" style="--n:${n}"><div>${days
     .slice(0, n)
     .map((d) => `<b>${d}</b>`)
-    .join("")}</div><div><u title="Lunch" style="grid-row:6"></u><u title="Dinner" style="grid-row:12"></u>${blocks.join("")}</div></div>`;
+    .join(
+      "",
+    )}</div><div><u title="Lunch" style="grid-row:6"></u><u title="Dinner" style="grid-row:12"></u>${blocks.join("")}</div></div>`;
 }
 export function openBuilder(app) {
   const { show, esc, pool, isLocked, lock, sectionsOf, keep } = app;
@@ -45,6 +46,10 @@ export function openBuilder(app) {
       { must, maybe, extra, sectionsOf },
       wishes,
     );
+    // Two must-haves can clash in every class. Offer something similar for each.
+    const swaps = blocked
+      .slice(0, 1)
+      .flatMap(([a, b]) => [...app.instead(a, b), ...app.instead(b, a)]);
     const problem = !all.length
       ? ideas.length
         ? ""
@@ -53,7 +58,7 @@ export function openBuilder(app) {
         ? blocked
             .map(
               ([a, b]) =>
-                `<b>${esc(a.title)}</b> and <b>${esc(b.title)}</b> always clash. Unlock one.`,
+                `<b>${esc(a.title)}</b> and <b>${esc(b.title)}</b> always clash. Unlock one${swaps.length ? ", or try a similar course" : ""}.`,
             )
             .join("<br>")
         : !must.length && !extra
@@ -75,6 +80,7 @@ export function openBuilder(app) {
     }
     ${ideas.length ? `<h3>${near ? "Ideas close to your degree" : "Ideas"}</h3><p>Tap any you like. They go to Saved and into the plans below.</p><div class="chips">${ideas.map((c) => chip(`data-idea="${esc(c.code)}" title="${esc(app.when(c))}"`, false, "+ " + esc(c.title))).join("")}</div>` : ""}
     <div role="status">${problem ? `<p class="problem">${problem}</p>` : ""}</div>
+    ${swaps.length ? `<div class="chips">${swaps.map(({ from, course: c, why }, i) => chip(`data-instead="${i}" title="${esc(why)}"`, false, `${esc(c.title)} <small>instead of ${esc(from.title)}</small>`)).join("")}</div>` : ""}
     <div class="planCards">${plans
       .map((p, i) => {
         const missed = wishes.free.filter((d) => !p.free.includes(d));
@@ -100,6 +106,10 @@ export function openBuilder(app) {
       if (b.idea) {
         app.take(b.idea);
         extra++;
+      } else if (b.instead) {
+        const { from, course } = swaps[b.instead];
+        lock(from.code);
+        lock(course.code);
       } else if (b.lock) lock(b.lock);
       else if (b.extra) extra += +b.extra;
       else if (b.free)

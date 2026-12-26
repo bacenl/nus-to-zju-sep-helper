@@ -1290,6 +1290,31 @@ $("#build").onclick = () =>
       ),
     isLocked: (c) => state.locked.includes(c.code),
     lock: hold,
+    // Similar courses with a class that fits beside some class of other.
+    instead: (c, other) => {
+      const seen = new Set();
+      return sectionsOf(other)
+        .slice(0, 6)
+        .flatMap((s) =>
+          backupsFor({
+            course: c,
+            section: -1,
+            others: [s],
+            courses: courses.filter((x) => x !== other),
+            sectionsOf,
+            modules: (x) => candidates(x).map((m) => m.code),
+          }),
+        )
+        .filter(
+          (x) =>
+            x.course !== c &&
+            !state.locked.includes(x.course.code) &&
+            !seen.has(x.course) &&
+            seen.add(x.course),
+        )
+        .slice(0, 2)
+        .map((x) => ({ ...x, from: c }));
+    },
     ideas: (pool) => {
       const near = nearDepartments(profile.about).size > 0;
       const found = search({ department: near ? "near" : "", timed: true });
