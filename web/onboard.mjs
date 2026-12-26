@@ -231,13 +231,14 @@ export function onboarding(app) {
         ["chinese", "Chinese", chinese[a.chinese]?.[0]],
         ["campus", "Campus", campusNames[a.campus]],
         ["done", "Passed", n("done")],
-        ["current", "Taking now", n("current")],
         ["goals", "Want to replace", n("goals")],
+        ["current", "Taking now", n("current")],
       ];
       const { near, english, best } = courses();
       return `<div class="setupHead"><h2>${near ? "You're ready to pick courses" : "All set"}</h2>
-        <p>${near ? `${near.toLocaleString("en")} ZJU ${near > 1 ? "courses are" : "course is"} close to ${esc(a.degrees?.join(" or ") || a.faculty)}.${english == null || english === near ? "" : ` ${english ? `Only ${english.toLocaleString("en")} ${english > 1 ? "are" : "is"}` : "None is"} marked as taught in English or bilingually, so look at general courses too.`}${best.length ? " For example:" : ""}` : a.degrees?.length || a.faculty ? "This course list has nothing close to your degree yet, so we'll show every course." : "We'll show every course. Add your degree for closer suggestions."}</p></div>
+        <p>${near ? `${near.toLocaleString("en")} ZJU ${near > 1 ? "courses are" : "course is"} close to ${esc(a.degrees?.join(" or ") || a.faculty)}.${best.length ? " For example:" : ""}` : a.degrees?.length || a.faculty ? "This course list has nothing close to your degree yet, so we'll show every course." : "We'll show every course. Add your degree for closer suggestions."}</p></div>
         ${best.length ? `<ul class="setupBest">${best.map((c) => `<li><b>${esc(c.title)}</b><small>${esc(c.note)}</small></li>`).join("")}</ul>` : ""}
+        ${english == null || english === near ? "" : `<p>${english ? `Only ${english.toLocaleString("en")} ${english > 1 ? "are" : "is"}` : "None is"} marked as taught in English or bilingually, so look at general courses too.</p>`}
         <div class="setupStart">${near ? `<button class="primary" data-leave="near">See ${near > 1 ? `these ${near.toLocaleString("en")} courses` : "this course"}</button>` : ""}<button class="${near ? "" : "primary"}" data-leave="all">See all courses</button></div>
         <h3>Your answers</h3><dl class="setupAnswers">${rows
           .map(
