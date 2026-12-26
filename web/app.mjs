@@ -700,6 +700,13 @@ function search({ text = "", scope = "all", ...f } = {}) {
           .match(/[^a-z0-9][a-z0-9]+/g)
           ?.some((x) => x.slice(1).startsWith(w)),
     );
+  // "tea" should find Tea Culture before Teaching Theories.
+  const exactWord = (c) => {
+    const said = new Set(c.title.toLowerCase().match(/[a-z0-9]+/g) || []);
+    return words.every(
+      (w) => c.zh.includes(w) || said.has(w) || said.has(w + "s"),
+    );
+  };
   const home = profile.about.campus,
     close = near || closeTo(profile.about);
   // Among possible matches, modules from the student's own subjects matter most.
@@ -711,7 +718,7 @@ function search({ text = "", scope = "all", ...f } = {}) {
       c,
       (scope === "ready" && wantedMatch(c) ? 200 : 0) +
         (own.size && forMe(c) ? 4 : 0) +
-        (inTitle(c) ? (wholeWord(c) ? 100 : 50) : 0) +
+        (inTitle(c) ? (exactWord(c) ? 130 : wholeWord(c) ? 100 : 50) : 0) +
         // Typing a module's code lists the closest courses in order.
         (module && zjuFor(module).includes(c)
           ? 40 - 4 * zjuFor(module).indexOf(c)
