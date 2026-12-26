@@ -1550,7 +1550,7 @@ function mappingPanel(c) {
     if (code) $("#clearMap").onclick = () => choose(null);
     const targetCodes = [...orderedTargets(), ...(state.legacy[c.code] || [])];
     const results = q
-      ? rank(nus.courses, c.title, q)
+      ? findModules(nus.courses, q)
       : [
           ...new Map(
             [
@@ -1569,7 +1569,7 @@ function mappingPanel(c) {
         })
         .join("") ||
         (nus.courses.length
-          ? "Search for a NUS code or title."
+          ? noModule(q)
           : "Run node nus.mjs to load NUS data."),
     );
     document
@@ -1600,6 +1600,14 @@ function settle(list) {
   if (list !== profile.current)
     profile.current = profile.current.filter((x) => !list.includes(x));
 }
+const noModule = (q) =>
+  `<p class="noModule">${
+    /\p{Script=Han}/u.test(q)
+      ? "NUS lists its modules in English. Try a word such as “literature”, or a code such as CL2."
+      : q
+        ? `No NUS module matches “${esc(q)}”. Check the spelling, or try a word from its title.`
+        : "Nothing similar found. Search for an NUS code or title."
+  }</p>`;
 const lists = {
   done: {
     label: "Completed",
@@ -1694,7 +1702,7 @@ function editProfile(tab = "done", frame) {
     if (older.has(q.toUpperCase()))
       rows.unshift({ code: q.toUpperCase(), title: "Not offered this year" });
     at = Math.min(at, Math.max(0, rows.length - 1));
-    panel.hidden = !q || (!rows.length && q.length < 3);
+    panel.hidden = !q || (!rows.length && /^\w{1,2}$/.test(q));
     box.setAttribute("aria-expanded", !panel.hidden);
     html(
       "#moduleMatches",
@@ -1703,8 +1711,7 @@ function editProfile(tab = "done", frame) {
           (m, i) =>
             `<button role="option" id="opt${i}" aria-selected="${i === at}" data-pickmod="${esc(m.code)}" class="${has(m.code) ? "on" : ""}"><strong>${esc(m.code)}</strong><span>${esc(m.title)}</span><small>${has(m.code) ? "✓ Added" : lists[tab].add}</small></button>`,
         )
-        .join("") ||
-        `<p class="noModule">No NUS module matches “${esc(q)}”. Check the spelling, or try a word from its title.</p>`,
+        .join("") || noModule(q),
     );
     if (!rows.length) box.removeAttribute("aria-activedescendant");
     else box.setAttribute("aria-activedescendant", "opt" + at);
