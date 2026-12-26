@@ -208,25 +208,46 @@ export function readCodes(text, known) {
       });
   return { found, unknown };
 }
+// The words of a search, with each word nobody uses swapped for one that is a
+// letter away, or null if nothing changed.
+export function correct(words, vocabulary) {
+  const known = [...vocabulary];
+  const fixed = words.map((w) =>
+    w.length < 4 || known.some((k) => k.includes(w))
+      ? w
+      : known.find((k) => oneEdit(w, k)) || w,
+  );
+  return fixed.some((w, i) => w !== words[i]) ? fixed : null;
+}
+export const vocabulary = (titles) =>
+  new Set(titles.flatMap((t) => t.toLowerCase().match(/[a-z]{4,}/g) || []));
 export function findModules(list, query) {
   const q = query.trim().toLowerCase();
   if (!q) return [];
-  const words = q.split(/\s+/),
-    tight = q.replace(/\s/g, "");
-  const score = (m) => {
-    const code = m.code.toLowerCase(),
-      title = m.title.toLowerCase();
-    if (code === tight) return 4;
-    if (code.startsWith(tight)) return 3;
-    if (!words.every((w) => title.includes(w) || code.includes(w))) return 0;
-    return title.startsWith(q) ? 2 : 1;
+  const tight = q.replace(/\s/g, "");
+  // Undergraduate modules come before postgraduate ones, which start at 5000.
+  const senior = (m) => /^[a-z]+[5-9]/i.test(m.code);
+  const look = (words) => {
+    const score = (m) => {
+      const code = m.code.toLowerCase(),
+        title = m.title.toLowerCase();
+      if (code === tight) return 9;
+      if (code.startsWith(tight)) return 8;
+      if (!words.every((w) => title.includes(w) || code.includes(w))) return 0;
+      return (title.startsWith(words.join(" ")) ? 2 : 1) + (senior(m) ? 0 : 3);
+    };
+    return list
+      .map((m) => [score(m), m])
+      .filter(([s]) => s)
+      .sort((a, b) => b[0] - a[0] || a[1].code.localeCompare(b[1].code))
+      .slice(0, 40)
+      .map(([, m]) => m);
   };
-  return list
-    .map((m) => [score(m), m])
-    .filter(([s]) => s)
-    .sort((a, b) => b[0] - a[0] || a[1].code.localeCompare(b[1].code))
-    .slice(0, 40)
-    .map(([, m]) => m);
+  const words = q.split(/\s+/);
+  const found = look(words);
+  if (found.length) return found;
+  const better = correct(words, vocabulary(list.map((m) => m.title)));
+  return better ? look(better) : [];
 }
 // Which of a course's classes can join a timetable without a clash? Takes the
 // sections already chosen. A class with no known time is left out, not assumed free.

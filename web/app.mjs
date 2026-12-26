@@ -26,6 +26,8 @@ import {
   fitting,
   readCodes,
   findModules,
+  correct,
+  vocabulary,
   parseTime,
 } from "./core.mjs";
 import { departments, types, headings, englishPart } from "./zju.mjs";
@@ -329,6 +331,9 @@ function search({ text = "", scope = "all", ...f } = {}) {
   if (near) f.department = "";
   const words = text.trim().toLowerCase().split(/\s+/).filter(Boolean);
   const module = byCode.get(text.trim().toUpperCase());
+  // Part of a code, such as LSM3, finds every course that may match one of those.
+  const part =
+    /^[a-z]{2,4}\d{1,3}$/i.test(text.trim()) && text.trim().toUpperCase();
   const found = courses.filter((c) => {
     if (scope === "short" && !state.short.includes(c.code)) return false;
     if (near && !near.has(c.department)) return false;
@@ -349,7 +354,8 @@ function search({ text = "", scope = "all", ...f } = {}) {
         .toLowerCase();
       if (
         !words.every((w) => hay.includes(w)) &&
-        !(module && related(c, module))
+        !(module && related(c, module)) &&
+        !(part && candidates(c).some((m) => m.code.startsWith(part)))
       )
         return false;
     }
@@ -502,6 +508,19 @@ function restart() {
   list();
   $("#results").scrollTop = 0;
 }
+// Say why nothing was found and offer the one press that fixes it.
+function nothing(text, filtered) {
+  const words = text.trim().toLowerCase().split(/\s+/).filter(Boolean);
+  const better = correct(words, vocabulary(courses.map((c) => c.title)));
+  const wider = text && filtered && search({ text }).length;
+  return `<div class="empty"><p>No courses match${text ? ` “${esc(text.trim())}”` : ""}${filtered ? " with these filters" : ""}.</p>${
+    better
+      ? `<button data-try="${esc(better.join(" "))}">Search for “${esc(better.join(" "))}”</button>`
+      : wider || (filtered && !text)
+        ? `<button data-clear="all">Clear filters${wider ? ` to see ${wider}` : ""}</button>`
+        : "<p>Try a shorter word, or an NUS module code.</p>"
+  }</div>`;
+}
 function list() {
   const text = $("#search").value;
   document
@@ -587,8 +606,7 @@ function list() {
     items.slice(0, shown).map(card).join("") +
       (items.length > shown
         ? `<button id="more">Show more (${(items.length - shown).toLocaleString("en")} left)</button>`
-        : "") ||
-      "<p class=empty>No courses match. Remove a filter or try a shorter search.</p>",
+        : "") || nothing(text, active.length),
   );
   if ($("#more"))
     $("#more").onclick = () => {
@@ -1061,6 +1079,10 @@ document.addEventListener("click", (e) => {
   if (b.clear) {
     if (b.clear === "all") filters = { ...noFilters };
     else filters[b.clear] = noFilters[b.clear];
+    restart();
+  }
+  if (b.try) {
+    $("#search").value = b.try;
     restart();
   }
   if (b.plan) usePlan(+b.plan);

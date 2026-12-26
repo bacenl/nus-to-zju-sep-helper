@@ -178,3 +178,17 @@ test("courses taught in English come first and theses last", async () => {
   assert.deepEqual(order, [...order].sort((a, b) => b - a));
   assert.equal(new Set(order).size, 5);
 });
+
+test("module search forgives one wrong letter and puts undergraduate modules first", async () => {
+  const { findModules } = await import("./web/core.mjs");
+  const list = [
+    { code: "BL5216", title: "Advanced Genetics" },
+    { code: "LSM2105", title: "Molecular Genetics" },
+    { code: "NM1101E", title: "Introduction to Media" },
+  ];
+  const codes = (q) => findModules(list, q).map((m) => m.code);
+  assert.deepEqual(codes("genetics"), ["LSM2105", "BL5216"]);
+  assert.deepEqual(codes("introdution media"), ["NM1101E"]);
+  assert.deepEqual(codes("lsm2"), ["LSM2105"]);
+  assert.deepEqual(codes("zzzzz"), []);
+});
