@@ -2641,8 +2641,9 @@ function renderOverview(all) {
   const summary = goals.length
     ? `<button id="priorities"><b>${goals.length - missing.length}/${goals.length} modules you want have a match</b><small>${lacking.length ? "Missing prerequisites · " + esc(lacking.join(", ")) : unchecked.length ? "Check prerequisites · " + esc(unchecked.join(", ")) : missing.length ? "Still missing · " + esc(missing.map((x) => x + (profile.must.includes(x) ? " ★" : "")).join(", ")) : "In this plan · NUS still has to approve"} ›</small></button>`
     : `<button id="priorities"><b>Which NUS modules do you want to map?</b><small>Add them to track what's covered ›</small></button>`;
+  // The headline counts every course, so choosing a match never lowers it.
   const units =
-    !mapped && all.length
+    mapped < all.length
       ? "About " +
         range(
           roughTotal({
@@ -2657,15 +2658,14 @@ function renderOverview(all) {
         ? "About " + range(roughTotal(p))
         : (p.estimated ? "Estimated · " : p.total ? "Entered · " : "") +
           p.total;
-  // Students read ZJU credits as NUS units, so the total shows both. It
-  // waits while only some courses count, or the two numbers would not match.
-  if (all.length && (!mapped || mapped === all.length))
+  // Students read ZJU credits as NUS units, so the total shows both.
+  if (all.length)
     $("#stats").textContent +=
       `   ·   ${String(units).replace(/^[A-Z]/, (x) => x.toLowerCase())} NUS units`;
   html(
     "#overview",
     summary +
-      `<button id="credits"><b>${units} / ${limit} NUS units</b><small>${!mapped ? (all.length ? "Only if each gets an NUS match" : "Courses count once you pick an NUS match") : p.missing ? (mapped < all.length ? `${mapped} of ${all.length} courses matched so far` : "Rough guess, NUS decides") + (p.duplicates.length ? " · two courses map to the same module" : "") : p.over ? p.over + " over cap" : p.duplicates.length ? "Two courses map to the same module" : "Credit calculator"} ›</small></button>` +
+      `<button id="credits"><b>${units} / ${limit} NUS units</b><small>${!mapped ? (all.length ? "Only if each gets an NUS match" : "Courses count once you pick an NUS match") : p.missing || mapped < all.length ? (mapped < all.length ? `If all count. ${mapped} of ${all.length} matched so far, ${p.missing ? "about " + range(roughTotal(p)) : p.total} units` : "Rough guess, NUS decides") + (p.duplicates.length ? " · two courses map to the same module" : "") : p.over ? p.over + " over cap" : p.duplicates.length ? "Two courses map to the same module" : "Credit calculator"} ›</small></button>` +
       `<button id="packBtn"><b>📄 Mapping pack</b><small>${packed ? packed + (packed > 1 ? " courses" : " course") + " ready to save as one PDF" : "Everything NUS asks for, in one PDF"} ›</small></button>`,
   );
   $("#packBtn").onclick = () => mappingPack(all);
@@ -2681,7 +2681,7 @@ function creditDialog(all) {
  <label><input type="checkbox" id="scenario" ${state.ratio ? "checked" : ""}> Estimate missing values using my own ratio</label>
  <div id="ratioRow"><input id="zRate" aria-label="ZJU credits" type="number" min="0.01" max="100" step="0.01" value="${ratio.zju}" required> ZJU credits = <input id="nRate" aria-label="NUS units" type="number" min="0.01" max="100" step="0.01" value="${ratio.nus}" required> NUS units
  <p>Unofficial scenario. Each course rounds up separately. Entered values take precedence.</p><p id="math"></p></div>
- <div id="creditRows">${all.map((c) => `<label class="priorityRow"><span><strong>${esc(c.title)}</strong><small>${c.credit} ZJU · ${esc(state.maps[c.code]?.[0] || (bestMatch(c).m ? `Possible match ${bestMatch(c).m.code} · not counted until you choose it` : "No NUS match · not counted"))}</small></span><span><input aria-label="Units for ${esc(c.code)}" data-credit="${esc(c.code)}" type="number" min="1" max="100" step="1" value="${units[c.code] ?? ""}" placeholder="—"> <small>NUS units</small></span></label>`).join("") || "<p>Add courses to this plan first.</p>"}</div>
+ <div id="creditRows">${all.map((c) => `<label class="priorityRow"><span><strong>${esc(c.title)}</strong><small>${c.credit} ZJU · ${esc(state.maps[c.code]?.[0] || (bestMatch(c).m ? `Possible match ${bestMatch(c).m.code} · not counted until you choose it` : "No NUS match yet · counts only if NUS takes it as an elective"))}</small></span><span><input aria-label="Units for ${esc(c.code)}" data-credit="${esc(c.code)}" type="number" min="1" max="100" step="1" value="${units[c.code] ?? ""}" placeholder="—"> <small>NUS units</small></span></label>`).join("") || "<p>Add courses to this plan first.</p>"}</div>
  <div id="forecast" role="status"></div>
  <p>Approval, passing results and faculty adjustments still apply. The SEP limit is 24 units. <a href="https://www.science.nus.edu.sg/wp-content/uploads/2026/11/Credit-Transfer-Policy-for-students_20261111.pdf#page=8" target="_blank" rel="noreferrer">NUS policy, pp. 8–13 ↗</a></p>
  <button class="primary">Save calculator settings</button></form>`);
