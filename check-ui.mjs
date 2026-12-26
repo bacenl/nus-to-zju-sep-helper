@@ -13,55 +13,62 @@ try {
   });
   page.setDefaultTimeout(5000);
   const c = { code: "ECON3028M", old: "01102081", zh: "经济法" };
-  const details =
-    "<h2>经济法</h2><p>课程简介</p><textarea>Test course description</textarea><p>考核方式 50%</p>";
-  assert(!verified("国际金融学 课程简介", c));
-  assert(!verified("经济法 课程简介 已获得学分", c));
-  for (const type of ["dialog", "frame", "popup"]) {
-    const html =
-      '<div id="kcmc_ECON3028M"><a href="#">经济法</a></div><script>document.querySelector("a").onclick=e=>{e.preventDefault();' +
-      (type === "popup"
-        ? "window.open().document.write(" + JSON.stringify(details) + ")"
-        : type === "frame"
-          ? 'const f=document.createElement("iframe"); f.srcdoc=' +
-            JSON.stringify(details) +
-            ";document.body.append(f)"
-          : 'document.body.insertAdjacentHTML("beforeend",' +
-            JSON.stringify(
-              '<div role="dialog">' +
-                details +
-                '<button onclick="this.parentNode.remove()">关闭</button></div>',
-            ) +
-            ")") +
-      "}</script>";
-    await page.setContent(html);
-    const result = await capture(page, c, { timeout: 5000 });
-    assert(
-      result.includes("Test course description") && result.includes("50%"),
+  // The collector waits for ZJU's pages to settle, so check it alongside the planner.
+  const collector = async (page) => {
+    const details =
+      "<h2>经济法</h2><p>课程简介</p><textarea>Test course description</textarea><p>考核方式 50%</p>";
+    assert(!verified("国际金融学 课程简介", c));
+    assert(!verified("经济法 课程简介 已获得学分", c));
+    for (const type of ["dialog", "frame", "popup"]) {
+      const html =
+        '<div id="kcmc_ECON3028M"><a href="#">经济法</a></div><script>document.querySelector("a").onclick=e=>{e.preventDefault();' +
+        (type === "popup"
+          ? "window.open().document.write(" + JSON.stringify(details) + ")"
+          : type === "frame"
+            ? 'const f=document.createElement("iframe"); f.srcdoc=' +
+              JSON.stringify(details) +
+              ";document.body.append(f)"
+            : 'document.body.insertAdjacentHTML("beforeend",' +
+              JSON.stringify(
+                '<div role="dialog">' +
+                  details +
+                  '<button onclick="this.parentNode.remove()">关闭</button></div>',
+              ) +
+              ")") +
+        "}</script>";
+      await page.setContent(html);
+      const result = await capture(page, c, { timeout: 5000 });
+      assert(
+        result.includes("Test course description") && result.includes("50%"),
+      );
+      console.log(type, "passed");
+    }
+    await page.setContent(
+      "<input id=\"cxnr_1_cx\"><button onclick=\"document.querySelector('output').innerText='EE2661M 计算机网络原理 2.5 学分'\">查询教学班</button><output></output>",
     );
-    console.log(type, "passed");
-  }
-  await page.setContent(
-    "<input id=\"cxnr_1_cx\"><button onclick=\"document.querySelector('output').innerText='EE2661M 计算机网络原理 2.5 学分'\">查询教学班</button><output></output>",
-  );
-  assert.equal((await loadIndex(page, "计算机网络"))[0].code, "EE2661M");
-  const network = JSON.parse(readFileSync("web/pilot.json")).courses.find(
-    (c) => c.code === "OPT2020M",
-  );
-  const fake = {
-    evaluate: page.evaluate.bind(page),
-    request: {
-      get: async () => ({
-        status: () => 200,
-        ok: () => true,
-        headers: () => ({ "content-type": "text/html" }),
-        text: async () =>
-          "<body><textarea>" + network.outline + "</textarea></body>",
-        dispose: async () => {},
-      }),
-    },
+    assert.equal((await loadIndex(page, "计算机网络"))[0].code, "EE2661M");
+    const network = JSON.parse(readFileSync("web/pilot.json")).courses.find(
+      (c) => c.code === "OPT2020M",
+    );
+    const fake = {
+      evaluate: page.evaluate.bind(page),
+      request: {
+        get: async () => ({
+          status: () => 200,
+          ok: () => true,
+          headers: () => ({ "content-type": "text/html" }),
+          text: async () =>
+            "<body><textarea>" + network.outline + "</textarea></body>",
+          dispose: async () => {},
+        }),
+      },
+    };
+    assert((await direct(fake, "fixture", network)).includes("英文课程简介"));
   };
-  assert((await direct(fake, "fixture", network)).includes("英文课程简介"));
+  const other = await browser.newPage();
+  other.setDefaultTimeout(5000);
+  const collecting = collector(other);
+  collecting.catch(() => {}); // reported where it is awaited below
   const err = [];
   page.on("pageerror", (e) => err.push(e));
   await page.route("http://planner.test/**", (route) => {
@@ -196,7 +203,9 @@ try {
   await page.screenshot({ path: "scratch/planner.png" });
   // Build plans for me. A locked course is in every plan offered.
   await page.locator("[data-hold]").first().click();
-  assert((await page.locator("[data-hold]").first().innerText()).includes("🔒"));
+  assert(
+    (await page.locator("[data-hold]").first().innerText()).includes("🔒"),
+  );
   await page.locator("#build").click();
   await page.locator(".planCard").first().waitFor();
   const cards = await page.locator(".planCard").allInnerTexts();
@@ -219,7 +228,9 @@ try {
   assert((await page.locator("#hint").innerText()).includes("no listed time"));
   await page.locator('[data-filter="time"]').selectOption("morning");
   assert.equal(await count(), 1);
-  assert((await page.locator(".finderRow").innerText()).includes("10:00–12:25"));
+  assert(
+    (await page.locator(".finderRow").innerText()).includes("10:00–12:25"),
+  );
   await page.locator('[data-clear="all"]').click();
   await page.locator('[data-filter="department"]').selectOption("电气工程学院");
   assert.equal(await count(), 1);
@@ -302,6 +313,7 @@ try {
   await page.emulateMedia({ media: "print" });
   await page.pdf({ path: "scratch/network.pdf", preferCSSPageSize: true });
   assert.deepEqual(err, []);
+  await collecting;
   console.log("UI, storage, mobile and print passed");
 } finally {
   await browser.close();
