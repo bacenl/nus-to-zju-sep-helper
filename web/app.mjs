@@ -2466,6 +2466,8 @@ function editProfile(tab = "done", frame) {
   box.oninput = () => {
     at = 0;
     results();
+    // On a short screen the results would start below the fold.
+    if (innerHeight < 500) box.scrollIntoView({ block: "start" });
   };
   box.onkeydown = (e) => {
     if (e.isComposing) return;

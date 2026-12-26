@@ -1702,3 +1702,29 @@ article #calc {
     flex: 1 0 100%;
   }
 }
+/* Short screens, such as a page zoomed to 200% or a phone on its side. */
+@media (max-height: 500px) {
+  dialog {
+    height: auto;
+    max-height: 100dvh;
+    margin-block: 0;
+  }
+  /* These would cover the window's own buttons. */
+  dialog .assistOpen {
+    display: none;
+  }
+  #moduleSearch {
+    scroll-margin-top: 66px;
+  }
+  .setupHead h2 {
+    margin-bottom: 4px;
+    font-size: 19px;
+  }
+  .setupNav {
+    margin-top: 10px;
+    padding-block: 6px;
+  }
+  .setupNav button {
+    min-height: 38px;
+  }
+}
