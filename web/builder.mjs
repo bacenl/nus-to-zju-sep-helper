@@ -56,6 +56,7 @@ export function openBuilder(app) {
         {
           ...wishes,
           module: app.module,
+          avoid: app.avoid,
           travel: (picks) =>
             app.trips(picks).reduce((n, t) => n + (t.ok ? 2 : 12), 0),
         },

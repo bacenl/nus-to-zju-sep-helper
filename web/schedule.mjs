@@ -11,10 +11,12 @@ const notForYou = (s) =>
   ({ closed: 10, ask: 1 })[audience(s.audience)?.level] || 0;
 // Classes of a course that differ in when or on which campus they meet. A course with no listed
 // time is still a choice, but the plan reports it as unknown.
-function options(course, sections) {
+function options(course, sections, avoid) {
   const known = sections
     .filter(timed)
-    .toSorted((a, b) => notForYou(a) - notForYou(b));
+    .toSorted(
+      (a, b) => notForYou(a) + 5 * avoid(a) - notForYou(b) - 5 * avoid(b),
+    );
   const all = known.length ? known : sections.slice(0, 1);
   const seen = new Set();
   return (all.length ? all : [{ term: "", meetings: [] }])
@@ -65,7 +67,7 @@ export function repeats(picks, module) {
   return codes.length - new Set(codes).size;
 }
 // Wishes rank plans and never hide one, so the student always sees the closest option.
-function score(picks, { free = [], earliest = 1, module = () => null }) {
+function score(picks, { free = [], earliest = 1, module = () => null, avoid }) {
   const about = describe(picks);
   const early = picks
     .flatMap((p) => p.section.meetings)
@@ -75,22 +77,32 @@ function score(picks, { free = [], earliest = 1, module = () => null }) {
     20 * free.filter((d) => !about.free.includes(d)).length +
     5 * early +
     3 * about.unknown.length +
-    picks.reduce((n, p) => n + 4 * notForYou(p.section), 0) +
+    picks.reduce(
+      (n, p) => n + 4 * notForYou(p.section) + 8 * avoid(p.section),
+      0,
+    ) +
     about.days
   );
 }
 // must: always included. maybe: the plan adds `extra` of these. sectionsOf(course) gives its classes.
+// avoid(section) is true for a class the student can't follow, such as one in Chinese.
 // blocked names pairs of must-haves whose classes always clash.
 export function build(
   { must, maybe = [], extra = 0, sectionsOf },
-  { limit = 4, maxSteps = 60000, travel = () => 0, ...wishes } = {},
+  {
+    limit = 4,
+    maxSteps = 60000,
+    travel = () => 0,
+    avoid = () => false,
+    ...wishes
+  } = {},
 ) {
   const lists = must
-    .map((c) => options(c, sectionsOf(c)))
+    .map((c) => options(c, sectionsOf(c), avoid))
     .sort((a, b) => a.length - b.length);
   const others = maybe
     .filter((c) => !must.includes(c))
-    .map((c) => options(c, sectionsOf(c)));
+    .map((c) => options(c, sectionsOf(c), avoid));
   const blocked = lists.flatMap((a, i) =>
     lists
       .slice(i + 1)
@@ -118,7 +130,11 @@ export function build(
     if (steps > maxSteps) return;
     if (i < lists.length)
       return each(lists[i], picks, (p) => add(i + 1, left, p));
-    if (!left) return void found.push({ picks, score: score(picks, wishes) });
+    if (!left)
+      return void found.push({
+        picks,
+        score: score(picks, { ...wishes, avoid }),
+      });
     for (let j = i - lists.length; j <= others.length - left; j++)
       each(others[j], picks, (p) => add(lists.length + j + 1, left - 1, p));
   };

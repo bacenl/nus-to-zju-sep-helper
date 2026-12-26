@@ -119,3 +119,21 @@ test("a week without a rushed trip comes first", () => {
     [1, 0],
   );
 });
+
+test("prefers the class a student can follow", () => {
+  const at = (day, lang) => ({
+    term: "春夏",
+    lang,
+    meetings: [{ day, start: 1, end: 2 }],
+  });
+  const course = {
+    code: "A",
+    title: "A",
+    sections: [at(0, "zh"), at(1, "en")],
+  };
+  const { plans } = build(
+    { must: [course], sectionsOf: (c) => c.sections },
+    { avoid: (s) => s.lang === "zh" },
+  );
+  assert.equal(plans[0].sections.A, 1);
+});

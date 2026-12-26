@@ -1824,6 +1824,7 @@ $("#build").onclick = () =>
     module: (c) =>
       state.maps[c.code]?.[0] ||
       candidates(c).find((m) => goals.includes(m.code))?.code,
+    avoid: (s) => littleChinese() && unmarked([s]),
     // Worth saying again here for a student who can't follow a class in Chinese.
     inChinese: (c, s) =>
       profile.about.chinese !== "class" &&
