@@ -1,5 +1,6 @@
 // The ZJU guide window: a bus finder and common questions. It adds its own
 // button and window, so removing its two lines in index.html removes it.
+import { mappingAnswer } from "./degrees.mjs";
 import { busesBetween, findAnswers } from "./guide.mjs";
 
 const days = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"];
@@ -80,9 +81,14 @@ function questionsView() {
 
 function listQuestions() {
   const query = body.querySelector("#guideSearch").value;
-  const found = findAnswers(data.guide, query);
+  let found = findAnswers(data.guide, query);
+  // The mapping rules of the student's own faculty lead their topic.
+  const { about } = JSON.parse(localStorage.getItem("nusProfile") || "{}");
+  const own = about?.faculty && mappingAnswer(about);
+  if (!query.trim())
+    found = [...found].sort((a, b) => (b.id === own) - (a.id === own));
   const row = (item) => `<details name="guideQuestion" data-item="${item.id}">
-<summary>${esc(item.q)}</summary>
+<summary>${esc(item.q)}${item.id === own ? " <b>For your faculty</b>" : ""}</summary>
 ${item.a
   .split("\n\n")
   .map((text) => `<p>${esc(text)}</p>`)
