@@ -1,5 +1,6 @@
 import { projection, limit } from "./credits.mjs";
 import { openBuilder } from "./builder.mjs";
+import { backupsFor, openBackups } from "./backup.mjs";
 import { openPack } from "./mapping.mjs";
 import { pdfText, Unreadable } from "./pdf.mjs";
 import {
@@ -77,6 +78,7 @@ let state = JSON.parse(
 state.outlines ??= {};
 state.short ??= [];
 state.locked ??= [];
+state.backups ??= {};
 state.plans ??= [state.picked];
 state.active ??= 0;
 state.names ??= [];
@@ -686,7 +688,7 @@ function render() {
       .map((c) => {
         const s = section(c),
           code = state.maps[c.code]?.[0];
-        return `<div class="pick c${c.i % 6}"><button class="link" data-open="${c.i}">${esc(c.title)}</button><button class="remove" data-toggle="${c.i}" aria-label="Remove ${esc(c.title)} from ${esc(planName())}">×</button>${demo ? "" : `<button class="lock" data-hold="${esc(c.code)}" aria-pressed="${state.locked.includes(c.code)}" title="Keep this course in every plan we build">${state.locked.includes(c.code) ? "🔒 Must have" : "Must have?"}</button>`}<small>${s.meetings.length ? esc(when(s) + " · " + termName(s.term)) : `Time not listed · <button class="text" data-times="${c.i}">Add a time</button>`}</small><small>${esc(c.code)} · <button class="text" data-assoc="${c.i}">${code ? "Maps to " + esc(code) : "Find an NUS match"}</button></small></div>`;
+        return `<div class="pick c${c.i % 6}"><button class="link" data-open="${c.i}">${esc(c.title)}</button><button class="remove" data-toggle="${c.i}" aria-label="Remove ${esc(c.title)} from ${esc(planName())}">×</button>${demo ? "" : `<button class="lock" data-hold="${esc(c.code)}" aria-pressed="${state.locked.includes(c.code)}" title="Keep this course in every plan we build">${state.locked.includes(c.code) ? "🔒 Must have" : "Must have?"}</button>`}<small>${s.meetings.length ? esc(when(s) + " · " + termName(s.term)) : `Time not listed · <button class="text" data-times="${c.i}">Add a time</button>`}</small><small>${esc(c.code)} · <button class="text" data-assoc="${c.i}">${code ? "Maps to " + esc(code) : "Find an NUS match"}</button></small>${demo ? "" : backupLine(c, all)}</div>`;
       })
       .join("") ||
       (localStorage.getItem("hideSteps")
@@ -779,7 +781,7 @@ document.addEventListener(
   "click",
   (e) => {
     const once =
-      "[data-toggle],[data-star],[data-hold],[data-lock],[data-drop],[data-pickmod],[data-must],#newPlan,#copy,#deletePlan,#toast button";
+      "[data-toggle],[data-swap],[data-star],[data-hold],[data-lock],[data-drop],[data-pickmod],[data-must],#newPlan,#copy,#deletePlan,#toast button";
     if (e.detail > 1 && e.target.closest(once)) e.stopImmediatePropagation();
   },
   true,
@@ -969,6 +971,8 @@ document.addEventListener("click", (e) => {
   }
   if (b.plan) usePlan(+b.plan);
   if (b.hold) hold(b.hold);
+  if (b.backups) pickBackup(courses[b.backups]);
+  if (b.swap) swap(courses[b.swap]);
   if (b.steps) {
     if (b.steps === "hide") localStorage.setItem("hideSteps", "1");
     else localStorage.removeItem("hideSteps");
@@ -1025,6 +1029,56 @@ function addPlan(content) {
   state.plans.push(content);
   state.names.push("Plan " + n);
   usePlan(state.plans.length - 1);
+}
+const others = (c) =>
+  courses.filter((x) => x !== c && selected(x)).map((x) => section(x));
+function backupLine(c, all) {
+  const chosen = state.backups[c.code];
+  const other = chosen && courses.find((x) => x.code === chosen.code);
+  const s = other && sectionsOf(other)[chosen.section];
+  if (!s)
+    return `<small><button class="text" data-backups="${c.i}">Pick a backup</button> in case it's full</small>`;
+  const broken =
+    all.some((x) => x !== c && clash(section(x), s)) ||
+    (other !== c && selected(other));
+  return `<small>Backup · <button class="text" data-backups="${c.i}">${esc(other === c ? "another class, " + when(s) : other.title)}</button>${broken ? " <b>no longer fits</b>" : ` · <button class="text" data-swap="${c.i}">Swap in</button>`}</small>`;
+}
+function pickBackup(c) {
+  openBackups({
+    show,
+    esc,
+    when,
+    sectionsOf,
+    course: c,
+    chosen: state.backups[c.code],
+    found: backupsFor({
+      course: c,
+      section: picked()[c.code],
+      others: others(c),
+      courses: courses.filter((x) => x === c || !selected(x)),
+      sectionsOf,
+      modules: (x) => candidates(x).map((m) => m.code),
+    }),
+    choose: (x) => {
+      if (x) state.backups[c.code] = { code: x.course.code, section: x.section };
+      else delete state.backups[c.code];
+      modal.close();
+      save();
+    },
+  });
+}
+// The course that was replaced becomes the backup, so swapping again goes back.
+function swap(c) {
+  const { code, section: i } = state.backups[c.code];
+  const other = courses.find((x) => x.code === code);
+  undoable(`Swapped in ${other.title}.`, () => {
+    const old = picked()[c.code];
+    delete state.backups[c.code];
+    delete picked()[c.code];
+    picked()[code] = i;
+    state.backups[code] = { code: c.code, section: old };
+    save();
+  });
 }
 function hold(code) {
   state.locked = state.locked.includes(code)

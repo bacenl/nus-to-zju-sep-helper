@@ -208,6 +208,10 @@ try {
   );
   await page.screenshot({ path: "scratch/builder.png" });
   await page.locator("#close").click();
+  // A backup keeps the rest of the week free of clashes and can be swapped in.
+  await page.locator("[data-backups]").first().click();
+  assert(await page.locator("#backups").isVisible());
+  await page.locator("#close").click();
   // Filters. 经济法 meets on Monday afternoon, so only the morning class fits.
   const count = () => page.locator(".finderRow").count();
   await page.locator('[data-switch="fits"]').click();
