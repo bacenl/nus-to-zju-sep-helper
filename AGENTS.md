@@ -1,6 +1,6 @@
 # Working on Crossing
 
-Read README.md for the student workflow, docs/design.md for invariants and data boundaries, and docs/update-courses.md before touching live data. The repo has no dependency on a particular coding agent, private skill or chat history.
+Read README.md for the student workflow, docs/design.md for invariants and data boundaries, docs/ui-guide.md before changing how a screen looks, and docs/update-courses.md before touching live data. The repo has no dependency on a particular coding agent, private skill or chat history.
 
 ## Development loop
 

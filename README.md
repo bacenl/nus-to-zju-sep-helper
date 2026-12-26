@@ -2,7 +2,7 @@
 
 Find ZJU classes, compare backup timetables and prepare NUS mapping requests. This is a local planning tool for exchange students. It never enrols you or submits a mapping.
 
-**Start here** · [Student workflow](#plan-your-exchange) · [Collect courses](docs/update-courses.md) · [Rules and design](docs/design.md) · [Update or improve it](CONTRIBUTING.md) · [Developer handover](AGENTS.md)
+**Start here** · [Student workflow](#plan-your-exchange) · [Collect courses](docs/update-courses.md) · [Rules and design](docs/design.md) · [Look and feel](docs/ui-guide.md) · [Update or improve it](CONTRIBUTING.md) · [Developer handover](AGENTS.md)
 
 ## Start on Windows
 
