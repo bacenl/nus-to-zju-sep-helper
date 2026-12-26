@@ -2,12 +2,13 @@ export const days = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"];
 export const terms = { 春: "Spring", 夏: "Summer", 秋: "Autumn", 冬: "Winter" };
 export function parseTime(raw) {
   const clean = raw.replace(/[\s;；]/g, "");
-  // {单周} and {双周} mean odd and even teaching weeks.
+  // {单周} and {双周} mean odd and even teaching weeks. A class can also meet at
+  // other times in each half of the semester, as in 春周四第1,2节；夏周五第3节.
   const pattern =
-    /(?:周|星期)([一二三四五六日天])第([\d,，、-]+)节(?:\{([单双])周\})?/g;
+    /([春夏秋冬]{0,2})(?:周|星期)([一二三四五六日天])第([\d,，、-]+)节(?:\{([单双])周\})?/g;
   if (clean.replace(pattern, "")) return [];
   const items = [];
-  for (const [, day, nums, week] of clean.matchAll(pattern)) {
+  for (const [, term, day, nums, week] of clean.matchAll(pattern)) {
     let periods = [];
     const weeks = { 单: "odd", 双: "even" }[week];
     for (let part of nums.split(/[,，、]/)) {
@@ -19,14 +20,41 @@ export function parseTime(raw) {
     for (let p of periods) {
       let d = "一二三四五六日".indexOf(day.replace("天", "日")),
         last = items.at(-1);
-      if (last?.day === d && last.end + 1 === p && last.weeks === weeks)
+      if (
+        last?.day === d &&
+        last.end + 1 === p &&
+        last.weeks === weeks &&
+        (last.term || "") === term
+      )
         last.end = p;
       else
-        items.push({ day: d, start: p, end: p, ...(weeks ? { weeks } : {}) });
+        items.push({
+          day: d,
+          start: p,
+          end: p,
+          ...(weeks ? { weeks } : {}),
+          ...(term ? { term } : {}),
+        });
     }
   }
-  return items;
+  // The same time in both halves is one meeting.
+  return items.filter((m, i) => {
+    const same =
+      m.term &&
+      items
+        .slice(0, i)
+        .find(
+          (x) =>
+            x.term &&
+            !x.term.includes(m.term) &&
+            ["day", "start", "end", "weeks"].every((k) => x[k] === m[k]),
+        );
+    if (same) same.term += m.term;
+    return !same;
+  });
 }
+// The terms a meeting runs in. Most follow the class.
+export const termOf = (m, section) => m.term || section.term;
 export function clash(a, b) {
   return (
     [...a.term].some((t) => b.term.includes(t)) &&
@@ -34,6 +62,7 @@ export function clash(a, b) {
       b.meetings.some(
         (y) =>
           x.day === y.day &&
+          [...termOf(x, a)].some((t) => termOf(y, b).includes(t)) &&
           x.start <= y.end &&
           y.start <= x.end &&
           // Odd-week and even-week classes never meet.

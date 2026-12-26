@@ -266,3 +266,22 @@ test("filters out any class that starts before ten", () => {
   assert(!matches({ credit: 2 }, at(1, 6), { time: "late" }));
   assert(!matches({ credit: 2 }, at(), { time: "late" }));
 });
+test("times that differ between the two halves of a semester", () => {
+  const split = {
+    term: "春夏",
+    meetings: parseTime("春周四第1,2节；夏周五第6-9节"),
+  };
+  assert.deepEqual(split.meetings, [
+    { day: 3, start: 1, end: 2, term: "春" },
+    { day: 4, start: 6, end: 9, term: "夏" },
+  ]);
+  const thursday = (term) => ({ term, meetings: parseTime("周四第2节") });
+  assert(clash(split, thursday("春")));
+  assert(clash(split, thursday("春夏")));
+  assert(!clash(split, thursday("夏")));
+  assert.deepEqual(parseTime("春周一第11,12节；夏周一第11,12节"), [
+    { day: 0, start: 11, end: 12, term: "春夏" },
+  ]);
+  // Still unplaced when any part of the text is not understood.
+  assert.deepEqual(parseTime("春周四第1节；夏另行通知"), []);
+});

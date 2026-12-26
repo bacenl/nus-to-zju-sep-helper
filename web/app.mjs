@@ -35,6 +35,7 @@ import {
   vocabulary,
   understand,
   parseTime,
+  termOf,
 } from "./core.mjs";
 import { departments, types, headings, englishPart } from "./zju.mjs";
 const $ = (s) => document.querySelector(s),
@@ -286,7 +287,7 @@ const when = (s) =>
   s.meetings
     .map(
       (m) =>
-        `${days[m.day]} ${clock(m)} (period ${span(m)}${m.weeks ? ", " + m.weeks + " weeks only" : ""})`,
+        `${termOf(m, s) === s.term ? "" : termName(m.term) + " "}${days[m.day]} ${clock(m)} (period ${span(m)}${m.weeks ? ", " + m.weeks + " weeks only" : ""})`,
     )
     .join(", ") ||
   s.raw ||
@@ -824,6 +825,7 @@ function render() {
   const blocks = [];
   for (const c of active)
     for (const m of section(c).meetings) {
+      if (!termOf(m, section(c)).includes(term)) continue;
       const same = blocks.find(
         (x) =>
           x.c === c && x.day === m.day && x.start <= m.end && m.start <= x.end,

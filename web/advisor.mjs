@@ -1,6 +1,6 @@
 // What Ask AI can look up and suggest. Everything runs in the browser on the
 // saved catalogue. It has no page code, so it can be tested on its own.
-import { clash, clock, completed, days, findModules } from "./core.mjs";
+import { clash, clock, completed, days, findModules, terms } from "./core.mjs";
 import { assess, ready, related } from "./requirements.mjs";
 import { departments, types } from "./zju.mjs";
 
@@ -33,7 +33,7 @@ const times = (s) =>
   s.meetings
     .map(
       (m) =>
-        `${days[m.day]} ${clock(m)} (period ${m.start}-${m.end}${m.weeks ? ", " + m.weeks + " weeks only" : ""})`,
+        `${m.term && m.term !== s.term ? terms[m.term] + " " : ""}${days[m.day]} ${clock(m)} (period ${m.start}-${m.end}${m.weeks ? ", " + m.weeks + " weeks only" : ""})`,
     )
     .join(", ") ||
   s.raw ||

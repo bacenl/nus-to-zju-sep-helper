@@ -1,5 +1,5 @@
 // Finds days that need a trip between campuses, and a bus for each trip.
-import { campusNames, campusOf, clock, days, starts } from "./core.mjs";
+import { campusNames, campusOf, clock, days, starts, termOf } from "./core.mjs";
 import { busesBetween } from "./guide.mjs";
 
 // picks are { course, section }. Neighbouring classes on one day are compared.
@@ -7,11 +7,14 @@ export function trips(picks, term) {
   const all = picks
     .filter(({ section }) => !term || section.term.includes(term))
     .flatMap(({ course, section }) =>
-      section.meetings.map((m) => ({
-        ...m,
-        course,
-        campus: campusOf(section),
-      })),
+      section.meetings
+        .filter((m) => !term || termOf(m, section).includes(term))
+        .map((m) => ({
+          ...m,
+          terms: termOf(m, section),
+          course,
+          campus: campusOf(section),
+        })),
     )
     .sort((a, b) => a.day - b.day || a.start - b.start);
   const found = [];
@@ -21,6 +24,7 @@ export function trips(picks, term) {
         j > i &&
         x.day === a.day &&
         x.start > a.end &&
+        [...x.terms].some((t) => a.terms.includes(t)) &&
         !(x.weeks && a.weeks && x.weeks !== a.weeks),
     );
     if (!b || !a.campus || !b.campus || a.campus === b.campus) return;
