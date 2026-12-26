@@ -388,6 +388,27 @@ try {
   await page.locator("#toast button").click();
   assert.equal(await page.locator("[data-plan]").count(), 2);
   assert((await page.locator("#plan").innerText()).includes("Backup"));
+  // Another tab adds a plan in front. This one takes it in and stays on its own.
+  await page.evaluate(() => {
+    const key = Object.keys(localStorage).find((k) =>
+      k.startsWith("crossing-"),
+    );
+    const other = JSON.parse(localStorage.getItem(key));
+    other.plans.unshift({});
+    other.names.unshift("From another tab");
+    localStorage.setItem(key, JSON.stringify(other));
+    window.dispatchEvent(new StorageEvent("storage", { key }));
+  });
+  assert.equal(await page.locator("[data-plan]").count(), 3);
+  assert(
+    (await page.locator('#plan [aria-pressed="true"]').innerText()).includes(
+      "Backup",
+    ),
+  );
+  await page.locator('[data-plan="0"]').click();
+  await page.locator("#dropPlan").click();
+  await page.locator("#deletePlan").click();
+  await page.locator("#plan button", { hasText: "Backup" }).click();
   await page.locator("#dropPlan").click();
   await page.locator("#deletePlan").click();
   assert(await page.locator("#dropPlan").isDisabled());

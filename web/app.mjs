@@ -155,12 +155,16 @@ for (const [key, arr] of Object.entries(state.maps)) {
 }
 let goals = completed(localStorage.getItem("targets") || ""),
   scope = "all";
-let profile = JSON.parse(localStorage.getItem("nusProfile") || "{}");
-profile.current ??= [];
-// Older versions also kept modules for after the exchange.
-delete profile.planned;
-profile.must ??= [];
-profile.about ??= {};
+function storedProfile() {
+  const saved = JSON.parse(localStorage.getItem("nusProfile") || "{}");
+  saved.current ??= [];
+  // Older versions also kept modules for after the exchange.
+  delete saved.planned;
+  saved.must ??= [];
+  saved.about ??= {};
+  return saved;
+}
+let profile = storedProfile();
 state.units ??= {};
 // Courses on screen together never share a colour while there are colours left.
 const hues = new Map();
@@ -570,6 +574,23 @@ function save() {
   }
   render();
 }
+// Another tab saved. Take its changes in, or this tab's next save would undo them.
+// This tab stays on the plan it shows, so two tabs can compare two plans.
+window.addEventListener("storage", (e) => {
+  if (![key, "completed", "targets", "nusProfile"].includes(e.key)) return;
+  const stored = JSON.parse(localStorage.getItem(key) || "null");
+  if (!stored) return;
+  const here = stored.names.indexOf(planName());
+  state = stored;
+  if (here >= 0) state.active = here;
+  state.picked = state.plans[state.active];
+  done = completed(localStorage.getItem("completed") || "");
+  goals = completed(localStorage.getItem("targets") || "");
+  profile = storedProfile();
+  // An undo from before that change would wipe it out.
+  $("#toast")?.remove();
+  render();
+});
 // Runs a change that takes something away, then offers to put it back.
 function undoable(message, change) {
   const before = JSON.stringify([state, done, goals, profile]);
