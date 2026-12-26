@@ -1949,7 +1949,13 @@ $("#build").onclick = () =>
             (profile.about.chinese !== "class" && unmarked(sectionsOf(c))
               ? 0
               : 2) +
-            (own.includes(bestMatch(c).m?.code.match(/^[A-Z]+/)[0]) ? 1 : 0),
+            (own.includes(bestMatch(c).m?.code.match(/^[A-Z]+/)[0]) ? 1 : 0) -
+            // A match the student can't take yet is no use.
+            (done.length &&
+            bestMatch(c).m &&
+            assess(bestMatch(c).m, done) === "Missing prerequisites"
+              ? 1.5
+              : 0),
         ]),
       );
       near.sort((a, b) => worth.get(b) - worth.get(a));
