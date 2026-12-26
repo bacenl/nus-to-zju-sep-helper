@@ -2,7 +2,7 @@
 
 Find ZJU classes, compare backup timetables and prepare NUS mapping requests. This is a local planning tool for exchange students. It never enrols you or submits a mapping.
 
-**Start here** · [Student workflow](#plan-your-exchange) · [Collect courses](docs/update-courses.md) · [Rules and design](docs/design.md) · [Update or improve it](CONTRIBUTING.md) · [Developer handover](AGENTS.md)
+**Start here** · [Student workflow](#plan-your-exchange) · [Add a semester](docs/semesters.md) · [Collect courses](docs/update-courses.md) · [Rules and design](docs/design.md) · [Update or improve it](CONTRIBUTING.md) · [Developer handover](AGENTS.md)
 
 ## Start on Windows
 
@@ -18,6 +18,8 @@ node nus.mjs 2026-2027
 Run `node server.mjs` and open [Crossing](http://127.0.0.1:4180/). Stop with Ctrl+C. A ZJU account is needed only to refresh ZJU data. With no NUS download the ZJU timetable still works.
 
 ## Plan your exchange
+
+First choose your **Exchange semester** at the top. **School calendar**, above the timetable, shows its ZJU and NUS dates with links to the official pages. If nobody has collected that semester's courses yet, the app says so.
 
 1. **My NUS modules** is where you say what you have taken. Search by name or code and press the module to add it. To add many at once, paste a list into the search box, or open **Fill it in from my transcript or NUSMods** and paste the whole page. Only module codes are kept. A code we don't recognise is pointed out with the closest real ones. Use the tabs for modules you completed, are taking now, want to map at ZJU, or will take later at NUS. Star a module you must have. Changes save as you make them.
 2. **Find ZJU courses** lists everything. Filter by department, day and time, or open **More filters** for credits, term, course type and teaching language. **Fits my timetable** shows only courses with a class that doesn't clash with your current plan. Classes with no listed time are hidden by these filters, and the page says how many. ☆ saves a course for later without adding it to a plan. **+ Add** puts it in your plan. **My semester plan** shows your selected courses, clashes and the week in clock times. **+ New plan** or **Copy this plan** makes a backup version. On phones, use the **My plan** tab.

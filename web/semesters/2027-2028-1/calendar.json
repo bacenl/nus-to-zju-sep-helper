@@ -1,0 +1,98 @@
+{
+  "terms": [],
+  "sources": [
+    {
+      "from": "ZJU",
+      "title": "浙大校历",
+      "url": "https://ugrs.zju.edu.cn/28218/list.htm",
+      "checked": "2026-12-27",
+      "note": "ZJU has not published its 2027–28 calendar. The 2026–27 one came out on 10 July 2026.",
+      "events": []
+    },
+    {
+      "from": "China public holidays",
+      "title": "国务院办公厅关于2027年部分节假日安排的通知",
+      "url": "https://www.gov.cn/zhengce/zhengceku/202611/content_7085102.htm",
+      "published": "2026-11-05",
+      "checked": "2026-12-27",
+      "note": "ZJU decides which classes move because of these holidays. Dates for 2028 are not announced yet.",
+      "events": [
+        {
+          "start": "2027-09-15",
+          "type": "holiday",
+          "en": "Mid-Autumn Festival",
+          "zh": "中秋节"
+        },
+        {
+          "start": "2027-09-26",
+          "type": "swap",
+          "en": "National working Sunday for the National Day break",
+          "zh": "9月26日（周日）上班"
+        },
+        {
+          "start": "2027-10-01",
+          "end": "2027-10-07",
+          "type": "holiday",
+          "en": "National Day",
+          "zh": "国庆节"
+        },
+        {
+          "start": "2027-10-09",
+          "type": "swap",
+          "en": "National working Saturday for the National Day break",
+          "zh": "10月9日（周六）上班"
+        }
+      ]
+    },
+    {
+      "from": "NUS",
+      "title": "Academic Calendar AY2027/2028",
+      "url": "https://nus.edu.sg/registrar/docs/default-source/calendar/ay2027-2028.pdf",
+      "published": "2026-07-30",
+      "checked": "2026-12-27",
+      "events": [
+        {
+          "start": "2027-08-02",
+          "end": "2027-08-07",
+          "type": "date",
+          "en": "Orientation week"
+        },
+        {
+          "start": "2027-08-09",
+          "end": "2027-11-12",
+          "type": "date",
+          "en": "Semester 1 classes"
+        },
+        {
+          "start": "2027-09-18",
+          "end": "2027-09-26",
+          "type": "break",
+          "en": "Recess week"
+        },
+        {
+          "start": "2027-11-13",
+          "end": "2027-11-19",
+          "type": "date",
+          "en": "Reading week"
+        },
+        {
+          "start": "2027-11-20",
+          "end": "2027-12-04",
+          "type": "exam",
+          "en": "Semester 1 exams"
+        },
+        {
+          "start": "2027-12-05",
+          "end": "2028-01-09",
+          "type": "break",
+          "en": "Vacation"
+        },
+        {
+          "start": "2028-01-10",
+          "type": "date",
+          "en": "Semester 2 classes start"
+        }
+      ]
+    }
+  ]
+}

@@ -31,7 +31,7 @@ Run it once when a new term opens. Run it again with `--fresh` when classes or t
    node to-app.mjs
    ```
 
-   This writes `web/local.json`, which stays on your computer. The file it replaces is kept as `course-data/local.previous.json`. It also lists class times the planner cannot place. Those classes keep their original text.
+   This writes `local.json` in that semester's folder, such as `web/semesters/2026-2027-2/`. It stays on your computer. The file it replaces is kept as `course-data/2026-2027-2.previous.json`. See [Adding or updating a semester](semesters.md). It also lists class times the planner cannot place. Those classes keep their original text.
 
 During a collection, leave the window open and do not sign in to ZJU anywhere else. ZJU appears to allow one session per account. If you get signed out, run the same command again. It resumes where it stopped.
 

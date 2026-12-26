@@ -1,0 +1,53 @@
+# Adding or updating a semester
+
+Each exchange semester is one folder in `web/semesters`. You can add or update one without changing any code. Students choose theirs under **Exchange semester** at the top of the app.
+
+Folder names look like `2027-2028-1`. The last digit is ZJU's own: **1** is autumn and winter, **2** is spring and summer.
+
+| File            | What it holds                                                            | In Git                                         |
+| --------------- | ------------------------------------------------------------------------ | ---------------------------------------------- |
+| `calendar.json` | School dates, each with the page they came from                          | Yes                                            |
+| `local.json`    | Courses you collected. `to-app.mjs` writes it. Only your computer has it | Never                                          |
+| `courses.json`  | Courses shared with everyone. Used when there is no `local.json`         | Only if the maintainer decides to publish them |
+
+A semester can have dates and no courses, or the other way round. The app says what is missing.
+
+## Start a semester
+
+```powershell
+node semesters.mjs 2027-2028-2
+```
+
+This creates the folder with an empty calendar and adds it to the list in the app. Collecting courses does the same by itself.
+
+## Add the courses
+
+One student with a ZJU login can do this while course selection is open. Follow [Updating the course data](update-courses.md). It collects the term ZJU has open and saves it in the right folder. Other semesters are untouched.
+
+Then run `node nus.mjs 2027-2028` for the matching NUS modules. The app holds one NUS year at a time and says so when it differs from the semester on screen.
+
+If the maintainer decides to share the courses, rename `local.json` to `courses.json` and commit that file.
+
+## Add the dates
+
+ZJU publishes one calendar for the whole year on [its calendar page](https://ugrs.zju.edu.cn/28218/list.htm). The 2026–27 one came out on 10 July 2026. NUS keeps its calendars on the [Registrar's site](https://nus.edu.sg/registrar/). China's public holidays come from the State Council each November, for the next calendar year.
+
+Copy the layout of [2026-2027-2/calendar.json](../web/semesters/2026-2027-2/calendar.json).
+
+- **terms** has the first Monday of teaching and the number of teaching weeks for each term. The app uses it for week numbers. Leave it empty until ZJU publishes its calendar.
+- **sources** has one entry for each official page, with its link, the day it was `published` and the day you `checked` it.
+- **events** belong to the source that states them. `type` is `date`, `exam`, `holiday`, `break` or `swap`. Use `swap` for a day that takes another day's classes. `en` is plain English and `zh` is ZJU's wording. Leave out `end` for a single day.
+
+Only add dates you have read on an official page. Leave out anything you can't confirm and say so in `note`. Don't copy last year's dates forward.
+
+## Check it
+
+```powershell
+node semesters.mjs
+```
+
+It lists every semester and explains any mistake, such as a missing link, an impossible date or courses saved in the wrong folder. Reload the app, choose the semester and open **School calendar**.
+
+## What to recheck during a semester
+
+ZJU announces make-up classes for public holidays separately. As of 27 December 2026 it had not done so for Qingming, Labour Day and Dragon Boat Festival 2027. Add them as `swap` events once ZJU does.

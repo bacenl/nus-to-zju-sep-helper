@@ -1,14 +1,17 @@
-// Turns course-data/catalogue.json into web/local.json, the catalogue the planner loads.
+// Turns course-data/catalogue.json into the courses file of its own semester,
+// such as web/semesters/2026-2027-2/local.json. The planner loads it from there.
 //
 //   node to-app.mjs                 convert the latest finished collection
 //   node to-app.mjs --from x.jsonl  convert saved progress, e.g. after a stopped run
 //   node to-app.mjs --out y.json    write somewhere else
 //
-// Works offline. web/local.json is ignored by Git.
+// Works offline. Git ignores every local.json.
 import { existsSync, readFileSync, renameSync, writeFileSync } from "node:fs";
 import { basename } from "node:path";
 import { pathToFileURL } from "node:url";
 import { parseTime } from "./web/core.mjs";
+import { idOf } from "./web/semesters.mjs";
+import { addSemester, writeList } from "./semesters.mjs";
 
 // A few classes list a term twice, like "春夏,夏".
 const seasonsOf = (term) =>
@@ -98,7 +101,6 @@ function main(args) {
     return i < 0 ? undefined : args[i + 1];
   };
   const from = option("--from") || "course-data/catalogue.json";
-  const out = option("--out") || "web/local.json";
   const source = readFileSync(from, "utf8");
   let data;
   if (from.endsWith(".jsonl")) {
@@ -118,7 +120,16 @@ function main(args) {
   } else data = JSON.parse(source);
   if (!data.courses.length) throw Error("No courses in " + from);
   const app = toApp(data);
-  if (existsSync(out)) renameSync(out, "course-data/local.previous.json");
+  const id = idOf(app);
+  const out = option("--out") || `web/semesters/${id}/local.json`;
+  if (!option("--out")) {
+    if (addSemester(id))
+      console.log(
+        `New semester. Add its dates to web/semesters/${id}/calendar.json`,
+      );
+    writeList();
+  }
+  if (existsSync(out)) renameSync(out, `course-data/${id}.previous.json`);
   writeFileSync(out, JSON.stringify(app));
   const classes = app.courses.flatMap((c) => c.sections);
   console.log(

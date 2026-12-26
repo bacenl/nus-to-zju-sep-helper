@@ -2,7 +2,7 @@ import { loadIndex, direct } from "./ingest.mjs";
 import { chromium } from "playwright-core";
 import { capture, verified } from "./outline.mjs";
 import assert from "node:assert/strict";
-import { readFileSync, mkdirSync } from "node:fs";
+import { existsSync, readFileSync, mkdirSync } from "node:fs";
 import { resolve } from "node:path";
 mkdirSync("scratch", { recursive: true });
 process.env.TEMP = process.env.TMP = resolve("scratch");
@@ -67,7 +67,7 @@ try {
   await page.route("http://planner.test/**", (route) => {
     const path =
       new URL(route.request().url()).pathname.slice(1) || "index.html";
-    if (path === "local.json")
+    if (path.endsWith("local.json") || !existsSync("web/" + path))
       return route.fulfill({ status: 404, body: "missing" });
     return route.fulfill({
       body: readFileSync("web/" + path),
@@ -81,6 +81,7 @@ try {
     });
   });
   await page.goto("http://planner.test/");
+  await page.locator(".finderRow").first().waitFor();
   await page.locator("#historyBtn").click();
   const find = page.locator("#moduleSearch");
   const stored = (code) => page.evaluate(code);

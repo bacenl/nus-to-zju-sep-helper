@@ -45,7 +45,7 @@ try {
       });
     const file = "web/" + (name || "index.html");
     // local.json is private, so a hosted copy never has it.
-    if (name === "local.json" || !existsSync(file))
+    if (name.endsWith("local.json") || !existsSync(file))
       return route.fulfill({ status: 404 });
     return route.fulfill({
       body: readFileSync(file),
@@ -71,6 +71,19 @@ try {
   assert.deepEqual(outside, [
     "https://api.nusmods.com/v2/2026-2027/modules/CS9999.json",
   ]);
+  // Another semester keeps its own plans and says when it has no courses.
+  const plan = page.locator("#draft .remove");
+  await page.locator("#close").click();
+  await page.locator("#semester").selectOption("2027-2028-1");
+  await page.getByText("No ZJU courses for Autumn + Winter 2027–28 yet").waitFor();
+  assert.equal(await plan.count(), 0);
+  assert.equal(await page.locator('[data-term="秋"]').count(), 1);
+  await page.locator("#semester").selectOption("2026-2027-2");
+  await plan.first().waitFor();
+  await page.locator("#calendarBtn").click();
+  await page.locator("dialog").getByText("Spring classes start").waitFor();
+  assert.equal(await page.locator(".months table").count(), 5);
+  await page.locator("#close").click();
   // The page's own policy stops anything else.
   assert.equal(
     await page.evaluate(() =>
