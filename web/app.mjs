@@ -1451,12 +1451,13 @@ function mappingPanel(c) {
     html(
       "#matches",
       `<button id="back">← Candidates</button><h3>${esc(m.code + " · " + m.title)}</h3>
-  <p>${esc(m.description)}</p><p>${esc(m.units)} units · <a href="https://nusmods.com/courses/${encodeURIComponent(m.code)}" target="_blank" rel="noreferrer">NUSMods ↗</a></p>
   <h3>Prerequisites</h3><p>Tick courses you completed. Earlier requirements are for reference. Only the direct requirements count for this mapping.</p>
   ${!m.rule && m.prerequisite ? '<button id="fetchTree">Get tick boxes from NUSMods</button>' : ""}
   <div class="tree">${graph(m.rule, [m.code]) || esc(m.prerequisite || "No prerequisites listed.")}</div>
   ${m.rule ? "<details><summary>Full requirement text</summary>" + esc(m.prerequisite) + "</details>" : ""}
-  <p>Preclusions · ${esc(m.preclusion || "None listed")}</p><p id="progress" role="status"></p>
+  <p id="progress" role="status"></p>
+  <h3>About this module</h3><p>${esc(m.description)}</p><p>${esc(m.units)} units · <a href="https://nusmods.com/courses/${encodeURIComponent(m.code)}" target="_blank" rel="noreferrer">NUSMods ↗</a></p>
+  <p>Preclusions · ${esc(m.preclusion || "None listed")}</p>
   <div class="decision"><button id="saveNodes">Save ticks to My NUS modules</button><button class="primary" id="confirm"></button></div>
   <p id="notice">Confirming a mapping does not save your ticks.</p>`,
     );
