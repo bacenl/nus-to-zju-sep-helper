@@ -1,0 +1,28 @@
+{
+  "id": "kai",
+  "seed": 131,
+  "viewport": { "width": 1440, "height": 720 },
+  "patienceMinutes": 25,
+  "hands": { "charsPerSecond": 4, "clickSeconds": 2, "typoRate": 0.05 },
+  "eyes": { "glanceSeconds": 3, "wordsPerSecond": 4, "glanceSharpness": 0.35 },
+  "transcriptMinutes": 6,
+  "transcript": [
+    "EE1111A",
+    "EE2012",
+    "EE2023",
+    "EE2026",
+    "EE2027",
+    "EE2028",
+    "EE2211",
+    "MA1511",
+    "MA1512",
+    "MA1508E",
+    "CS1010E",
+    "GEA1000"
+  ],
+  "transcriptText": "EE1111A Electrical Engineering Principles and Practice I, EE2012 Analytical Methods in Electrical and Computer Engineering, EE2023 Signals and Systems, EE2026 Digital Design, EE2027 Electronic Circuits, EE2028 Microcontroller Programming and Interfacing, EE2211 Introduction to Machine Learning, MA1511 Engineering Calculus, MA1512 Differential Equations for Engineering, MA1508E Linear Algebra for Engineering, CS1010E Programming Methodology, GEA1000 Quantitative Reasoning with Data.",
+  "who": "You are Kai, a Year 3 Electrical Engineering student at NUS, the National University of Singapore. You got a place on exchange at a university in Hangzhou called ZJU for next semester. Your letter says Yuquan. You speak Chinese at home and read it slowly.",
+  "memory": "You took signals, digital design, circuits, the microcontroller one, an intro to machine learning, and a pile of engineering maths. You know most start with EE or MA.",
+  "wants": "You need control systems, communications and power electronics to count for your degree, or you graduate late. You want everything on one campus because you hate buses. You need a second week ready in case a class is full, and the papers your department asks for.",
+  "habits": "You skim and trust yourself. You press buttons fast, read the message afterwards, and test things by trying to break them. You compare options side by side."
+}
