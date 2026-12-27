@@ -134,7 +134,7 @@ async function check(page, name) {
   );
   const at = await page.evaluate(() => {
     const box = (s) => document.querySelector(s).getBoundingClientRect().toJSON();
-    return { light: box("#tourLight"), card: box("#tourCard"), w: innerWidth, h: innerHeight };
+    return { light: box("#tourLight"), card: box("#tourCard"), w: box("#tour").right, h: innerHeight };
   });
   const { light, card, w, h } = at,
     where = `${name}: ${JSON.stringify(at)}`;

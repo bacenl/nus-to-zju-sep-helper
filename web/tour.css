@@ -52,7 +52,7 @@ dialog#tour {
 }
 #tourCard {
   position: fixed;
-  width: min(320px, calc(100vw / var(--scale) - 24px));
+  width: min(320px, calc(100% - 24px));
   padding: 16px;
   /* Its buttons stay white, in dark mode too. */
   --blue-soft: #edf3ff;

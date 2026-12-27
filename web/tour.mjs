@@ -175,7 +175,8 @@ export function quickTour({ ready, begin, show, end }) {
         right: seenAt.right / size,
         bottom: seenAt.bottom / size,
       },
-      w = document.documentElement.clientWidth / size,
+      // Without the strip kept for a scrollbar, which would cover the box.
+      w = box.getBoundingClientRect().width / size,
       h = innerHeight / size,
       pad = 6,
       edge = 12;
