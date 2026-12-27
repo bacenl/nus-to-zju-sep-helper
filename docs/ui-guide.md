@@ -51,7 +51,7 @@ Course colours, given out in this order so neighbours look different:
 ## Words
 
 - One short line of help per section at most. Remove it if the button already says it.
-- Buttons start with a verb: **Add**, **Copy plan**, **Clear all**.
+- Buttons start with a verb: **Add**, **Copy plan**, **Clear filters**.
 - Data sources and disclaimers go behind one **About this data** button. **Only a plan** stays visible.
 
 ## Buttons

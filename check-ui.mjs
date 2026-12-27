@@ -384,7 +384,7 @@ try {
   assert(
     (await page.locator(".finderRow").innerText()).includes("10:00–12:25"),
   );
-  await page.locator('#active [data-clear="all"]').click();
+  await page.locator("#clearFilters").click();
   await page.locator("#moreBtn").click();
   await page.locator("#deptSearch").fill("electrical");
   await page.locator('[data-dept="电气工程学院"]').click();

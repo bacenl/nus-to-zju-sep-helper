@@ -266,6 +266,23 @@ aside > * {
   text-overflow: ellipsis;
   white-space: nowrap;
 }
+#clearFilters {
+  margin-left: auto;
+}
+/* A small laptop has little height, so the bar gives its room to the courses. */
+@media (min-width: 1001px) and (max-height: 800px) {
+  aside {
+    gap: 7px;
+    padding-top: 12px;
+  }
+  #quickFilters {
+    gap: 4px;
+  }
+  #quickFilters button {
+    padding-inline: 8px;
+    font-size: 12.5px;
+  }
+}
 #moreBtn {
   color: white;
   background: var(--ink);

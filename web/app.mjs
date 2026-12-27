@@ -1018,7 +1018,7 @@ function buildFilters() {
   );
   html(
     "#filterBox",
-    `<div class="line"><h3>Filters</h3><button class="text" data-clear="all">Clear all</button></div>
+    `<div class="line"><h3>Filters</h3><button class="text" data-clear="all">Clear filters</button></div>
     ${options.department.length > 1 ? '<label>Department<input id="deptSearch" type="search" placeholder="Type to find a department" autocomplete="off"></label><div id="deptList" role="group" aria-label="Departments"></div>' : ""}
     <div class="filterGrid">${["language", "campus", "day", "time", "credits", "term", "type"].map(select).join("")}</div>
     <div class="chips">${["free", "timed", "outline", "wanted"].map((k) => `<button data-switch="${k}" aria-pressed="false">${switches[k]}</button>`).join("")}</div>
@@ -1322,7 +1322,7 @@ function list() {
         ? ` ${unchecked} in your plan ${unchecked > 1 ? "have" : "has"} no time, so we can't check for clashes with ${unchecked > 1 ? "them" : "it"}.`
         : "") +
       (filters.language
-        ? " ZJU only says “foreign language”, which is usually English, and often leaves it blank. Check with the department."
+        ? " ZJU often leaves the language blank. Ask the department to be sure."
         : ""),
   );
   html(
@@ -1332,11 +1332,9 @@ function list() {
         const name = esc(switches[k] || choices[k][1](filters[k]));
         return `<button data-clear="${k}" aria-label="Remove filter ${name}">${name} ×</button>`;
       })
-      .join("") +
-      (active.length > 1
-        ? '<button class="text" data-clear="all">Clear all</button>'
-        : ""),
+      .join(""),
   );
+  $("#clearFilters").hidden = active.length < 2;
   // The built-in list is tiny. Say so before a student looks for a department.
   const missing =
     filters.campus === "zhoushan"
