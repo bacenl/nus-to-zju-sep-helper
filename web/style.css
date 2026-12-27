@@ -2253,9 +2253,6 @@ article #calc {
     box-shadow: 0 4px 16px #18335b33;
     white-space: nowrap;
   }
-  aside {
-    max-height: calc(100dvh / var(--scale) - 156px);
-  }
   #toast {
     bottom: 74px;
   }
@@ -4353,10 +4350,16 @@ dialog:has(.setupFrame) > :is(#close, .shut) {
   body {
     padding-bottom: 0;
   }
-  main {
+  body > main {
     margin-bottom: 14px;
   }
   main > section {
     padding-bottom: 76px;
+  }
+  /* Beside Ask AI, clear of the courses. */
+  #planOnly {
+    right: 118px;
+    left: auto;
+    transform: none;
   }
 }
