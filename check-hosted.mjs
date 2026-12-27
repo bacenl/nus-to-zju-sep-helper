@@ -83,7 +83,9 @@ try {
   const plan = page.locator("#draft .remove:not([data-steps])");
   await page.locator("#close").click();
   await page.locator("#semester").selectOption("2027-2028-1");
-  await page.getByText("No ZJU courses for Autumn + Winter 2027–28 yet").waitFor();
+  await page
+    .getByText("No ZJU courses for Autumn + Winter 2027–28 yet")
+    .waitFor();
   assert.equal(await plan.count(), 0);
   assert.equal(await page.locator('[data-term="秋"]').count(), 1);
   await page.locator("#semester").selectOption("2026-2027-2");

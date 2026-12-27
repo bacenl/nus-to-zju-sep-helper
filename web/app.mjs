@@ -97,11 +97,16 @@ const esc = (s) =>
 const json = async (name) => (await fetch(name + ".json")).json();
 const saved = new Map();
 const read = (name) => {
-  if (!saved.has(name)) saved.set(name, json(name).catch(() => null));
+  if (!saved.has(name))
+    saved.set(
+      name,
+      json(name).catch(() => null),
+    );
   return saved.get(name);
 };
 // Start every download at once. Each is awaited where it is needed.
-for (const name of ["pilot", "semesters/index", "config", "nus", "trees"]) read(name);
+for (const name of ["pilot", "semesters/index", "config", "nus", "trees"])
+  read(name);
 const pilot = await read("pilot");
 const semesters = (await read("semesters/index")) || [];
 const opened = await openSemester(
@@ -1491,15 +1496,15 @@ function render() {
   $("#source").textContent = !courses.length
     ? ""
     : "ZJU • " +
-    data.date +
-    " • " +
-    courses.length +
-    " courses • " +
-    courses.filter((c) => c.sections.length).length +
-    " with section data. English titles are working translations. Clock times come from ZJU's 2026–27 school calendar. Check times, enrolment and exams in ZJU." +
-    (nus.year && nus.year !== data.year
-      ? " NUS modules are from " + nus.year + ", a different year."
-      : "");
+      data.date +
+      " • " +
+      courses.length +
+      " courses • " +
+      courses.filter((c) => c.sections.length).length +
+      " with section data. English titles are working translations. Clock times come from ZJU's 2026–27 school calendar. Check times, enrolment and exams in ZJU." +
+      (nus.year && nus.year !== data.year
+        ? " NUS modules are from " + nus.year + ", a different year."
+        : "");
 }
 const setup = onboarding({
   dates: semesterDates,
@@ -1575,6 +1580,9 @@ export const planner = () => ({
 // Changes suggested by the chat, applied only after the student presses a button.
 export function applyChange({
   plan,
+  name,
+  add = {},
+  remove = [],
   shortlist = [],
   completed: taken = [],
   targets = [],
@@ -1590,9 +1598,19 @@ export function applyChange({
     state.maps[mapping.zju] = [mapping.nus];
     delete state.legacy[mapping.zju];
   }
-  if (!plan) return save();
-  state.plans.push(plan);
-  usePlan(state.plans.length - 1);
+  Object.assign(state.picked, add);
+  for (const code of remove) delete state.picked[code];
+  // Turn to the season that shows what was just added.
+  const [first] = Object.keys(plan || add);
+  if (first) {
+    const { term: seasons } = section(
+      courses.find((c) => c.code === first),
+      (plan || add)[first],
+    );
+    if (!seasons.includes(term)) term = seasons[0];
+  }
+  if (plan) addPlan(plan, name);
+  else save();
 }
 const modal = $("dialog");
 // English first, then ZJU's full text unchanged with our English beside its headings.
@@ -1973,11 +1991,11 @@ function usePlan(i) {
   state.picked = state.plans[i];
   save();
 }
-function addPlan(content) {
+function addPlan(content, name) {
   let n = state.plans.length + 1;
   while (state.names.includes("Plan " + n)) n++;
   state.plans.push(content);
-  state.names.push("Plan " + n);
+  state.names.push(name && !state.names.includes(name) ? name : "Plan " + n);
   usePlan(state.plans.length - 1);
 }
 const others = (c) =>

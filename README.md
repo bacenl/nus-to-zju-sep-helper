@@ -29,7 +29,7 @@ First choose your **Exchange semester** at the top. **School calendar**, above t
 6. Open **数据通信与计算机网络** for a real bilingual example. **Export outline PDF** opens the print dialog. Choose Save as PDF. Only the course identifiers and course text are included. For missing outlines use **Import ZJU course text** or refresh the catalogue. Notes are private to the browser. No PDFs are created during normal scraping.
    For a real request, open **Mapping pack** under your selected courses. It saves one PDF with the teaching hours, assessment weights and full outline of every course you matched to an NUS module, and says what is missing. You still add your own grades and submit in EduRec.
 
-7. **Send feedback** (bottom left) opens a prefilled public GitHub issue that you check and submit. Until a repository is set in `web/config.json`, it saves to `data/feedback.jsonl` on this computer. **Ask AI** (bottom right) answers questions about the catalogue using your own ChatGPT Plus or Pro plan. It is optional. See [feedback and AI chat](docs/assistant.md).
+7. **Send feedback** (bottom left) opens a prefilled public GitHub issue that you check and submit. Until a repository is set in `web/config.json`, it saves to `data/feedback.jsonl` on this computer. **Ask AI** (bottom right) answers questions about the catalogue using your own ChatGPT Plus or Pro plan, or an API key. It is optional. See [feedback and AI chat](docs/assistant.md).
 
 **ZJU guide** (top right) answers common questions about visas, arriving, ZJU classes and the NUS side, each with its official source. Its **Buses** tab finds buses between campuses that students may board. See [how to update it](docs/guide.md).
 

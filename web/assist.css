@@ -48,6 +48,7 @@
 }
 #assistChat {
   right: 18px;
+  width: min(450px, calc(100vw - 24px));
 }
 .assistHead {
   display: flex;
@@ -106,7 +107,7 @@
   text-decoration: none;
 }
 #assistLog {
-  height: min(380px, calc(100dvh - 370px));
+  height: min(640px, calc(100dvh - 290px));
   min-height: 120px;
   overflow: auto;
   overscroll-behavior: contain;
@@ -130,34 +131,10 @@
   background: #e7f6f1;
   color: #0f674f;
 }
-.assistMsg.card {
-  background: white;
-  border: 1px solid #b9cbee;
-}
-.assistMsg.card strong {
-  display: block;
-}
-.assistMsg.card p {
-  font-size: 13px;
-  margin-top: 4px;
-}
-.assistMsg.card button {
-  margin-top: 10px;
-}
 .assistMsg .link {
   display: inline;
   margin: 0;
   font-size: inherit;
-}
-.assistIdeas {
-  display: grid;
-  gap: 6px;
-  justify-items: start;
-}
-.assistIdeas button {
-  text-align: left;
-  font-weight: 500;
-  color: #174ccb;
 }
 #assistForm {
   display: flex;
@@ -172,10 +149,313 @@
   gap: 8px;
   font-size: 13px;
 }
+#assistKeyBox {
+  margin-top: 12px;
+  font-size: 14px;
+}
+#assistKeyBox summary {
+  cursor: pointer;
+  padding: 5px 0;
+  color: #174ccb;
+}
+#assistKeyBox label {
+  display: block;
+  margin-bottom: 9px;
+}
+#assistKeyBox input {
+  display: block;
+  width: 100%;
+  margin-top: 4px;
+}
+/* The question box grows with the text, up to a few lines. */
+#assist #assistQuestion {
+  field-sizing: content;
+  max-height: 120px;
+  resize: none;
+}
+/* Chat cards */
+.assistMsg.busy {
+  color: #56657d;
+}
+.assistMsg.busy::before {
+  content: "";
+  display: inline-block;
+  width: 9px;
+  height: 9px;
+  margin-right: 9px;
+  border-radius: 50%;
+  background: #2159c9;
+  animation: aiPulse 1s ease-in-out infinite alternate;
+}
+@keyframes aiPulse {
+  to {
+    opacity: 0.2;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .assistMsg.busy::before {
+    animation: none;
+  }
+}
+.aiCard {
+  margin: 0 0 12px;
+}
+.aiCard > strong {
+  display: block;
+  margin-bottom: 8px;
+}
+.aiCard p {
+  font-size: 13px;
+  margin: 6px 0 0;
+}
+.aiCard button {
+  min-height: 36px;
+  padding: 6px 12px;
+  font-size: 13px;
+}
+.aiCourse {
+  background: white;
+  border: 1px solid #dfe6f1;
+  border-left: 5px solid currentColor;
+  border-radius: 12px;
+  padding: 10px 12px;
+  margin-bottom: 8px;
+}
+.aiCourse:hover {
+  background: white;
+}
+.aiCard .aiTitle,
+.aiCard .aiTitle:hover {
+  display: block;
+  min-height: 0;
+  width: 100%;
+  padding: 0;
+  border: 0;
+  background: none;
+  text-align: left;
+  font-size: 14px;
+  color: #192844;
+}
+.aiTitle:hover {
+  text-decoration: underline;
+}
+.aiTitle span {
+  display: block;
+  font-size: 12px;
+  font-weight: 500;
+  color: #56657d;
+}
+.aiCard .aiFacts {
+  color: #56657d;
+  margin-top: 4px;
+}
+.aiNext button {
+  border-radius: 18px;
+  color: #174ccb;
+}
+@media (max-width: 767px) {
+  .aiCard button {
+    min-height: 44px;
+  }
+}
+.aiChips,
+.aiActions,
+.aiChoices,
+.aiTabs {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 5px;
+  margin-top: 7px;
+}
+.aiActions {
+  margin-top: 10px;
+}
+.aiChip {
+  padding: 2px 8px;
+  border-radius: 10px;
+  background: #eef2f8;
+  color: #3b4d69;
+  font-size: 12px;
+}
+.aiChip.good {
+  background: #dff5ec;
+  color: #0f5f49;
+}
+.aiChip.warn {
+  background: #fff0cc;
+  color: #7a4a00;
+}
+.aiChip.bad {
+  background: #fde4e1;
+  color: #9b2318;
+}
+.aiChip.place {
+  background: #e9e4fd;
+  color: #4d3595;
+}
+.aiChoices {
+  flex-direction: column;
+  align-items: stretch;
+}
+.aiChoices button {
+  text-align: left;
+  padding: 10px 13px;
+  background: #edf3ff;
+  border-color: #c9d9f8;
+  color: #174ccb;
+}
+.aiChoices button:hover {
+  background: #dde8ff;
+}
+.aiRow {
+  display: grid;
+  grid-template-columns: auto auto 1fr;
+  gap: 8px;
+  align-items: baseline;
+  padding: 7px 0;
+  border-bottom: 1px solid #e6ecf5;
+}
+.aiCard > .aiRow + button,
+.aiCard > .aiRow + .aiChip,
+.aiCard > p + button {
+  margin-top: 10px;
+}
+.aiTabs {
+  margin: 0 0 8px;
+}
+.aiOption {
+  border: 1px solid #dfe6f1;
+  border-radius: 12px;
+  padding: 12px;
+}
+.aiOption > button {
+  width: 100%;
+  margin-top: 10px;
+}
+.aiHead {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 8px;
+}
+.aiSeasons {
+  display: flex;
+  flex: none;
+}
+.aiSeasons button {
+  padding: 3px 9px;
+  font-size: 12px;
+  border-radius: 0;
+}
+.aiSeasons button:first-child {
+  border-radius: 8px 0 0 8px;
+}
+.aiSeasons button:last-child {
+  border-radius: 0 8px 8px 0;
+  border-left: 0;
+}
+.aiSeasons button[aria-pressed="true"],
+.aiTabs button[aria-pressed="true"] {
+  background: #2159c9;
+  border-color: #2159c9;
+  color: white;
+}
+.aiWeek {
+  display: grid;
+  grid-template-columns: repeat(var(--n), minmax(0, 1fr));
+  grid-template-rows: 22px repeat(13, 21px);
+  gap: 1px 3px;
+  margin-top: 8px;
+}
+.aiWeek > b {
+  grid-row: 1;
+  text-align: center;
+  font-size: 12px;
+  color: #56657d;
+}
+.aiWeek > b.free,
+.aiWeek > i {
+  color: #0e5a3c;
+}
+.aiWeek > i {
+  display: grid;
+  place-items: center;
+  border-radius: 8px;
+  background: #eefaf3;
+  font-size: 12px;
+  font-style: normal;
+}
+.aiCard .aiBlock {
+  display: block;
+  min-height: 0;
+  min-width: 0;
+  padding: 3px 5px;
+  border: 0;
+  border-radius: 6px;
+  overflow: hidden;
+  text-align: left;
+  font-size: 11px;
+  line-height: 1.2;
+}
+/* A thin line at each break between 45-minute periods. */
+.aiCard .aiBlock {
+  background-image: repeating-linear-gradient(
+    transparent 0 20px,
+    #ffffffb0 20px 22px
+  );
+}
+.aiBlock span {
+  display: -webkit-box;
+  overflow: hidden;
+  overflow-wrap: anywhere;
+  hyphens: auto;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+}
+.aiBlock small {
+  font-size: 11px;
+  color: inherit;
+}
+.aiBlock.odd {
+  width: 50%;
+}
+.aiBlock.even {
+  width: 50%;
+  justify-self: end;
+}
+.aiBus {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 9px;
+  padding: 8px 0;
+  border-bottom: 1px solid #e6ecf5;
+  font-size: 13px;
+}
+.aiBus b {
+  font-size: 15px;
+}
+.aiBus small {
+  flex-basis: 100%;
+}
+.aiAnswer {
+  padding: 11px 13px;
+  margin-bottom: 8px;
+  border: 1px solid #dfe6f1;
+  border-left: 5px solid #17805a;
+  border-radius: 12px;
+}
+.aiAnswer a {
+  font-size: 12px;
+}
+.aiWarn {
+  color: #744500;
+}
 /* Make room for the chat beside an open course */
-@media (min-width: 1200px) {
+@media (min-width: 1270px) {
   dialog:has(#assistChat:not([hidden])) {
-    margin-right: 424px;
+    margin-right: 484px;
   }
 }
 /* Leave room to scroll the last row clear of the buttons */

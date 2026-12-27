@@ -1,10 +1,12 @@
-// Feedback storage and the optional ChatGPT connection.
+// Feedback storage and the optional AI connection, by ChatGPT sign-in or API key.
 // Protocol notes and sources are in docs/assistant.md.
 import {
   appendFile,
   mkdir,
   readFile,
   rename,
+  rm,
+  stat,
   writeFile,
 } from "node:fs/promises";
 import {
@@ -16,6 +18,7 @@ import {
 } from "node:crypto";
 import { homedir } from "node:os";
 import { join } from "node:path";
+import { fromCompletions, toCompletions } from "./compatible.mjs";
 
 // Tests may point these at a fake on this computer. Tokens never go elsewhere.
 const local = (value) =>
@@ -44,6 +47,62 @@ const reply = (res, status, body) =>
       "Cache-Control": "no-store",
     })
     .end(JSON.stringify(body));
+
+// ---- Log. Written for the person running the app, in the terminal and a file.
+// Only steps, statuses and error codes. Never tokens, sign-in codes, account
+// details, questions or answers.
+
+const LOG = join(DATA, "crossing.log");
+const safeCode = (v) => (/^[\w.-]{1,80}$/.test(v) ? v : "unrecognised");
+let writing = Promise.resolve();
+export function log(event, detail = {}) {
+  const line = [
+    new Date().toISOString(),
+    event,
+    ...Object.entries(detail).map(([k, v]) => k + "=" + safeCode(String(v))),
+  ].join(" ");
+  console.log(line);
+  writing = writing
+    .then(async () => {
+      await mkdir(DATA, { recursive: true });
+      const size = await stat(LOG).then(
+        (x) => x.size,
+        () => 0,
+      );
+      if (size > 1000000) await rename(LOG, LOG + ".old");
+      await appendFile(LOG, line + "\n");
+    })
+    .catch(() => {});
+  return writing;
+}
+// Every request to OpenAI or a chosen service goes through here, so that failures have a reason.
+async function openai(step, url, options = {}) {
+  const started = Date.now();
+  let res;
+  try {
+    res = await fetch(url, { redirect: "error", ...options });
+  } catch (error) {
+    if (options.signal?.aborted && step === "answer") throw error;
+    log("openai_failed", {
+      step,
+      reason: error.cause?.code || error.name,
+      ms: Date.now() - started,
+    });
+    throw new Problem("unreachable", 502);
+  }
+  log("openai", { step, status: res.status, ms: Date.now() - started });
+  if (res.ok) return res;
+  const body = await res.json().catch(() => ({}));
+  const code = body.error?.code || body.error;
+  const known = typeof code === "string" ? safeCode(code) : null;
+  log("openai_refused", { step, status: res.status, code: known || "none" });
+  if (known === "unsupported_country_region_territory")
+    throw new Problem("region", 403);
+  // The sign-in pages answer some places with a plain refusal and no code.
+  if (!known && res.status === 403) throw new Problem("refused", 403);
+  if (!known && res.status === 401) throw new Problem("signed_out", 401);
+  throw new Problem(known || "openai_error", res.status);
+}
 
 async function readBody(req, limit) {
   const parts = [];
@@ -84,6 +143,13 @@ async function saveFeedback(req) {
 
 // ---- ChatGPT sign-in
 
+// Secrets live outside the project, readable only by this user.
+async function saveSecret(file, value) {
+  await mkdir(TOKENS, { recursive: true, mode: 0o700 });
+  const temp = file + "." + process.pid + ".tmp";
+  await writeFile(temp, JSON.stringify(value), { mode: 0o600 });
+  await rename(temp, file);
+}
 const file = join(TOKENS, "chatgpt.json");
 let account;
 async function load() {
@@ -97,10 +163,7 @@ async function load() {
   return account;
 }
 async function store(next) {
-  await mkdir(TOKENS, { recursive: true, mode: 0o700 });
-  const temp = file + "." + process.pid + ".tmp";
-  await writeFile(temp, JSON.stringify(next), { mode: 0o600 });
-  await rename(temp, file);
+  await saveSecret(file, next);
   account = next;
 }
 // Keep the registration so the next sign-in reuses it.
@@ -109,6 +172,7 @@ const forget = (saved) =>
 
 const pending = new Map();
 async function startLogin(port) {
+  await signingKeys();
   const saved = await load();
   const hostId = saved.hostId || "urn:uuid:" + randomUUID();
   if (!saved.hostId) await store({ ...saved, hostId });
@@ -141,30 +205,34 @@ async function startLogin(port) {
 }
 
 async function tokenRequest(fields) {
-  const res = await fetch(AUTH + "/api/accounts/oauth/token", {
-    method: "POST",
-    redirect: "error",
-    body: new URLSearchParams({ ...fields, resource: RESOURCE }),
-    signal: AbortSignal.timeout(20000),
-  });
-  const body = await res.json().catch(() => ({}));
-  if (!res.ok) {
-    const code = body.error?.code || body.error;
-    throw new Problem(typeof code === "string" ? code : "signin_failed", 502);
-  }
-  return body;
+  const res = await openai(
+    fields.grant_type === "refresh_token" ? "refresh" : "token",
+    AUTH + "/api/accounts/oauth/token",
+    {
+      method: "POST",
+      body: new URLSearchParams({ ...fields, resource: RESOURCE }),
+      signal: AbortSignal.timeout(20000),
+    },
+  );
+  return res.json();
 }
+// Asked for before the student leaves for OpenAI, so that a blocked connection
+// shows up before they type a password.
+const signingKeys = async () =>
+  (
+    await (
+      await openai("keys", AUTH + "/.well-known/jwks.json", {
+        signal: AbortSignal.timeout(20000),
+      })
+    ).json()
+  ).keys;
 
 async function checkIdToken(token, clientId, nonce) {
   const [head, body, signature] = String(token).split(".");
   const read = (part) => JSON.parse(Buffer.from(part, "base64url"));
   const { alg, kid } = read(head);
   const claims = read(body);
-  const res = await fetch(AUTH + "/.well-known/jwks.json", {
-    redirect: "error",
-    signal: AbortSignal.timeout(20000),
-  });
-  const jwk = (await res.json()).keys.find((k) => k.kid === kid);
+  const jwk = (await signingKeys()).find((k) => k.kid === kid);
   const good =
     alg === "RS256" &&
     jwk &&
@@ -268,28 +336,91 @@ async function logout() {
     }).catch(() => {});
 }
 
-// ---- Chat
+// ---- API key. An alternative to signing in, for OpenAI or a compatible service.
 
-async function upstreamProblem(res) {
-  const body = await res.json().catch(() => ({}));
-  const code = body.error?.code;
-  if (code) return new Problem(code, res.status);
-  return new Problem(
-    res.status === 401 ? "signed_out" : "chat_failed",
-    res.status,
-  );
+const KEY_FILE = join(TOKENS, "api-key.json");
+const OPENAI = API + "/v1";
+// OpenAI's own middle choice between ability and cost, checked 27 December 2026.
+const KEY_MODEL = "gpt-6.2-sol";
+let apiKey;
+async function loadKey() {
+  if (apiKey !== undefined) return apiKey;
+  try {
+    apiKey = JSON.parse(await readFile(KEY_FILE, "utf8"));
+  } catch (error) {
+    if (error.code !== "ENOENT" && !(error instanceof SyntaxError)) throw error;
+    apiKey = null;
+  }
+  return apiKey;
 }
+// The key goes to this address and nowhere else, so it must be a safe one.
+function serviceAddress(value) {
+  if (!value) return OPENAI;
+  let url;
+  try {
+    url = new URL(value);
+  } catch {
+    throw new Problem("bad_address");
+  }
+  const here = ["127.0.0.1", "localhost"].includes(url.hostname);
+  if (
+    !(url.protocol === "https:" || (here && url.protocol === "http:")) ||
+    url.username ||
+    url.search ||
+    url.hash
+  )
+    throw new Problem("bad_address");
+  return url.href.replace(/\/+$/, "");
+}
+async function withKey(request) {
+  try {
+    return await request();
+  } catch (error) {
+    if (error.status === 401) throw new Problem("bad_key", 401);
+    throw error;
+  }
+}
+async function saveKey(req) {
+  const body = await readBody(req, 5000);
+  const text = (v) => (typeof v === "string" ? v.trim() : "");
+  const key = text(body.key),
+    url = serviceAddress(text(body.url)),
+    model = text(body.model) || (url === OPENAI ? KEY_MODEL : "");
+  if (!/^[\x21-\x7e]{8,500}$/.test(key)) throw new Problem("bad_key");
+  if (!model || model.length > 200) throw new Problem("model_missing");
+  // Try the key once, so a wrong one is noticed now. This costs nothing.
+  try {
+    await withKey(() =>
+      openai("key", url + "/models", {
+        headers: { Authorization: "Bearer " + key },
+        signal: AbortSignal.timeout(20000),
+      }),
+    );
+  } catch (error) {
+    // Some services have no list of models.
+    if (error.status !== 404) throw error;
+  }
+  const next = { key, url, model };
+  await saveSecret(KEY_FILE, next);
+  apiKey = next;
+  log("key_saved", { service: new URL(url).hostname });
+}
+async function removeKey() {
+  await rm(KEY_FILE, { force: true });
+  apiKey = null;
+  log("key_removed");
+}
+
+// ---- Chat
 
 let modelName;
 async function model(token) {
   if (process.env.CROSSING_CHAT_MODEL) return process.env.CROSSING_CHAT_MODEL;
   if (modelName) return modelName;
-  const res = await fetch(API + "/v1/models", {
+  const res = await openai("models", API + "/v1/models", {
     headers: { Authorization: "Bearer " + token },
-    redirect: "error",
     signal: AbortSignal.timeout(20000),
   });
-  if (!res.ok) throw await upstreamProblem(res);
   const found = (await res.json()).models?.find((m) => m.visibility === "list");
   if (!found) throw new Problem("no_model", 502);
   return (modelName = found.slug);
@@ -299,33 +430,49 @@ async function chat(req, res) {
   const { instructions, input, tools } = await readBody(req, 2000000);
   if (typeof instructions !== "string" || !Array.isArray(input))
     throw new Problem("bad_request");
-  const token = await accessToken();
+  const key = await loadKey();
+  const token = key ? key.key : await accessToken();
+  const question = {
+    model: key ? key.model : await model(token),
+    instructions,
+    input,
+    tools,
+  };
+  const translate = key && key.url !== OPENAI;
   const stop = new AbortController();
   res.on("close", () => stop.abort());
-  const upstream = await fetch(API + "/v1/responses", {
-    method: "POST",
-    redirect: "error",
-    headers: {
-      Authorization: "Bearer " + token,
-      "Content-Type": "application/json",
-    },
-    body: JSON.stringify({
-      model: await model(token),
-      instructions,
-      input,
-      tools,
-      store: false,
-      stream: true,
-      include: ["reasoning.encrypted_content"],
-    }),
-    signal: stop.signal,
-  });
-  if (!upstream.ok) throw await upstreamProblem(upstream);
+  const send = () =>
+    openai(
+      "answer",
+      translate ? key.url + "/chat/completions" : OPENAI + "/responses",
+      {
+        method: "POST",
+        headers: {
+          Authorization: "Bearer " + token,
+          "Content-Type": "application/json",
+        },
+        body: JSON.stringify(
+          translate
+            ? toCompletions(question)
+            : {
+                ...question,
+                store: false,
+                stream: true,
+                include: ["reasoning.encrypted_content"],
+              },
+        ),
+        signal: stop.signal,
+      },
+    );
+  const upstream = await (key ? withKey(send) : send());
   res.writeHead(200, {
     "Content-Type": "text/event-stream",
     "Cache-Control": "no-store",
   });
-  for await (const part of upstream.body) res.write(part);
+  if (translate)
+    for await (const event of fromCompletions(upstream.body))
+      res.write("data: " + JSON.stringify(event) + "\n\n");
+  else for await (const part of upstream.body) res.write(part);
   res.end();
 }
 
@@ -345,17 +492,59 @@ function page(res, status, title, text) {
     );
 }
 
+const HELP = {
+  region: [
+    "ChatGPT isn't available here",
+    "OpenAI doesn't offer this service in the country or region this computer is connecting from. Everything else in Crossing still works.",
+  ],
+  refused: [
+    "OpenAI refused the connection",
+    "This usually means OpenAI doesn't offer its service where this computer is connecting from. Everything else in Crossing still works.",
+  ],
+  unreachable: [
+    "Can't reach OpenAI",
+    "This computer couldn't connect to OpenAI. Check your internet connection, then try again.",
+  ],
+  declined: [
+    "Sign-in cancelled",
+    "You chose not to allow it. Go back to Crossing if you change your mind.",
+  ],
+  signin_expired: [
+    "That sign-in link expired",
+    "Go back to Crossing and press Continue with ChatGPT to start again.",
+  ],
+};
+// The chat panel shows this while the student is still looking at it.
+let lastProblem = "";
+function failurePage(res, error) {
+  const code = error instanceof Problem ? error.code : "internal";
+  lastProblem = safeCode(code);
+  const [title, text] = HELP[code] || [
+    "Sign-in didn't work",
+    "Go back to Crossing and press Continue with ChatGPT to try again.",
+  ];
+  page(
+    res,
+    error.status || 500,
+    title,
+    `${text}</p><p style="font-size:14px;color:#56657d">Reason: ${safeCode(code)} · <a href="/log">See the log</a>`,
+  );
+}
+
 export async function handle(req, res) {
   const url = new URL(req.url, "http://127.0.0.1");
   const route = req.method + " " + url.pathname;
   const port = req.socket.localPort;
   const known = [
     "POST /feedback",
+    "GET /log",
     "GET /chatgpt/login",
     "GET /auth/callback",
     "GET /chatgpt/status",
     "POST /chatgpt/logout",
     "POST /chatgpt/chat",
+    "POST /chatgpt/key",
+    "POST /chatgpt/key/remove",
   ];
   if (!known.includes(route)) return false;
   // Refuse other websites, including ones that point their own name at us.
@@ -373,37 +562,69 @@ export async function handle(req, res) {
           "You're signed in",
           "Close this tab and go back to Crossing. The chat is ready.",
         );
+        log("signed_in");
+        lastProblem = "";
       } catch (error) {
-        page(
-          res,
-          400,
-          error.code === "declined"
-            ? "Sign-in cancelled"
-            : "Sign-in didn't work",
-          "Close this tab, go back to Crossing and press Continue with ChatGPT to try again.",
-        );
+        log("signin_failed", { code: error.code || error.name });
+        failurePage(res, error);
       }
       return true;
     }
-    if (route === "GET /chatgpt/login") {
+    if (route === "GET /chatgpt/login" || route === "GET /log") {
+      // "none" is a link the person opened themselves. Other sites cannot send it.
       const site = req.headers["sec-fetch-site"];
-      if (site && site !== "same-origin") throw new Problem("forbidden", 403);
+      if (site && !["same-origin", "none"].includes(site))
+        throw new Problem("forbidden", 403);
+    }
+    if (route === "GET /log") {
+      await writing;
+      const lines = (await readFile(LOG, "utf8").catch(() => "")).split("\n");
       res
-        .writeHead(302, {
-          Location: await startLogin(port),
+        .writeHead(200, {
+          "Content-Type": "text/plain; charset=utf-8",
           "Cache-Control": "no-store",
-          "Referrer-Policy": "no-referrer",
+          "X-Content-Type-Options": "nosniff",
         })
-        .end();
+        .end(
+          "Crossing log, newest last. It holds no sign-ins, questions or answers.\n\n" +
+            lines.slice(-300).join("\n"),
+        );
+      return true;
+    }
+    if (route === "GET /chatgpt/login") {
+      try {
+        const Location = await startLogin(port);
+        log("signin_started");
+        lastProblem = "";
+        res
+          .writeHead(302, {
+            Location,
+            "Cache-Control": "no-store",
+            "Referrer-Policy": "no-referrer",
+          })
+          .end();
+      } catch (error) {
+        log("signin_failed", { code: error.code || error.name });
+        failurePage(res, error);
+      }
       return true;
     }
     if (req.headers["x-crossing"] !== "app")
       throw new Problem("forbidden", 403);
     if (route === "POST /feedback") reply(res, 200, await saveFeedback(req));
     if (route === "GET /chatgpt/status") {
-      const saved = await load();
+      const saved = await load(),
+        key = await loadKey();
       reply(res, 200, {
+        // Where questions go and which model answers. Never the key itself.
+        ...(key && {
+          key: {
+            service: key.url === OPENAI ? "OpenAI" : new URL(key.url).host,
+            model: key.model,
+          },
+        }),
         signedIn: Boolean(saved.access),
+        problem: lastProblem,
         plan: (saved.scope || "").split(" ").includes(PLAN_SCOPE),
       });
     }
@@ -411,8 +632,21 @@ export async function handle(req, res) {
       await logout();
       reply(res, 200, {});
     }
+    if (route === "POST /chatgpt/key") {
+      await saveKey(req);
+      reply(res, 200, {});
+    }
+    if (route === "POST /chatgpt/key/remove") {
+      await removeKey();
+      reply(res, 200, {});
+    }
     if (route === "POST /chatgpt/chat") await chat(req, res);
   } catch (error) {
+    if (!res.destroyed)
+      log("request_failed", {
+        route: url.pathname.slice(1).replace("/", "."),
+        code: error.code || error.name,
+      });
     if (res.headersSent) res.destroy();
     else
       reply(res, error.status || 502, {
