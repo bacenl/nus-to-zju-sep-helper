@@ -135,7 +135,8 @@ try {
     assert.equal((await about()).year, "Year 3");
     await page.locator('[data-leave="near"]').click();
     await page.waitForFunction(() => !history.state?.window);
-    assert(await page.locator('[data-clear="department"]').isVisible());
+    const near = page.locator('[data-quick="department"]');
+    assert.equal(await near.getAttribute("aria-pressed"), "true");
     // By keyboard, the highlight stays on the button that was pressed.
     const star = page.locator("#results [data-star]").first();
     await star.focus();
@@ -344,16 +345,22 @@ try {
   await page.locator("#close").click();
   // Filters. 经济法 meets on Monday afternoon, so only the morning class fits.
   const count = () => page.locator(".finderRow").count();
-  await page.locator('[data-switch="fits"]').click();
+  await page.locator('[data-quick="fits"]').click();
   assert.equal(await count(), 2);
   assert((await page.locator("#hint").innerText()).includes("no listed time"));
+  await page.locator("#moreBtn").click();
   await page.locator('[data-filter="time"]').selectOption("morning");
+  assert.equal(await page.locator("#showResults").innerText(), "Show 1 course");
+  await page.locator("#showResults").click();
   assert.equal(await count(), 1);
   assert(
     (await page.locator(".finderRow").innerText()).includes("10:00–12:25"),
   );
-  await page.locator('[data-clear="all"]').click();
-  await page.locator('[data-filter="department"]').selectOption("电气工程学院");
+  await page.locator('#active [data-clear="all"]').click();
+  await page.locator("#moreBtn").click();
+  await page.locator("#deptSearch").fill("electrical");
+  await page.locator('[data-dept="电气工程学院"]').click();
+  await page.goBack();
   assert.equal(await count(), 1);
   await page.locator('[data-clear="department"]').click();
   await page.locator("#search").fill("CS2105");
@@ -379,10 +386,21 @@ try {
       () => document.documentElement.scrollWidth <= innerWidth,
     ),
   );
+  // The search box stays in reach far down the list, and each view keeps its place.
+  await page.evaluate(() => scrollTo(0, 1500));
+  const top = await page.evaluate(
+    () => document.querySelector("#search").getBoundingClientRect().top,
+  );
+  assert(top >= 0 && top < 60);
+  await page.locator('#views [data-view="week"]').click();
+  await page.locator('#views [data-view="courses"]').click();
+  assert((await page.evaluate(() => scrollY)) > 1000);
+  await page.locator('#views [data-view="courses"]').click();
+  assert.equal(await page.evaluate(() => scrollY), 0);
   await page.locator('[data-star="0"]').click();
   await page.locator('[data-scope="short"]').click();
   assert.equal(await page.locator(".finderRow").count(), 1);
-  await page.locator('[data-view="week"]').click();
+  await page.locator('#views [data-view="week"]').click();
   await page.locator("#copy").click();
   // A double-click counts once, and a removed course can be put back.
   await page.locator("#draft .remove").first().dblclick();
@@ -435,7 +453,7 @@ try {
   assert(await page.locator("#dropPlan").isDisabled());
   assert.equal(await page.locator("[data-plan]").count(), 1);
   assert.equal(await page.locator(".block").count(), 1);
-  await page.locator('[data-view="courses"]').click();
+  await page.locator('#views [data-view="courses"]').click();
   await page.locator('[data-scope="all"]').click();
   await page.locator('#results [data-assoc="0"]').click();
   await page.locator('[data-review="CS2105"]').first().click();

@@ -11,6 +11,10 @@ const layers = [
   { el: guide, close: () => guide.close() },
   panel("Chat"),
   panel("Feedback"),
+  {
+    el: document.querySelector("#filterBox"),
+    close: () => document.querySelector("#showResults").click(),
+  },
   { el: course, close: () => course.close() },
 ].filter((x) => x.el);
 const isOpen = ({ el }) => (el.tagName === "DIALOG" ? el.open : !el.hidden);

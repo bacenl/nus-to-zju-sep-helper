@@ -240,28 +240,114 @@ aside {
 aside > * {
   flex: none;
 }
-.filterRow {
+#quickFilters {
   display: flex;
   flex-wrap: wrap;
   gap: 6px;
+  margin-top: 8px;
 }
-.filterRow + .filterRow,
-#moreFilters {
-  margin-top: 6px;
-}
-.filterRow select,
-.filterRow button,
+#quickFilters button,
 #active button:not(.text) {
   font-size: 13px;
-  padding: 6px 9px;
+  padding: 6px 12px;
+  border-radius: 99px;
 }
-.filterRow select {
-  flex: 1 1 110px;
-  min-width: 0;
+#quickFilters button {
+  min-height: 34px;
   max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
-.filterRow select[data-filter="department"] {
-  flex-grow: 3;
+#moreBtn {
+  color: white;
+  background: var(--ink);
+  border-color: var(--ink);
+}
+#moreBtn:hover {
+  background: #2b3f63;
+}
+/* An on and off button says which it is without relying on colour. */
+#quickFilters [aria-pressed="true"],
+#filterBox .chips [aria-pressed="true"] {
+  color: white;
+  background: var(--blue);
+  border-color: var(--blue);
+}
+#quickFilters [aria-pressed="true"]::before,
+#filterBox .chips [aria-pressed="true"]::before {
+  content: "✓ ";
+}
+/* Filters take the place of the list, so nothing below jumps around. */
+#filterBox {
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow: auto;
+  margin: 0 -20px;
+  padding: 14px 20px 0;
+  border-top: 1px solid var(--rule);
+}
+#filterBox h3:focus {
+  outline: 0;
+}
+.filtering aside > :is(#quick, #active, #partial, #hint, #results) {
+  display: none;
+}
+#filterBox label {
+  display: block;
+  font-size: 13px;
+  font-weight: 600;
+}
+#filterBox > label {
+  margin-top: 12px;
+}
+#filterBox label :is(select, input) {
+  display: block;
+  width: 100%;
+  margin-top: 4px;
+  font-size: 14px;
+  font-weight: 400;
+}
+#deptList {
+  max-height: 212px;
+  overflow: auto;
+  margin-top: 6px;
+  border: 1px solid var(--rule);
+  border-radius: 10px;
+}
+#deptList button {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+  width: 100%;
+  min-height: 40px;
+  border: 0;
+  border-radius: 0;
+  text-align: left;
+  font-weight: 400;
+}
+#deptList [aria-pressed="true"] {
+  font-weight: 600;
+}
+#deptList p {
+  padding: 12px;
+}
+.filterGrid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 170px), 1fr));
+  gap: 12px;
+  margin: 14px 0;
+}
+.filterEnd {
+  position: sticky;
+  bottom: 0;
+  margin-top: 16px;
+  padding: 10px 0 14px;
+  background: white;
+}
+#showResults {
+  width: 100%;
+  min-height: 44px;
 }
 #active {
   display: flex;
@@ -270,8 +356,7 @@ aside > * {
   gap: 6px;
 }
 #active button:not(.text) {
-  border-radius: 20px;
-  padding: 3px 11px;
+  padding: 4px 11px;
   color: var(--blue);
   background: var(--blue-soft);
   border-color: transparent;
@@ -1363,6 +1448,24 @@ article #calc {
     position: static;
     max-height: none;
   }
+  /* Search and filters stay at the top of the screen while the list scrolls. */
+  #finderBar {
+    position: sticky;
+    top: 0;
+    z-index: 3;
+    margin: 0 -14px;
+    padding: 8px 14px;
+    background: white;
+    border-bottom: 1px solid var(--rule);
+  }
+  #filterBox {
+    position: fixed;
+    inset: 0;
+    z-index: 20;
+    margin: 0;
+    padding: 16px 16px 0;
+    background: white;
+  }
   aside #results {
     overflow: visible;
     margin: 0;
@@ -1437,20 +1540,34 @@ article #calc {
   .star,
   .remove,
   .tabs button,
-  .filterRow button,
+  #quickFilters button,
+  #deptList button,
+  #filterBox select,
+  #filterBox .chips button,
   .planBar > button,
-  .planTools button,
-  .filterRow select {
+  .planTools button {
     min-height: 44px;
+  }
+  /* One line that slides sideways keeps the bar short. */
+  #quickFilters {
+    flex-wrap: nowrap;
+    overflow-x: auto;
+    margin-inline: -14px;
+    padding-inline: 14px;
+    scrollbar-width: none;
+  }
+  #quickFilters button {
+    flex: none;
+    max-width: 260px;
+  }
+  .filterGrid {
+    grid-template-columns: 1fr 1fr;
   }
   #build {
     margin-left: 0;
   }
   .star {
     width: 44px;
-  }
-  .filterRow select[data-filter="department"] {
-    flex-basis: 100%;
   }
   .tabs button {
     padding: 6px;

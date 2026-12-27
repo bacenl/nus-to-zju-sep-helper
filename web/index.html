@@ -39,18 +39,21 @@
         <h2>Find ZJU courses</h2>
         <small id="count" role="status"></small>
       </div>
-      <input
-        id="search"
-        type="search"
-        placeholder="Search by title, code or NUS module"
-        aria-label="Search ZJU courses"
-      />
+      <div id="finderBar">
+        <input
+          id="search"
+          type="search"
+          placeholder="Search by title, code or NUS module"
+          aria-label="Search ZJU courses"
+        />
+        <div id="quickFilters"></div>
+      </div>
+      <div id="filterBox" role="region" aria-label="Filters" hidden></div>
       <div id="quick" class="tabs">
         <button data-scope="all" aria-pressed="true">All courses</button
         ><button data-scope="ready">Possible NUS matches</button
         ><button data-scope="short">Saved</button>
       </div>
-      <div id="filters"></div>
       <div id="active"></div>
       <p id="partial" hidden></p>
       <p id="hint"></p>

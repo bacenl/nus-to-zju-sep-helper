@@ -890,7 +890,7 @@ const choices = {
   campus: ["Any campus", (v) => campusNames[v] + " campus"],
   type: ["Any course type", kind],
   language: [
-    "Any teaching language",
+    "Any language",
     (v) => (v === "either" ? "English or bilingual" : languages[v]),
   ],
 };
@@ -900,6 +900,12 @@ const switches = {
   timed: "Has class times",
   outline: "Has a course outline",
   wanted: "Matches a module I want",
+};
+// One press each, beside the search box. The rest are behind the Filters button.
+const quick = {
+  fits: [true, () => switches.fits],
+  language: ["either", () => choices.language[1]("either")],
+  department: ["near", () => choices.department[1]("near")],
 };
 function buildFilters() {
   const distinct = (values) => [...new Set(values.filter(Boolean))];
@@ -932,30 +938,85 @@ function buildFilters() {
       "general",
     );
   if (options.language.length > 1) options.language.push("either");
+  const labels = {
+    language: "Teaching language",
+    campus: "Campus",
+    day: "Day",
+    time: "Time",
+    credits: "Credits",
+    term: "Term",
+    type: "Course type",
+  };
   const select = (name) => {
     const [any, label] = choices[name];
     // One option filters nothing.
     if (options[name].length < (name === "language" ? 1 : 2)) return "";
-    return `<select data-filter="${name}" aria-label="${any}"><option value="">${name === "department" ? "All departments" : any}</option>${options[
+    return `<label>${labels[name]}<select data-filter="${name}"><option value="">${any}</option>${options[
       name
     ]
-      .map((v) => {
-        return `<option value="${esc(v)}">${esc(label(v))}</option>`;
-      })
-      .join("")}</select>`;
+      .map((v) => `<option value="${esc(v)}">${esc(label(v))}</option>`)
+      .join("")}</select></label>`;
   };
   html(
-    "#filters",
-    `<div class="filterRow">${["department", "language"].map(select).join("")}</div>
-    <div class="filterRow">${["day", "time", "campus"].map(select).join("")}<button data-switch="fits" aria-pressed="false">${switches.fits}</button><button id="moreBtn" aria-expanded="false" aria-controls="moreFilters">More filters</button></div>
-    <div id="moreFilters" hidden><div class="filterRow">${["credits", "term", "type"].map(select).join("")}</div>
-    <div class="filterRow">${["free", "timed", "outline", "wanted"].map((k) => `<button data-switch="${k}" aria-pressed="false">${switches[k]}</button>`).join("")}</div></div>`,
+    "#quickFilters",
+    `<button id="moreBtn" aria-expanded="${!$("#filterBox").hidden}" aria-controls="filterBox"></button>${Object.entries(
+      quick,
+    )
+      .filter(([k, [v]]) => k === "fits" || options[k].includes(v))
+      .map(
+        ([k, [, label]]) =>
+          `<button data-quick="${k}" aria-pressed="false">${esc(label())}</button>`,
+      )
+      .join("")}`,
   );
-  $("#moreBtn").onclick = () => {
-    const open = $("#moreFilters").hidden;
-    $("#moreFilters").hidden = !open;
-    $("#moreBtn").setAttribute("aria-expanded", open);
+  html(
+    "#filterBox",
+    `<div class="line"><h3>Filters</h3><button class="text" data-clear="all">Clear all</button></div>
+    ${options.department.length > 1 ? '<label>Department<input id="deptSearch" type="search" placeholder="Type to find a department" autocomplete="off"></label><div id="deptList" role="group" aria-label="Departments"></div>' : ""}
+    <div class="filterGrid">${["language", "campus", "day", "time", "credits", "term", "type"].map(select).join("")}</div>
+    <div class="chips">${["free", "timed", "outline", "wanted"].map((k) => `<button data-switch="${k}" aria-pressed="false">${switches[k]}</button>`).join("")}</div>
+    <div class="filterEnd"><button id="showResults" class="primary"></button></div>`,
+  );
+  $("#moreBtn").onclick = () => openFilters($("#filterBox").hidden);
+  $("#showResults").onclick = () => openFilters(false);
+  drawDepartments = () => {
+    if (!$("#deptList")) return;
+    const typed = $("#deptSearch").value.trim().toLowerCase();
+    const base = search({
+      text: $("#search").value,
+      scope,
+      ...filters,
+      department: "",
+    });
+    const near = closeTo(profile.about);
+    const label = choices.department[1];
+    html(
+      "#deptList",
+      ["", ...options.department]
+        .filter(
+          (v) =>
+            !typed ||
+            (v && holds((label(v) + " " + v).toLowerCase(), typed)) ||
+            (v && label(v).toLowerCase().includes(typed)),
+        )
+        .map((v) => {
+          const n = !v
+            ? base.length
+            : base.filter((c) =>
+                v === "general"
+                  ? c.type === "通识"
+                  : v === "near"
+                    ? near(c)
+                    : c.department === v,
+              ).length;
+          // Dozens of empty departments only get in the way.
+          if (!n && v && filters.department !== v) return "";
+          return `<button data-dept="${esc(v)}" aria-pressed="${filters.department === v}"><span>${esc(v ? label(v) : "All departments")}</span><small>${n.toLocaleString("en")}</small></button>`;
+        })
+        .join("") || "<p>No department has that name.</p>",
+    );
   };
+  if ($("#deptSearch")) $("#deptSearch").oninput = drawDepartments;
   document.querySelectorAll("[data-filter]").forEach(
     (el) =>
       (el.onchange = () => {
@@ -974,23 +1035,16 @@ function buildFilters() {
         ...filters,
         [name]: "",
       });
-      const near = closeTo(profile.about);
       el.replaceChildren(
-        new Option(name === "department" ? "All departments" : any, ""),
-        ...options[name].flatMap((v) => {
+        new Option(any, ""),
+        ...options[name].map((v) => {
           const n = base.filter((c) =>
-            v === "general"
-              ? c.type === "通识"
-              : v === "near"
-                ? near(c)
-                : matches(c, sectionsOf(c), {
-                    ...filters,
-                    department: "",
-                    [name]: v,
-                  }),
+            matches(c, sectionsOf(c), {
+              ...filters,
+              department: "",
+              [name]: v,
+            }),
           ).length;
-          // Dozens of empty departments only get in the way.
-          if (!n && name === "department" && filters[name] !== v) return [];
           const option = new Option(`${label(v)} (${n})`, v);
           option.disabled = !n && filters[name] !== v;
           return option;
@@ -1002,17 +1056,41 @@ function buildFilters() {
     el.addEventListener("focus", count);
   });
 }
-// Phones show the course list or the plan, not both.
+// Phones show one view at a time and give the filters the whole screen.
+const small = matchMedia("(max-width: 1000px)");
+let drawDepartments = () => {};
+function openFilters(open) {
+  $("#filterBox").hidden = !open;
+  $("#moreBtn").setAttribute("aria-expanded", open);
+  document.body.classList.toggle("filtering", open);
+  for (const el of document.querySelectorAll("header, #views, main section"))
+    el.inert = open && small.matches;
+  if (open) {
+    if ($("#deptSearch")) $("#deptSearch").value = "";
+    drawDepartments();
+    $("#filterBox").scrollTop = 0;
+    $("#filterBox h3").tabIndex = -1;
+    $("#filterBox h3").focus({ preventScroll: true });
+  } else $("#moreBtn").focus({ preventScroll: true });
+}
+// Each view keeps its own place. Pressing the open view again goes to its top.
+const places = {};
 function showView(name) {
+  const was = document.body.dataset.view || "courses";
+  places[was] = scrollY;
   document.body.dataset.view = name;
+  if (small.matches) scrollTo(0, name === was ? 0 : places[name] || 0);
   document
-    .querySelectorAll("[data-view]")
+    .querySelectorAll("#views button")
     .forEach((x) => x.setAttribute("aria-pressed", x.dataset.view === name));
 }
 function restart() {
   shown = 40;
   list();
   $("#results").scrollTop = 0;
+  // On a phone the whole page scrolls, so a new search starts at its first result.
+  const top = $("aside").offsetTop;
+  if (small.matches && scrollY > top) scrollTo(0, top);
 }
 // Say why nothing was found and offer the one press that fixes it.
 // The filters behind a sentence, kept for the button that applies them.
@@ -1118,6 +1196,10 @@ function list() {
   document
     .querySelectorAll("[data-switch]")
     .forEach((b) => b.setAttribute("aria-pressed", filters[b.dataset.switch]));
+  document.querySelectorAll("[data-quick]").forEach((b) => {
+    const k = b.dataset.quick;
+    b.setAttribute("aria-pressed", filters[k] === quick[k][0]);
+  });
   document.querySelectorAll("[data-filter]").forEach((el) => {
     const { filter } = el.dataset;
     el.value = filters[filter];
@@ -1143,12 +1225,14 @@ function list() {
     if (!items.length)
       items = search({ text: meantText, scope, ...beyondNear() });
   }
-  const hidden = active.filter((k) =>
-    $("#moreFilters").querySelector(
-      `[data-filter="${k}"],[data-switch="${k}"]`,
-    ),
-  ).length;
-  $("#moreBtn").textContent = "More filters" + (hidden ? ` (${hidden})` : "");
+  // The one-press filters show on their own buttons, so chips are for the rest.
+  const chips = active.filter((k) => filters[k] !== quick[k]?.[0]);
+  $("#moreBtn").textContent =
+    "Filters" + (chips.length ? ` (${chips.length})` : "");
+  $("#showResults").textContent = items.length
+    ? `Show ${items.length.toLocaleString("en")} ${items.length === 1 ? "course" : "courses"}`
+    : "No courses match";
+  if (!$("#filterBox").hidden) drawDepartments();
   // Say what a time filter leaves out, since many classes have no listed time.
   const untimed = ["day", "time", "timed", "fits", "term"].some(
     (k) => filters[k],
@@ -1196,11 +1280,11 @@ function list() {
   );
   html(
     "#active",
-    active
-      .map(
-        (k) =>
-          `<button data-clear="${k}" aria-label="Remove filter">${esc(switches[k] || choices[k][1](filters[k]))} ×</button>`,
-      )
+    chips
+      .map((k) => {
+        const name = esc(switches[k] || choices[k][1](filters[k]));
+        return `<button data-clear="${k}" aria-label="Remove filter ${name}">${name} ×</button>`;
+      })
       .join("") +
       (active.length > 1
         ? '<button class="text" data-clear="all">Clear all</button>'
@@ -1916,6 +2000,16 @@ document.addEventListener("click", (e) => {
   }
   if (b.switch) {
     filters[b.switch] = !filters[b.switch];
+    restart();
+  }
+  if (b.quick) {
+    const [on] = quick[b.quick];
+    filters[b.quick] =
+      filters[b.quick] === on ? noFilters[b.quick] : on;
+    restart();
+  }
+  if (b.dept != null) {
+    filters.department = b.dept;
     restart();
   }
   if (b.clear) {
