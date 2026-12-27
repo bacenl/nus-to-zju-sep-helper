@@ -373,8 +373,10 @@ aside #results {
   min-height: 220px;
   overflow: auto;
   margin: 0 -20px;
-  padding: 0 20px 70px;
+  padding: 2px 14px 14px;
+  background: #f3f6fa;
   border-top: 1px solid var(--rule);
+  border-radius: 0 0 14px 14px;
   scrollbar-width: thin;
 }
 #more {
@@ -389,29 +391,65 @@ aside #results {
   display: grid;
   grid-template-columns: minmax(0, 1fr) auto;
   gap: 8px 12px;
-  padding: 14px 0;
-  border-bottom: 1px solid var(--rule);
+  margin-top: 10px;
+  padding: 13px 14px 12px;
+  background: white;
+  border: 1px solid var(--rule);
+  border-radius: 12px;
 }
-.meta {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 0 10px;
-  font-size: 12px;
-  color: var(--muted);
+.course.chosen {
+  border-color: #8fb0f0;
+  box-shadow: inset 4px 0 var(--blue);
+}
+.course > :is(.times, .meta) {
+  grid-column: 1/-1;
+}
+.course > .meta {
+  margin-top: -6px;
+}
+.times {
+  color: var(--ink);
+  font-size: 13px;
 }
 .meta b {
-  color: var(--blue);
-}
-.lang {
-  padding: 0 7px;
-  border-radius: 99px;
   font-weight: 600;
-  color: #0f6b4f;
-  background: #e2f5ec;
 }
-.lang.both {
+.badges {
+  grid-column: 1/-1;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 5px;
+}
+.badges:empty {
+  display: none;
+}
+.badge {
+  padding: 1px 9px;
+  border-radius: 99px;
+  font-size: 12px;
+  font-weight: 600;
+  color: #4a5a73;
+  background: #e8edf5;
+}
+.badge.good {
+  color: #0f5f49;
+  background: #d5f2e6;
+}
+.badge.warn {
+  color: #7a4a00;
+  background: #ffecc2;
+}
+.badge.bad {
+  color: #9b2318;
+  background: #fde0dc;
+}
+.badge.info {
   color: #1c478f;
-  background: #deebff;
+  background: #dbe8ff;
+}
+.badge.want {
+  color: #4a2687;
+  background: #e9dcff;
 }
 #matches h3 {
   margin: 14px 0 6px;
@@ -425,40 +463,15 @@ aside #results {
   margin: 12px 0;
   text-align: left;
 }
-.lang.none {
-  color: var(--muted);
-  background: #edf0f5;
-}
-.who {
-  display: table;
-  margin-top: 5px;
-  padding: 1px 8px;
-  border-radius: 6px;
-  font-size: 12px;
-  font-weight: 600;
-  color: #7d430c;
-  background: #fff1da;
-}
-.who.closed {
-  color: #97231f;
-  background: #fde8e6;
-}
-.who.know {
-  color: var(--muted);
-  background: #edf0f5;
-}
 .course .link {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 0 8px;
+  padding-top: 0;
+  font-size: 15px;
 }
 .course .link span + span {
-  font-weight: 500;
-  color: #3b4d69;
-}
-.course em {
-  font-style: normal;
-  color: #8a4f17;
+  margin-left: 8px;
+  font-size: 13px;
+  font-weight: 400;
+  color: var(--muted);
 }
 .actions {
   display: flex;
@@ -493,30 +506,31 @@ aside #results {
   grid-column: 1/-1;
   display: flex;
   flex-wrap: wrap;
-  align-items: baseline;
-  gap: 2px 8px;
+  align-items: center;
+  gap: 4px 8px;
   padding: 7px 11px;
   border-color: transparent;
   background: var(--panel);
   text-align: left;
   font-size: 13px;
 }
-.association span,
-.association small {
+.association > span:first-child {
   font-weight: 400;
-  font-size: 12px;
   color: var(--muted);
 }
-.association small {
-  margin-left: auto;
-}
-.association.none {
+.association.none,
+.association.none:hover {
+  justify-self: start;
+  padding: 2px 0;
+  background: none;
   color: var(--blue);
-  font-weight: 500;
 }
 .association.mapped {
-  background: #e4f5ee;
+  background: #d5f2e6;
   color: #0f5f49;
+}
+.association.mapped > span:first-child {
+  color: inherit;
 }
 
 /* Plan */
@@ -1468,8 +1482,8 @@ article #calc {
   }
   aside #results {
     overflow: visible;
-    margin: 0;
-    padding: 0 0 70px;
+    margin: 0 -14px;
+    padding: 2px 10px 70px;
   }
   body:not([data-view="week"]) main section,
   body[data-view="week"] aside {
@@ -1518,6 +1532,11 @@ article #calc {
   }
   section:not(.noPicks) > :is(#overview, footer) {
     order: 2;
+  }
+  aside {
+    border-width: 0 0 1px;
+    border-radius: 0;
+    margin-inline: -12px;
   }
   section,
   aside #results {
@@ -1575,9 +1594,6 @@ article #calc {
   }
   .candidate {
     display: block;
-  }
-  .association small {
-    margin-left: 0;
   }
   #grid {
     min-width: 0;
@@ -1937,10 +1953,6 @@ dialog h2 + p + .key ~ h3 {
   .planTools svg {
     display: none;
   }
-}
-.finderRow .clashes {
-  display: block;
-  color: #a3271b;
 }
 .skip {
   position: absolute;

@@ -380,34 +380,43 @@ function bestMatch(c) {
   const wanted = all.find((m) => goals.includes(m.code));
   return { wanted, m: wanted || suggested(c)[0] || all[0] };
 }
+// A short coloured label. Colour never carries the meaning alone.
+const badge = (kind, text, title = "") =>
+  `<span class="badge ${kind}"${title ? ` title="${esc(title)}"` : ""}>${esc(text)}</span>`;
+function fitBadge(m) {
+  const status = fitNote(m);
+  const kind = ready(assess(m, done))
+    ? "good"
+    : status === "Missing prerequisites"
+      ? "bad"
+      : status === "Prerequisites not checked" || status === "Already completed"
+        ? ""
+        : "warn";
+  return badge(
+    kind,
+    ({ good: "✓ ", bad: "✕ " }[kind] || "") +
+      (status === "Already completed" ? "You passed this" : status),
+  );
+}
 function mappingRow(c) {
   const code = state.maps[c.code]?.[0];
-  const row = (label, code, title, note, kind = "") =>
-    `<button class="association ${kind}" data-assoc="${c.i}"><span>${label}</span><strong>${esc(code)}${title ? " · " + esc(title) : ""}</strong><small>${esc(note)} ›</small></button>`;
-  if (code)
+  const row = (label, m, badges, kind = "") =>
+    `<button class="association ${kind}" data-assoc="${c.i}"><span>${label}</span><strong>${esc(m.code)}${m.title ? " · " + esc(m.title) : ""}</strong>${badges}</button>`;
+  if (code) {
+    const m = byCode.get(code);
     return row(
-      "Your NUS match · not approved yet",
-      code,
-      byCode.get(code)?.title,
-      ready(assess(byCode.get(code), done))
-        ? goals.includes(code)
-          ? priority(code)
-          : "Change"
-        : done.length &&
-            assess(byCode.get(code), done) === "Missing prerequisites"
-          ? "Missing prerequisites"
-          : "Check prerequisites",
+      "Your match",
+      m || { code },
+      badge("warn", "Not approved yet") + (m && done.length ? fitBadge(m) : ""),
       "mapped",
     );
+  }
   const { wanted, m } = bestMatch(c);
   return m
     ? row(
-        wanted
-          ? "Possible match for a module you want · not approved"
-          : "Possible match · not approved",
-        m.code,
-        m.title,
-        fitNote(m),
+        "Possible match, not approved",
+        m,
+        (wanted ? badge("want", "★ You want this") : "") + fitBadge(m),
       )
     : `<button class="association none" data-assoc="${c.i}">+ Find an NUS match</button>`;
 }
@@ -416,9 +425,17 @@ const otherYear = (s) => !forYear(s.audience, profile.about.year);
 function audienceTag(s) {
   const note = !demo && audience(s.audience);
   if (note && otherYear(s))
-    return `<span class="who" title="${esc(`ZJU says: ${note.zh}. Ask the department whether you may join.`)}">${esc(note.text)}, you're in ${esc(profile.about.year)}</span>`;
+    return badge(
+      "warn",
+      `${note.text}, you're in ${profile.about.year}`,
+      `ZJU says: ${note.zh}. Ask the department whether you may join.`,
+    );
   return note
-    ? `<span class="who ${note.level}" title="${esc(`${note.guess ? "ZJU does not say, but its other courses in this series are for them" : `ZJU says: ${note.zh}`}. ${note.level === "know" ? "" : "Ask the exchange office or the department before you count on this class."}`)}">${esc(note.text)}</span>`
+    ? badge(
+        { closed: "bad", ask: "warn" }[note.level] || "",
+        note.text,
+        `${note.guess ? "ZJU does not say, but its other courses in this series are for them" : `ZJU says: ${note.zh}`}. ${note.level === "know" ? "" : "Ask the exchange office or the department before you count on this class."}`,
+      )
     : "";
 }
 // Courses in the plan that share a time with the class Add would pick.
@@ -427,24 +444,33 @@ function clashNote(c, free) {
   const s = section(c, free);
   const hit = courses.filter((x) => selected(x) && clash(section(x), s));
   if (hit.length)
-    return `<small class="clashes">Clashes with ${hit.map((x) => esc(x.title)).join(", ")}</small>`;
+    return badge(
+      "bad",
+      "✕ Clashes with " + hit.map((x) => x.title).join(", "),
+    );
   const trip = stranded(
     c,
     s,
     courses.filter(selected).map((x) => ({ course: x, section: section(x) })),
   );
   return trip
-    ? `<small class="clashes">No bus in time on ${days[trip.day]} for ${esc((trip.after === c ? trip.before : trip.after).title)}</small>`
+    ? badge(
+        "bad",
+        `✕ No bus in time on ${days[trip.day]} for ${(trip.after === c ? trip.before : trip.after).title}`,
+      )
     : "";
 }
 function card(c) {
   const saved = state.short.includes(c.code);
   // Show the class that Add would pick.
-  const free = selected(c) ? undefined : classFor(c);
+  const s = section(c, selected(c) ? undefined : classFor(c));
   const more = c.sections.length - 1;
   const place = departments[c.department] || c.department;
-  return `<div class="course finderRow ${selected(c) ? "chosen" : ""}"><div class="info"><div class="meta"><b>${esc(c.code)}</b><span>${c.credit} ZJU credits</span>${languageTag(c)}${place ? "<span>" + esc(place) + "</span>" : ""}</div><button class="link" data-open="${c.i}"><span lang="zh">${esc(c.zh)}</span>${c.zh !== c.title ? "<span>" + esc(c.title) + "</span>" : ""}</button><small>${esc(when(section(c, free)) + campus(section(c, free)))}${section(c, free).term?.length === 1 ? ` · <b>${esc(termName(section(c, free).term))} half only</b>` : ""}${more > 0 ? ` · <button class="text" data-times="${c.i}">${more} more ${more > 1 ? "classes" : "class"}</button>` : ""}${c.requires ? " <em>Has ZJU prerequisites</em>" : ""}</small>${clashNote(c, free)}${audienceTag(section(c, free))}</div>
+  return `<div class="course finderRow ${selected(c) ? "chosen" : ""}"><button class="link" data-open="${c.i}"><span>${esc(c.title)}</span>${c.zh !== c.title ? `<span lang="zh">${esc(c.zh)}</span>` : ""}</button>
  <div class="actions"><button class="star" data-star="${c.i}" aria-pressed="${saved}" title="${saved ? "Remove from saved" : "Save for later"}" aria-label="${saved ? "Unsave" : "Save"} ${esc(c.title)}">${saved ? "★" : "☆"}</button>${toggle(c)}</div>
+ <p class="times" title="${esc(when(s))}">${esc(shortWhen(s))}${more > 0 ? ` · <button class="text" data-times="${c.i}">${more} more ${more > 1 ? "classes" : "class"}</button>` : ""}</p>
+ <small class="meta"><b>${esc(c.code)}</b> · ${c.credit} ZJU credits, <span title="A rough guess. NUS decides.">about ${range(roughly(c.credit))} NUS units</span>${place ? " · " + esc(place) : ""}</small>
+ <div class="badges">${clashNote(c, selected(c) ? undefined : classFor(c))}${audienceTag(s)}${s.meetings.length ? "" : badge("warn", "No time listed", "We can't check this course for clashes.")}${languageTag(c)}${s.term?.length === 1 ? badge("", termName(s.term) + " half only") : ""}${c.requires ? badge("warn", "Has ZJU prerequisites") : ""}</div>
  ${mappingRow(c)}</div>`;
 }
 const outline = (c) => state.outlines[c.code] || c.outline || "";
@@ -501,6 +527,18 @@ const when = (s) =>
     .join(", ") ||
   (s.raw && s.raw + " · can't check clashes") ||
   "No time listed, can't check clashes";
+// The same without period numbers and repeated words, for cards.
+const shortWhen = (s) =>
+  s.meetings
+    .map(
+      (m) =>
+        `${termOf(m, s) === s.term ? "" : termName(m.term) + " "}${days[m.day]} ${clock(m)}${m.weeks ? ` ${m.weeks} weeks` : ""}`,
+    )
+    .concat(campusOf(s) ? campusNames[campusOf(s)] : [])
+    .concat(campusOf(s) && away(s) ? "in another city" : [])
+    .join(" · ") ||
+  s.raw ||
+  "No time listed";
 const span = (m) => (m.start === m.end ? m.start : m.start + "–" + m.end);
 const toggle = (c) => {
   const on = selected(c),
@@ -853,10 +891,18 @@ function languageTag(c) {
   // ZJU leaves most classes unmarked, which students read as an oversight here.
   if (!v)
     return !demo && c.sections.length
-      ? '<span class="lang none" title="ZJU marks classes taught in English or bilingually. This one has no mark, so expect Chinese and check with the department.">Probably in Chinese</span>'
+      ? badge(
+          "",
+          "Probably in Chinese",
+          "ZJU marks classes taught in English or bilingually. This one has no mark, so expect Chinese and check with the department.",
+        )
       : "";
   const all = c.sections.every((s) => s.teachingMode?.includes(v));
-  return `<span class="lang ${v === "双语" ? "both" : ""}" title="${languageNote[v]}">${all ? "" : "Some classes "}${v === "全外文" && c.department?.includes("外国语") ? "in a foreign language" : all ? languages[v] : languages[v].toLowerCase().replace("english", "English")}</span>`;
+  return badge(
+    v === "双语" ? "info" : "good",
+    `${all ? "" : "Some classes "}${v === "全外文" && c.department?.includes("外国语") ? "in a foreign language" : all ? languages[v] : languages[v].toLowerCase().replace("english", "English")}`,
+    languageNote[v],
+  );
 }
 const choices = {
   department: [
@@ -905,7 +951,7 @@ const switches = {
 const quick = {
   fits: [true, () => switches.fits],
   language: ["either", () => choices.language[1]("either")],
-  department: ["near", () => choices.department[1]("near")],
+  department: ["near", () => "Near my degree"],
 };
 function buildFilters() {
   const distinct = (values) => [...new Set(values.filter(Boolean))];
