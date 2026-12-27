@@ -978,6 +978,9 @@ aside #results {
   border-radius: 9px;
   background: var(--blue);
 }
+#unitsLine {
+  display: none;
+}
 /* Before the first course the steps and an empty week are enough. */
 .noPicks > :is(.courseHead, #overview) {
   display: none;
@@ -1776,6 +1779,22 @@ article #calc {
   }
   section:not(.noPicks) > :is(#overview, footer) {
     order: 2;
+  }
+  section:not(.noPicks) > #unitsLine {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    min-height: 44px;
+    margin-bottom: 8px;
+    border: 0;
+    color: #123a7d;
+    background: #dfeaff;
+  }
+  #unitsLine b {
+    white-space: nowrap;
+  }
+  #unitsLine .meter {
+    flex: 1;
   }
   aside {
     border-width: 0 0 1px;

@@ -429,6 +429,8 @@ try {
   await page.locator('[data-scope="short"]').click();
   assert.equal(await page.locator(".finderRow").count(), 1);
   await page.locator('#views [data-view="week"]').click();
+  // The units show near the top, not only after every course.
+  assert((await page.locator("#unitsLine").boundingBox()).y < 500);
   await menu("copy");
   // A double-click counts once, and a removed course can be put back.
   await page.locator("#draft .remove").first().dblclick();

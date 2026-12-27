@@ -3130,7 +3130,12 @@ function renderOverview(all) {
   $("#packBtn").onclick = () => mappingPack(all);
   $("#priorities").onclick = () =>
     offer ? details(offer.c, 2) : editProfile("goals");
-  $("#credits").onclick = () => creditDialog(all);
+  // On a phone the cards above come after every course, so the total repeats up here.
+  html(
+    "#unitsLine",
+    `<b>${units} / ${limit} NUS units ›</b><span class="meter"><i style="width:${most}%"></i></span>`,
+  );
+  $("#credits").onclick = $("#unitsLine").onclick = () => creditDialog(all);
 }
 function creditDialog(all) {
   const units = { ...state.units },
