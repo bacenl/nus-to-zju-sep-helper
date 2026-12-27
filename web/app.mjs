@@ -222,9 +222,10 @@ function closeTo(about) {
     (own.length > 0 &&
       candidates(c).some((m) => own.includes(m.code.match(/^[A-Z]+/)[0])));
 }
-function closerFirst(list) {
+function closerFirst(list, most = Infinity) {
   const own = mine();
-  const at = (m) => (own.has(m.code.match(/^[A-Z]+/)[0]) ? 0 : 1);
+  const at = (m) =>
+    own.has(m.code.match(/^[A-Z]+/)[0]) && topic(m.title).size <= most ? 0 : 1;
   return list.toSorted((a, b) => at(a) - at(b));
 }
 // Modules whose title a course mostly covers, not just one word of a longer one.
@@ -306,6 +307,10 @@ function titlePool(c) {
   );
 }
 function candidates(c) {
+  // The student's own subject comes first, unless its title says much more than
+  // the course does. Japanese Ⅱ is Japanese 2, not a history of the empire.
+  const own = (list) =>
+    closerFirst(list, list.length ? topic(list[0].title).size + 1 : 0);
   const part = partOf(c.title);
   const otherPart = (m) => +(part > 0 && partOf(m.title) !== part);
   if (!suggestions.has(c.code))
@@ -328,7 +333,7 @@ function candidates(c) {
       ...orderedTargets().filter(
         (code) => byCode.has(code) && related(c, byCode.get(code)),
       ),
-      ...closerFirst(suggestions.get(c.code).filter((m) => suits(c, m))).map(
+      ...own(suggestions.get(c.code).filter((m) => suits(c, m))).map(
         (m) => m.code,
       ),
     ]),
