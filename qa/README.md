@@ -52,6 +52,8 @@ All are invented. Each file also holds their habits, goal, patience and the modu
 
 Each session folder in qa/runs has screenshots, `trace.jsonl` with every action and thought, `exit.json` with parting words, any exported PDF, and `metrics.json`. Metrics come from the app's saved state, not from what the student claims: how many completed modules got in and how many are correct, courses, plans, mappings, PDFs, and when each first happened.
 
+[commits.md](commits.md) lists every commit by feature and how to merge or undo it. [revamp.md](revamp.md) ranks what is left for a bigger redesign.
+
 [triage.md](triage.md) turns a trace into at most eight issues, each citing steps, and drops complaints caused by the persona or the simulation.
 
 ## Issues
