@@ -354,9 +354,9 @@ aside {
   display: flex;
   flex-direction: column;
   gap: 10px;
-  /* One height, whatever a search finds. */
-  height: calc(100dvh / var(--scale) - 106px);
-  min-height: 420px;
+  /* One height, whatever a search finds, down to the bottom of the window. */
+  height: calc(100dvh / var(--scale) - 28px);
+  min-height: 300px;
   padding-bottom: 0;
 }
 aside > * {
@@ -374,10 +374,16 @@ aside > * {
   min-height: 34px;
   margin-top: 8px;
 }
+/* One line that slides sideways when it doesn't fit, so the courses keep their room. The
+   space at the ends is for a focus ring and for the fade that says there is more. */
 .quicks {
   flex: 1;
-  flex-wrap: wrap;
   min-width: 0;
+  margin: -4px 0 -4px -6px;
+  padding: 4px 20px 4px 6px;
+  overflow-x: auto;
+  scrollbar-width: none;
+  mask-image: linear-gradient(90deg, #000 calc(100% - 20px), transparent);
 }
 #quickFilters button,
 #active button:not(.text) {
@@ -386,8 +392,9 @@ aside > * {
   border-radius: 99px;
 }
 #quickFilters button {
+  flex: none;
   min-height: 34px;
-  max-width: 100%;
+  max-width: 260px;
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
@@ -529,7 +536,7 @@ aside > * {
 }
 aside #results {
   flex: 1 1 auto;
-  min-height: 220px;
+  min-height: 0;
   overflow: auto;
   margin: 0 -20px;
   padding: 2px 14px 14px;
@@ -2436,17 +2443,9 @@ article #calc {
   #quickFilters {
     min-height: 44px;
   }
-  /* One line that slides sideways keeps the bar short. */
   .quicks {
-    flex-wrap: nowrap;
-    overflow-x: auto;
     margin-left: -14px;
     padding-left: 14px;
-    scrollbar-width: none;
-  }
-  #quickFilters button {
-    flex: none;
-    max-width: 260px;
   }
   .filterGrid {
     grid-template-columns: 1fr 1fr;
