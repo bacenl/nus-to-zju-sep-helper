@@ -19,6 +19,7 @@ import {
   ready,
   related,
   topic,
+  plainLanguage,
   closest,
 } from "./requirements.mjs";
 import {
@@ -329,9 +330,13 @@ function titlePool(c) {
 }
 function candidates(c) {
   // The student's own subject comes first, unless its title says much more than
-  // the course does. Japanese Ⅱ is Japanese 2, not a history of the empire.
+  // the course does. A language class allows no extra word: Chinese Ⅱ is Chinese 2,
+  // not Chinese Politics.
   const own = (list) =>
-    closerFirst(list, list.length ? topic(list[0].title).size + 1 : 0);
+    closerFirst(
+      list,
+      list.length ? topic(list[0].title).size + !plainLanguage(c.title) : 0,
+    );
   const part = partOf(c.title);
   const otherPart = (m) => +(part > 0 && partOf(m.title) !== part);
   if (!suggestions.has(c.code))

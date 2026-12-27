@@ -108,6 +108,7 @@ import {
   linkVersions,
   met,
   closest,
+  plainLanguage,
   related,
   partOf,
 } from "./web/requirements.mjs";
@@ -129,6 +130,12 @@ test("CS4243 nested alternative and count", () => {
     ]),
     "Check preclusion",
   );
+});
+test("a plain language class is told apart from courses about a country", () => {
+  for (const t of ["Chinese (B) Ⅱ", "French Ⅳ", "Japanese 2"])
+    assert(plainLanguage(t), t);
+  for (const t of ["Chinese Politics", "Spanish Grammar", "Contract Law"])
+    assert(!plainLanguage(t), t);
 });
 test("duplicate names, missing legacy code, preserved outlines", () => {
   const a = parseListing(

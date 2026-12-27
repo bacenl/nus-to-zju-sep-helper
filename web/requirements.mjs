@@ -210,6 +210,16 @@ export function topic(title) {
   }
   return topics.get(title);
 }
+// A class in a language and nothing more, such as Chinese (B) Ⅱ or French 2.
+const tongues = new Set(
+  "Arabic Chinese English French German Hindi Indonesian Italian Japanese Korean Malay Portuguese Russian Spanish Tamil Thai Vietnamese"
+    .split(" ")
+    .map((name) => [...topic(name)][0]),
+);
+export function plainLanguage(title) {
+  const about = [...topic(title)];
+  return about.length === 1 && tongues.has(about[0]);
+}
 // Which part of a series a title names: 2 for "Quantum Mechanics II", else 0.
 export function partOf(title) {
   const end = title.trim().match(/(?:^|\s)(I{1,3}|IV|V|[1-5])$|([Ⅰ-Ⅴ])$/);
