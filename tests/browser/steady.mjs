@@ -557,6 +557,7 @@ async function check([width, height]) {
     await page.setViewportSize({ width, height });
   }
   const before = await measure(page);
+  await page.locator("#historyBtn").click();
   await Promise.all([
     page.waitForEvent("load"),
     page.locator("#semester").selectOption({ index: 1 }),

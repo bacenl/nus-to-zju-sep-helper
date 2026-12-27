@@ -175,7 +175,7 @@ async function savedWork() {
   await page.reload();
   await ready(page);
   assert.equal(await page.locator("#draft .pick").count(), 3);
-  assert.equal(await page.locator("#semester").inputValue(), "2026-2027-2");
+  assert.equal(await page.evaluate(() => document.body.dataset.semester), "2026-2027-2");
   instead = {};
   step("failed downloads and a newer semester");
 

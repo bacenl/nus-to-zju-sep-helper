@@ -191,6 +191,9 @@ const opened = await openSemester(
   localStorage.getItem("semester"),
   read,
 );
+document.body.dataset.semester = opened.id;
+// Without courses, the page says which semester has some.
+const stocked = opened.data ? opened : await openSemester(semesters, "", read);
 const { repo, chat: pageChat } = (await read("config")) || {};
 // A semester nobody has collected yet opens with no courses.
 const data = opened.data || { ...semester(opened.id), courses: [] };
@@ -1707,7 +1710,7 @@ function list() {
   if (!courses.length)
     html(
       "#results",
-      `<div class="empty"><h3>No ZJU courses for ${esc(semester(opened.id).name)} yet</h3><p>Nobody has added them. One student with a ZJU login can collect them for everyone. The steps are in ${repo ? `<a href="https://github.com/${esc(repo)}/blob/main/docs/semesters.md" target="_blank" rel="noopener">the semester guide</a>` : "<b>docs/semesters.md</b>, which comes with the app"}.</p><p>Until then you can add your NUS modules, or choose another semester at the top.</p></div>`,
+      `<div class="empty"><h3>No ZJU courses for <span lang="zh">${esc(semester(opened.id).name)}</span> yet</h3>${stocked.data ? `<p>To see <span lang="zh">${esc(semester(stocked.id).name)}</span> instead, open <b>My profile</b> and change <b>Exchange semester</b>.</p><button class="primary" data-semester>Change it in My profile</button>` : ""}<p>Nobody has added this semester yet. One student with a ZJU login can collect it for everyone. The steps are in ${repo ? `<a href="https://github.com/${esc(repo)}/blob/main/docs/semesters.md" target="_blank" rel="noopener">the semester guide</a>` : "<b>docs/semesters.md</b>, which comes with the app"}.</p></div>`,
     );
   if ($("#more"))
     $("#more").onclick = (e) => {
@@ -2728,6 +2731,10 @@ document.addEventListener("click", (e) => {
     save();
   }
   if (b.profile) editProfile(b.profile);
+  if ("semester" in b) {
+    editProfile();
+    $("#semester").focus();
+  }
   if ("wants" in b) $("#wantSearch").focus();
   if (b.setup) setup.resume();
   if (b.help) {
@@ -3307,19 +3314,6 @@ $("#dropPlan").onclick = () => {
   };
 };
 $("#historyBtn").onclick = () => editProfile();
-html(
-  "#semester",
-  // Always by date. Choosing one never changes the order.
-  [...new Set([opened.id, ...semesters])]
-    .sort()
-    .map((id) => `<option value="${id}">${semester(id).name}</option>`)
-    .join(""),
-);
-$("#semester").value = opened.id;
-$("#semester").onchange = (e) => {
-  localStorage.setItem("semester", e.target.value);
-  location.reload();
-};
 // Waits for a pause in typing. The old results stay until the new ones are ready.
 let typing;
 $("#search").oninput = () => {
@@ -3655,7 +3649,11 @@ function editProfile(tab = "goals", frame) {
       years.map((y) => [y, y]),
       about.year,
     ),
-  )}${[...mine, ""].map((d, i) => (i && !d ? `<label id="moreDegree">Second degree or minor<select data-about="degree" data-n="${i}"><option value="">None</option>${degreeOptions(esc, mine)}</select></label>` : `<label>${i ? "Second degree or minor" : "Degree"}<select data-about="degree" data-n="${i}"><option value="">${i ? "None" : "Choose"}</option>${d ? `<option selected>${esc(d)}</option>` : ""}${degreeOptions(esc, mine)}</select></label>`)).join("")}${pick("campus", "ZJU campus", from([...Object.entries(homes), ["unsure", "Not sure yet"]], about.campus))}</div>`
+  )}<label>Exchange semester<select id="semester">${from(
+    // Always by date. Choosing one never changes the order.
+    [...new Set([opened.id, ...semesters])].sort().map((id) => [id, semester(id).name]),
+    opened.id,
+  )}</select></label>${[...mine, ""].map((d, i) => (i && !d ? `<label id="moreDegree">Second degree or minor<select data-about="degree" data-n="${i}"><option value="">None</option>${degreeOptions(esc, mine)}</select></label>` : `<label>${i ? "Second degree or minor" : "Degree"}<select data-about="degree" data-n="${i}"><option value="">${i ? "None" : "Choose"}</option>${d ? `<option selected>${esc(d)}</option>` : ""}${degreeOptions(esc, mine)}</select></label>`)).join("")}${pick("campus", "ZJU campus", from([...Object.entries(homes), ["unsure", "Not sure yet"]], about.campus))}</div>`
   }
   ${asksDone ? waysToAdd() : `<${frame ? "div" : "dialog"} id="bulk" aria-label="Import from transcript" ${frame ? "hidden" : ""}>
   ${frame ? "" : '<div class="line"><h2>Import from transcript</h2><button type="button" id="closeImport" aria-label="Close">×</button></div>'}
@@ -3990,6 +3988,11 @@ function editProfile(tab = "goals", frame) {
     }
   };
   if (!frame) {
+    // Each semester has its own courses and schedules, so the page opens again.
+    $("#semester").onchange = (e) => {
+      localStorage.setItem("semester", e.target.value);
+      location.reload();
+    };
     $("#store").onclick = () => closeTop();
     $("#importBtn").onclick = () => {
       $("#bulkAdd").textContent = "Add to " + lists[importsTo()].label;

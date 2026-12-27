@@ -187,7 +187,7 @@ ${parts.length ? `<ul class="parts">${parts.join("")}</ul><p class="private">${i
     }
     if (content.s !== app.semester)
       return {
-        problem: `This link is for ${semester(content.s).name}. Open that semester at the top first, then paste it again.`,
+        problem: `This link is for ${semester(content.s).name}. Change Exchange semester in My profile first, then paste it again.`,
       };
     const { plans } = resolveShare(content, {
       state: app.now().state,

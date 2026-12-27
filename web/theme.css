@@ -125,7 +125,6 @@ header #themeBtn svg {
   display: none;
 }
 @media (max-width: 660px) {
-  /* The moon's room comes from the gaps, so the semester still shows in full. */
   header {
     column-gap: 4px;
   }
@@ -151,12 +150,6 @@ header #themeBtn svg {
     box-shadow:
       0 0 0 1px var(--line),
       0 4px 16px #000000a6;
-  }
-}
-@media (max-width: 380px) {
-  header #semester {
-    padding-inline: 4px;
-    font-size: max(11.5px, calc(11px / var(--scale)));
   }
 }
 /* The name is hidden this narrow, so the moon fits in the first row. */

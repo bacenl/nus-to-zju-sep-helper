@@ -232,7 +232,7 @@ try {
   );
   await b.locator("#shareSwitch").click();
   await b.getByText("Not in this course list").waitFor();
-  assert.equal(await b.locator("#semester").inputValue(), "2027-2028-1");
+  assert.equal(await b.evaluate(() => document.body.dataset.semester), "2027-2028-1");
   assert(await b.locator("#shareAdd").isDisabled());
 
   // On a phone the header keeps one row and no window scrolls sideways.
@@ -261,11 +261,11 @@ try {
         const box = e.getBoundingClientRect();
         return [Math.round(box.top + box.height / 2), Math.round(box.right)];
       });
-    const [share, semester, profile, guide] = await Promise.all(
-      ["#shareBtn", "#semesterPick", "#historyBtn", "#guideBtn"].map(middle),
+    const [share, tutorial, profile, guide] = await Promise.all(
+      ["#shareBtn", "#tourBtn", "#historyBtn", "#guideBtn"].map(middle),
     );
     assert.equal(profile[0], guide[0]);
-    assert(share[0] > guide[0] && Math.abs(share[0] - semester[0]) < 3);
+    assert(share[0] > guide[0] && Math.abs(share[0] - tutorial[0]) < 3);
     assert(share[1] >= guide[1] - 1);
   }
   await phone.setViewportSize({ width: 390, height: 844 });

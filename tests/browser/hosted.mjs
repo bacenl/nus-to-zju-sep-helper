@@ -98,12 +98,17 @@ try {
   const plan = page.locator("#draft [data-toggle]");
   await page.locator("#modClose").click();
   await page.locator("#close").click();
+  await page.locator("#historyBtn").click();
   await page.locator("#semester").selectOption("2027-2028-1");
   await page
     .getByText("No ZJU courses for 秋冬 2027–28 yet")
     .waitFor();
   assert.equal(await plan.count(), 0);
   assert.equal(await page.locator('[data-term="秋"]').count(), 1);
+  // It names one that has courses, and leads straight to the setting.
+  assert((await page.locator("#results").innerText()).includes("春夏 2026–27"));
+  await page.locator("#results [data-semester]").click();
+  assert.equal(await page.evaluate(() => document.activeElement.id), "semester");
   await page.locator("#semester").selectOption("2026-2027-2");
   await plan.first().waitFor();
   await page.locator("#guideBtn").click();

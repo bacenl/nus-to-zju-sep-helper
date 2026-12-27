@@ -118,7 +118,7 @@ try {
     // Another semester opens its own courses and keeps the place.
     await page.locator('[data-answer="2027-2028-1"]').click();
     await stage("Which ZJU campus will you live on?");
-    assert.equal(await page.locator("#semester").inputValue(), "2027-2028-1");
+    assert.equal(await page.evaluate(() => document.body.dataset.semester), "2027-2028-1");
     await page.locator('[data-go="-1"]').click();
     await page.getByText("No courses yet").waitFor();
     await page.locator('[data-answer="2026-2027-2"]').click();

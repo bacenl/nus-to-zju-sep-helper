@@ -114,7 +114,7 @@ ${item.id === "bus" ? '<button type="button" data-guide="buses">See bus times</b
 }
 
 async function calendarView() {
-  const id = document.querySelector("#semester").value;
+  const id = document.body.dataset.semester;
   body.innerHTML = "<p role='status'>Loading…</p>";
   const calendar = await load(`semesters/${id}/calendar.json`).catch(() => null);
   // Another tab may have been pressed while this loaded.

@@ -233,12 +233,7 @@ header {
   border-bottom: 1px solid var(--rule);
   padding: 13px 3.2%;
 }
-#semester {
-  /* Kept while the list of semesters loads. */
-  min-width: 130px;
-}
-header button,
-#semesterPick {
+header button {
   white-space: nowrap;
 }
 header strong {
@@ -268,13 +263,6 @@ header span {
   display: flex;
   align-items: center;
   gap: 8px;
-}
-#semesterPick {
-  color: var(--muted);
-}
-#semester {
-  margin-left: 6px;
-  padding: 8px 10px;
 }
 #views {
   display: none;
@@ -2658,21 +2646,6 @@ dialog h2 + p + .key ~ h3 {
   header span {
     display: none;
   }
-  #semesterPick {
-    order: 1;
-    width: 100%;
-    display: flex;
-    align-items: center;
-  }
-  #semesterPick {
-    font-size: 13px;
-  }
-  #semester {
-    flex: 1;
-    min-height: 44px;
-    border-color: transparent;
-    font-size: 13px;
-  }
   .dates li {
     grid-template-columns: 1fr;
   }
@@ -3083,16 +3056,6 @@ dialog:has(.setupFrame) > :is(#close, .shut) {
     white-space: nowrap;
   }
 }
-/* Without these words the two in the middle stay in the middle. */
-@media (min-width: 661px) and (max-width: 1599px) {
-  #semesterPick {
-    font-size: 0;
-  }
-  #semester {
-    margin: 0;
-    font-size: 14px;
-  }
-}
 @media (min-width: 661px) and (max-width: 1150px) {
   header strong {
     font-size: 20px;
@@ -3109,11 +3072,6 @@ dialog:has(.setupFrame) > :is(#close, .shut) {
   }
   header button {
     padding-inline: 7px;
-    font-size: max(12.5px, calc(11px / var(--scale)));
-  }
-  #semester {
-    min-width: 0;
-    padding-inline: 6px;
     font-size: max(12.5px, calc(11px / var(--scale)));
   }
 }
