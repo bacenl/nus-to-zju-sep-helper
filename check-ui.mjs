@@ -104,6 +104,8 @@ try {
     await page.getByRole("button", { name: "Computing", exact: true }).click();
     assert.deepEqual((await about()).degrees, []);
     await page.locator('[data-degree="Computer Science"]').click();
+    await page.locator("#degreeText").fill("econ");
+    await page.locator('[data-degree="Economics"]').waitFor();
     await page.locator("#degreeText").fill("economics");
     await page.locator("#degreeText").press("Enter");
     await page.reload();
@@ -114,6 +116,15 @@ try {
     ]);
     await page.locator('[data-go="1"]').click();
     await page.getByRole("button", { name: "Basic" }).click();
+    await stage("When is your exchange?");
+    // Another semester opens its own courses and keeps the place.
+    await page.locator('[data-answer="2027-2028-1"]').click();
+    await stage("Which ZJU campus will you live on?");
+    assert.equal(await page.locator("#semester").inputValue(), "2027-2028-1");
+    await page.locator('[data-go="-1"]').click();
+    await page.getByText("No courses yet").waitFor();
+    await page.locator('[data-answer="2026-2027-2"]').click();
+    await stage("Which ZJU campus will you live on?");
     await page.getByRole("button", { name: "Yuquan" }).click();
     await stage("Which NUS modules have you passed?");
     // Closing halfway keeps the place without asking again on every visit.

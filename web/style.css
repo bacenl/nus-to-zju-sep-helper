@@ -2080,16 +2080,29 @@ dialog h2 + p + .key ~ h3 {
 }
 .setupBar {
   display: flex;
-  gap: 4px;
-  margin-bottom: 6px;
+  gap: 8px;
+  margin-bottom: 14px;
+}
+.setupBar span {
+  flex: 1;
+  font-size: 12px;
+  color: var(--muted);
+}
+.setupBar .now {
+  font-weight: 600;
+  color: var(--blue);
 }
 .setupBar i {
-  flex: 1;
+  display: block;
   height: 6px;
+  margin-bottom: 4px;
+  overflow: hidden;
   border-radius: 3px;
   background: var(--rule);
 }
-.setupBar i.on {
+.setupBar b {
+  display: block;
+  height: 100%;
   background: var(--blue);
 }
 .setupOptions {
@@ -2123,7 +2136,7 @@ dialog h2 + p + .key ~ h3 {
   border-radius: 20px;
 }
 #otherDegree {
-  margin-top: 18px;
+  margin-bottom: 14px;
 }
 #otherDegree div {
   display: flex;

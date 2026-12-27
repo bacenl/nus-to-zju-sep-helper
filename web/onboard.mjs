@@ -1,21 +1,17 @@
 // First-time questions, one small step at a time. Every step can be skipped, answers
 // are saved as they are given, and closing the window keeps the place.
-// An exchange semester step belongs before "year" once there is more than one.
 import { campusNames } from "./core.mjs";
 import { faculties, degrees } from "./degrees.mjs";
 
-export const steps = [
-  "year",
-  "faculty",
-  "degree",
-  "chinese",
-  "campus",
-  "done",
-  // Wanted modules come first. Asked the other way round, students typed what
-  // they want to take at ZJU into the list of modules they take now.
-  "goals",
-  "current",
-];
+const parts = {
+  "About you": ["year", "faculty", "degree", "chinese"],
+  "Your exchange": ["semester", "campus"],
+  // Wanted modules come before current ones. Asked the other way round, students
+  // typed what they want to take at ZJU into the list of modules they take now.
+  "Your modules": ["done", "goals", "current"],
+};
+// This many degrees show before the student types or asks for the rest.
+const fewDegrees = 12;
 export const years = [
   "Year 1",
   "Year 2",
@@ -43,6 +39,7 @@ const questions = {
     "We show ZJU departments close to it first. Pick more than one for a double degree, second major or minor.",
   ],
   chinese: ["How is your Chinese?", "ZJU teaches many classes in Chinese."],
+  semester: ["When is your exchange?", "Each semester has its own courses."],
   campus: [
     "Which ZJU campus will you live on?",
     "Your offer letter may say. Campuses can be 40 minutes apart by bus.",
@@ -67,6 +64,11 @@ export const summary = (about = {}) =>
 
 export function onboarding(app) {
   const { $, show, esc, about, save, close, modules, count, courses } = app;
+  // With one semester there is nothing to ask.
+  const steps = Object.values(parts)
+    .flat()
+    .filter((step) => step !== "semester" || app.semesters.length > 1);
+  let everyDegree = false;
   const place = () => localStorage.getItem("setup");
   const go = (step) => {
     localStorage.setItem("setup", step);
@@ -80,7 +82,7 @@ export function onboarding(app) {
       ? count(step) > 0
       : step === "degree"
         ? about().degrees?.length > 0
-        : !!about()[step];
+        : step === "semester" || !!about()[step];
   function move(by) {
     const step = place();
     if (reviewing) return go("finish");
@@ -92,7 +94,15 @@ export function onboarding(app) {
   let reviewing = false;
   const head = (step) => {
     const at = steps.indexOf(step);
-    return `<div class="setupHead">${reviewing ? "" : `<div class="setupBar" role="progressbar" aria-label="Setup" aria-valuemin="1" aria-valuemax="${steps.length}" aria-valuenow="${at + 1}">${steps.map((_, i) => `<i class="${i <= at ? "on" : ""}"></i>`).join("")}</div><small>Step ${at + 1} of ${steps.length}</small>`}<h2 tabindex="-1">${questions[step][0]}</h2><p>${questions[step][1]}</p></div>`;
+    // Three named parts feel shorter than nine numbered steps.
+    const bar = Object.entries(parts)
+      .map(([name, list]) => {
+        const mine = list.filter((x) => steps.includes(x)),
+          passed = mine.filter((x) => steps.indexOf(x) <= at).length;
+        return `<span class="${mine.includes(step) ? "now" : ""}"><i><b style="width:${(100 * passed) / mine.length}%"></b></i>${name}</span>`;
+      })
+      .join("");
+    return `<div class="setupHead">${reviewing ? "" : `<div class="setupBar" role="progressbar" aria-label="Setup" aria-valuemin="1" aria-valuemax="${steps.length}" aria-valuenow="${at + 1}">${bar}</div>`}<h2 tabindex="-1">${questions[step][0]}</h2><p>${questions[step][1]}</p></div>`;
   };
   const foot = (step) =>
     `<div class="setupNav">${reviewing ? '<span></span><button data-go="1" class="primary">Done</button>' : `<button data-go="-1">← Back</button><button data-go="1" class="${answered(step) ? "primary" : ""}">${answered(step) ? "Next" : "Skip for now"}</button>`}</div>`;
@@ -126,6 +136,24 @@ export function onboarding(app) {
     box.onclick = (e) => {
       const b = e.target.closest("button")?.dataset;
       if (!b) return;
+      if (b.answer && step === "semester") {
+        localStorage.setItem("semester", b.answer);
+        if (b.answer === app.semester) return move(1);
+        // Another semester has its own courses, so the page opens again there.
+        localStorage.setItem(
+          "setup",
+          reviewing ? "finish" : steps[steps.indexOf(step) + 1],
+        );
+        localStorage.removeItem("setupLater");
+        return location.reload();
+      }
+      if ("every" in b) {
+        everyDegree = true;
+        $("#degreeChips").innerHTML = degreeChips();
+        return document
+          .querySelectorAll("#degreeChips button")
+          [fewDegrees].focus();
+      }
       if (b.answer) {
         // Degrees of a faculty chosen by mistake go with it.
         if (step === "faculty" && about().faculty !== b.answer)
@@ -162,6 +190,9 @@ export function onboarding(app) {
     };
     const other = $("#otherDegree");
     if (other)
+      $("#degreeText").oninput = (e) =>
+        ($("#degreeChips").innerHTML = degreeChips(e.target.value.trim()));
+    if (other)
       other.onsubmit = (e) => {
         e.preventDefault();
         const typed = $("#degreeText").value.trim().replace(/\s+/g, " ");
@@ -182,30 +213,51 @@ export function onboarding(app) {
   }
   const option = (value, on, label, note = "") =>
     `<button data-answer="${esc(value)}" aria-pressed="${on}"><b>${esc(label)}</b>${note ? `<small>${esc(note)}</small>` : ""}</button>`;
-  function question(step) {
-    const now = about()[step];
-    let body;
-    if (step === "degree") {
-      const mine = about().degrees || [];
-      const names = Object.keys(faculties[about().faculty] || {});
-      body = `<div class="setupChips">${[
-        ...new Set([...mine.filter((d) => !names.includes(d)), ...names]),
-      ]
+  // The faculty's own degrees, or whatever matches what is typed.
+  function degreeChips(typed = "") {
+    const mine = about().degrees || [];
+    const own = Object.keys(faculties[about().faculty] || {});
+    const names = [...new Set([...mine, ...own])];
+    const hits = typed
+      ? [...new Set([...names, ...Object.keys(degrees)])]
+          .filter((d) => d.toLowerCase().includes(typed.toLowerCase()))
+          .slice(0, fewDegrees)
+      : everyDegree
+        ? names
+        : names.slice(0, Math.max(fewDegrees, mine.length));
+    return (
+      hits
         .map(
           (d) =>
             `<button data-degree="${esc(d)}" aria-pressed="${mine.includes(d)}">${mine.includes(d) ? "✓ " : ""}${esc(d)}</button>`,
         )
-        .join("")}</div>
-      <form id="otherDegree"><label for="degreeText">${names.length ? "Not here, or from another faculty?" : "Type your degree or major"}</label><div><input id="degreeText" list="degreeNames" autocomplete="off" placeholder="Such as Economics"><datalist id="degreeNames">${Object.keys(
-        degrees,
-      )
-        .map((d) => `<option value="${esc(d)}">`)
-        .join("")}</datalist><button>Add</button></div></form>`;
+        .join("") +
+      (typed && !hits.length
+        ? `<p>Not in our list. Press <b>Add</b> to use “${esc(typed)}”.</p>`
+        : !typed && hits.length < names.length
+          ? `<button data-every class="text">Show all ${names.length}</button>`
+          : "")
+    );
+  }
+  function question(step) {
+    const now = about()[step];
+    let body;
+    if (step === "degree") {
+      body = `<form id="otherDegree"><label for="degreeText">Type your degree or major</label><div><input id="degreeText" autocomplete="off" placeholder="Such as Economics"><button>Add</button></div></form>
+      <div id="degreeChips" class="setupChips">${degreeChips()}</div>`;
     } else {
       const list = {
         year: years.map((y) => option(y, y === now, y)),
         faculty: [...Object.keys(faculties), "Something else"].map((f) =>
           option(f, f === now, f),
+        ),
+        semester: app.semesters.map(({ id, dates, name }) =>
+          option(
+            id,
+            id === app.semester,
+            dates,
+            name + (id === app.semester && app.empty ? ". No courses yet" : ""),
+          ),
         ),
         campus: campuses.map(([id, name]) =>
           option(id, id === now, name, notes[id]),
@@ -221,7 +273,7 @@ export function onboarding(app) {
   const screens = {
     welcome:
       () => `<div class="setupHead"><h2>Going to Zhejiang University?</h2>
-      <p>Crossing helps you find ZJU courses, see if they fit in one week, and match them to NUS modules.</p>${app.dates ? `<p class="dates">The courses here are for <b>${app.dates}</b>.</p>` : ""}</div>
+      <p>Crossing helps you find ZJU courses, see if they fit in one week, and match them to NUS modules.</p>${app.dates && app.semesters.length < 2 ? `<p class="dates">The courses here are for <b>${app.dates}</b>.</p>` : ""}</div>
       <p>First, a few quick questions so we can show courses that suit you. You can skip any of them.</p>
       <div class="setupStart"><button class="primary" data-start="${steps[0]}">Get started</button><button data-leave="look">Just look around</button></div>
       <p class="safe">🔒 Your answers stay in this browser. Ask AI sees them only if you use it and leave sharing on.</p>`,
@@ -236,23 +288,30 @@ export function onboarding(app) {
         ["faculty", "Faculty", a.faculty],
         ["degree", "Studying", a.degrees?.join(", ")],
         ["chinese", "Chinese", chinese[a.chinese]?.[0]],
+        ...(app.semesters.length > 1
+          ? [["semester", "Exchange", app.dates]]
+          : []),
         ["campus", "Campus", places[a.campus]],
         ["done", "Passed", n("done")],
         ["goals", "Want to replace", n("goals")],
         ["current", "Taking now", n("current")],
       ];
+      const answers = `<h3>Your answers</h3><dl class="setupAnswers">${rows
+        .map(
+          ([step, label, value]) =>
+            `<div><dt>${label}</dt><dd class="${value ? "" : "none"}">${esc(value || "Skipped")}</dd><button class="text" data-edit="${step}" aria-label="${value ? "Change" : "Add"} ${label}">${value ? "Change" : "Add"}</button></div>`,
+        )
+        .join("")}</dl>`;
+      if (app.empty)
+        return `<div class="setupHead"><h2>All set, but no courses yet</h2><p>Nobody has added ZJU's courses for ${esc(app.dates)}. Your answers are saved for when they are.</p></div>
+        <div class="setupStart">${app.semesters.length > 1 ? '<button class="primary" data-edit="semester">Choose another semester</button>' : ""}<button data-leave="all">Look around</button></div>${answers}`;
       const { near, english, best, warning } = courses();
       return `<div class="setupHead"><h2>${near ? "You're ready to pick courses" : "All set"}</h2>${warning ? `<p class="problem">${warning}</p>` : ""}
         <p>${near ? `${near.toLocaleString("en")} ZJU ${near > 1 ? "courses are" : "course is"} close to ${esc(a.degrees?.join(" or ") || a.faculty)}.${best.length ? " For example:" : ""}` : a.degrees?.length || a.faculty ? "This course list has nothing close to your degree yet, so we'll show every course." : "We'll show every course. Add your degree for closer suggestions."}</p></div>
         ${best.length ? `<ul class="setupBest">${best.map((c) => `<li><b>${esc(c.title)}</b><small>${esc(c.note)}</small></li>`).join("")}</ul>` : ""}
         ${english == null || english === near ? "" : `<p>${english ? `Only ${english.toLocaleString("en")} ${english > 1 ? "are" : "is"}` : "None is"} marked as taught in English or bilingually, so look at general courses too.</p>`}
         <div class="setupStart">${near ? `<button class="primary" data-leave="near">See ${near > 1 ? `these ${near.toLocaleString("en")} courses` : "this course"}</button>` : ""}<button class="${near ? "" : "primary"}" data-leave="all">See all courses</button></div>
-        <h3>Your answers</h3><dl class="setupAnswers">${rows
-          .map(
-            ([step, label, value]) =>
-              `<div><dt>${label}</dt><dd class="${value ? "" : "none"}">${esc(value || "Skipped")}</dd><button class="text" data-edit="${step}" aria-label="${value ? "Change" : "Add"} ${label}">${value ? "Change" : "Add"}</button></div>`,
-          )
-          .join("")}</dl>`;
+        ${answers}`;
     },
   };
   return {

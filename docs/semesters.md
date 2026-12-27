@@ -1,6 +1,6 @@
 # Adding or updating a semester
 
-Each exchange semester is one folder in `web/semesters`. You can add or update one without changing any code. Students choose theirs under **Exchange semester** at the top of the app.
+Each exchange semester is one folder in `web/semesters`. You can add or update one without changing any code. Students choose theirs in the first questions, or later under **Exchange semester** at the top of the app.
 
 Folder names look like `2027-2028-1`. The last digit is ZJU's own: **1** is autumn and winter, **2** is spring and summer.
 

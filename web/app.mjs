@@ -502,14 +502,15 @@ function section(c, index = picked()[c.code] ?? 0) {
   return sectionsOf(c)[index] || { term: data.semester, meetings: [] };
 }
 // Students know when they fly, not ZJU's names for its terms.
-const semesterDates = (() => {
-  const [from, to] = data.year.split("-");
-  return data.semester === "春夏"
+const monthsOf = (x) => {
+  const [from, to] = x.year.split("-");
+  return x.semester === "春夏"
     ? `February to June ${to}`
-    : data.semester === "秋冬"
+    : x.semester === "秋冬"
       ? `September ${from} to January ${to}`
       : "";
-})();
+};
+const semesterDates = monthsOf(data);
 const termName = (t) => [...t].map((k) => terms[k]).join(" + ");
 // Most students live in Hangzhou, so that is the guess until they say.
 const away = (s) =>
@@ -1663,7 +1664,14 @@ function render() {
         : "");
 }
 const setup = onboarding({
-  dates: semesterDates,
+  dates: semesterDates || termName(data.semester),
+  semester: opened.id,
+  semesters: [...new Set([opened.id, ...semesters])].sort().map((id) => ({
+    id,
+    dates: monthsOf(semester(id)),
+    name: semester(id).name,
+  })),
+  empty: !courses.length,
   $,
   show,
   esc,
