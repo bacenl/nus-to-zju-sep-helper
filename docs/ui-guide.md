@@ -170,6 +170,7 @@ A selected course has its star, name and times on the left, its mapping in a box
 - There is no **Back** in any step. **Tutorial** at the top starts it again.
 - Then **Show me extras** and **Start using it** look the same, so neither is the expected answer.
 - Extras are for fun and can be skipped at any point. Don't add a fourth core thing.
+- The count is of the screens, so the same number never shows twice.
 
 ## Empty, waiting and error states
 

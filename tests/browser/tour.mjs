@@ -68,10 +68,10 @@ const pause = async (page) => {
 };
 // The three core things, by pressing what is lit.
 async function core(page, name, act = press) {
-  for (const [i, part] of [1, 1, 2, 2, 3, 3, 3].entries()) {
+  for (let i = 0; i < 7; i++) {
     await page.waitForFunction(
-      (n) => document.querySelector("#tourCount").textContent === n + " of 3",
-      part,
+      (n) => document.querySelector("#tourCount").textContent === n + " of 7",
+      i + 1,
     );
     assert((await say(page)).length < 90);
     await pause(page);
@@ -169,7 +169,7 @@ const checks = {
     for (let i = 0; i < 3; i++) await page.keyboard.press("Escape");
     await page.mouse.click(5, 5);
     await pause(page);
-    assert.equal(await count(page), "1 of 3");
+    assert.equal(await count(page), "1 of 7");
     await press(page);
     await pause(page);
     await press(page);
@@ -462,7 +462,7 @@ const checks = {
     await page.reload();
     await page.locator("#tour[open]").waitFor();
     await pause(page);
-    assert.equal(await count(page), "1 of 3");
+    assert.equal(await count(page), "1 of 7");
     await page.reload();
     await page.locator(".finderRow").first().waitFor();
     assert(!(await page.locator("#tour").isVisible()));

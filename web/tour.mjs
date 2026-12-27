@@ -308,7 +308,8 @@ export function quickTour({ ready, begin, show, end }) {
     if (run !== mine) return;
     if (!list[now]) return finish();
     const { say, such = [], note, core, choice, read } = list[now],
-      extras = list.filter((x) => !x.core && !x.choice),
+      // Counted by what the student sees, so no number shows twice.
+      part = list.filter((x) => !x.choice && !x.core === !core),
       last = now === list.length - 1;
     if (!core) localStorage.setItem("tour", "seen");
     if (!box.open) box.showModal();
@@ -326,9 +327,7 @@ export function quickTour({ ready, begin, show, end }) {
     light.classList.toggle("press", !!core && !read);
     $("#tourChoice").hidden = !choice;
     $("#tourNav").hidden = !!choice;
-    $("#tourCount").textContent = core
-      ? `${core} of 3`
-      : `${extras.indexOf(list[now]) + 1} of ${extras.length}`;
+    $("#tourCount").textContent = `${part.indexOf(list[now]) + 1} of ${part.length}`;
     quit.hidden = held() || last;
     quit.textContent = core ? "Close" : "Skip";
     next.textContent = read || (core ? "Continue" : last ? "Done" : "Next");
