@@ -312,6 +312,20 @@ try {
   await page.getByText("Add to Plan 1", { exact: true }).click();
   await page.reload();
   await page.locator(".block").first().waitFor();
+  // Every class starts level with its own period.
+  const level = () =>
+    page.evaluate(() =>
+      [...document.querySelectorAll(".block")].every((block) => {
+        const period = String(parseInt(block.style.gridRow) / 2);
+        const row = [...document.querySelectorAll(".base .at")].find(
+          (x) => x.querySelector("b")?.textContent === period,
+        );
+        const gap =
+          block.getBoundingClientRect().top - row.getBoundingClientRect().top;
+        return Math.abs(gap) < 5;
+      }),
+    );
+  assert(await level());
   assert((await page.locator("#priorities").innerText()).includes("1/2"));
   // The pack needs a mapping, and says what is missing for each course.
   await page.locator("#packBtn").click();
@@ -420,6 +434,7 @@ try {
   await page.locator("#draft .remove").first().dblclick();
   await page.locator("#toast button").click();
   assert.equal(await page.locator(".block").count(), 1);
+  assert(await level());
   await menu("editPlan");
   await page.goBack();
   assert(!(await page.locator("dialog").first().isVisible()));

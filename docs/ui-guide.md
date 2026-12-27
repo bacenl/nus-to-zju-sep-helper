@@ -1,16 +1,16 @@
 # How Crossing should look
 
-A guide for the next redesign. The aim is **less text, more colour, clear cards and obvious buttons**. Rules in [design.md](design.md) still win: never hide an uncertain time, an unmet prerequisite or an unapproved mapping to make a screen tidier.
+The aim is **less text, more colour, clear cards and obvious buttons**. Rules in [design.md](design.md) still win: never hide an uncertain time, an unmet prerequisite or an unapproved mapping to make a screen tidier.
 
 We borrow ideas, not other sites' code, logos or artwork. The notes describe the app and the linked pages as seen on 27 December 2026.
 
-## Do these first
+## Where it stands
 
-1. **Draw each class as one block.** A three-period class now looks like three small boxes, with its title, room and time split between them. Use one tall block, with thin lines inside it marking every 45-minute period and 5-minute break.
-2. **Get the floating buttons out of the way.** On a phone they cover course links and touch the **Done** button in My NUS modules. Use a bottom bar on phones: Find, My plan, Ask AI, **Send feedback**. On desktop, keep the labelled **Send feedback** button floating at the bottom left, and leave empty space under the lists so it never hides the last course.
-3. **Show the week sooner.** On a phone the timetable starts about 1,000 px down. Put it straight after the plan tabs, and list the selected courses below it as its legend.
-4. **Make filters visible and removable.** Show each one in use as a chip above the results, with a count and **Clear all**. Make **Fits my timetable** a clear on/off button.
-5. **Use stronger course colours and short status badges.** Give a course the same colour in its card, class block and Ask AI answers. Replace grey sentences with badges such as **✓ Prerequisites met**.
+The redesign of 27 December 2026 follows this guide, apart from these, which are still to do:
+
+- **Compare** for two or three plans side by side.
+- A dashed outline of a class on the week before it is added.
+- Two equal cards for transcript upload and typing in My NUS modules.
 
 ## Colour
 
@@ -52,7 +52,7 @@ Course colours, given out in this order so neighbours look different:
 
 - One short line of help per section at most. Remove it if the button already says it.
 - Buttons start with a verb: **Add**, **Copy plan**, **Clear all**.
-- Data sources and disclaimers go behind one **About this data** button. **Adding here does not enrol you** stays visible.
+- Data sources and disclaimers go behind one **About this data** button. **Only a plan** stays visible.
 
 ## Buttons
 
@@ -65,7 +65,7 @@ Course colours, given out in this order so neighbours look different:
 
 - Size: 44 px high on phones and 36 on desktop. [24 px](https://www.w3.org/WAI/WCAG22/Understanding/target-size-minimum.html) is the smallest allowed.
 - Use an icon alone only for ×, star and arrows, with a spoken label.
-- Put rarely used plan actions in one **More** menu on phones.
+- Put rarely used plan actions in one **Edit plan** menu.
 
 ## Course cards
 
@@ -80,7 +80,7 @@ Code, teacher and full summary open with the card. [Berkeleytime](https://berkel
 
 ## Finding courses
 
-- One bar: search, **Fits my timetable**, department, day, **More filters**.
+- One bar: search, **Filters**, then one-press buttons such as **Fits my timetable**.
 - [Show filters in use above the results](https://baymard.com/blog/how-to-design-applied-filters), each with ×.
 - Put a [result count](https://nusmods.com/courses) beside each choice. Let students search the department list.
 - On a phone, filters open as a sheet with **Show 42 courses** at the bottom. [Never jump the page or freeze it](https://smashingmagazine.com/2021/07/frustrating-design-patterns-broken-frozen-filters/) after one choice.

@@ -1400,6 +1400,9 @@ function render() {
       )
       .join(""),
   );
+  // With many plans the row slides, so keep the open one in sight.
+  const tab = $('#plan [aria-pressed="true"]');
+  $("#plan").scrollLeft = tab.offsetLeft - $("#plan").offsetLeft - 12;
   $("#build").disabled = demo || !courses.length;
   for (const id of ["#copy", "#share", "#newPlan", "#editPlan"])
     $(id).disabled = demo;
@@ -1495,7 +1498,8 @@ function render() {
   const chinese = all.filter((c) => unmarked([section(c)]));
   if (!demo && littleChinese() && chinese.length)
     minor.push(
-      `Probably taught in Chinese: ${chinese.map((c) => c.title).join(", ")}. Ask the department before you count on ${chinese.length > 1 ? "them" : "it"}.`,
+      // Every row below carries its own label, so a long list is only counted.
+      `${chinese.length > 2 ? `${chinese.length === all.length ? "All" : ""} ${chinese.length} of your courses are probably taught in Chinese`.trim() : `Probably taught in Chinese: ${chinese.map((c) => c.title).join(", ")}`}. Ask the department before you count on ${chinese.length > 1 ? "them" : "it"}.`,
     );
   const picks = all.map((c) => ({ course: c, section: section(c) }));
   const seen = new Set();
@@ -1563,19 +1567,22 @@ function render() {
     const room = [...new Set((section(c).room || "").split(/[;；]\s*/))].join(
       "; ",
     );
+    const clashing = all.some(
+      (x) => x !== c && clash({ term, meetings: m.times }, during(x, term)),
+    );
     // One shape per class, with a line across it at every break.
     const cells =
       Array.from(
         { length: long - 1 },
         (_, n) => `<i style="grid-row:${2 * n + 2}"></i>`,
       ).join("") +
-      `<span style="--lines:${long + (long > 2)}"><b>${esc(softHyphens(c.title))}</b>${m.times
+      `<span style="--lines:${long + (long > 2)}"><b>${clashing ? "⚠ " : ""}${esc(softHyphens(c.title))}</b>${m.times
         .map(
           (t) =>
             `<small class="wide">${clock(t)}${t.weeks ? ` ${t.weeks} weeks` : ""}</small>${t.weeks ? `<small class="narrow">${t.weeks} weeks</small>` : ""}`,
         )
         .join("")}${long < 2 || (long < 3 && m.times.some((t) => t.weeks)) ? "" : `<small class="wide room">${esc(room)}</small>`}</span>`;
-    events += `<button data-open="${c.i}" title="${esc([c.code, c.title, clock(m), room].filter(Boolean).join(" · "))}" class="block c${hue(c)}" style="grid-column:${m.day + 2};grid-row:${2 * m.start}/span ${2 * long - 1};width:calc(${100 / lanes.length}% - 6px);margin-left:calc(${(m.lane * 100) / lanes.length}% + 3px)">${cells}</button>`;
+    events += `<button data-open="${c.i}" title="${esc([c.code, c.title, clock(m), room].filter(Boolean).join(" · "))}" class="block c${hue(c)} ${clashing ? "clashing" : ""} ${lanes.length > 1 ? "slim" : ""}" style="grid-column:${m.day + 2};grid-row:${2 * m.start}/span ${2 * long - 1};width:calc(${100 / lanes.length}% - 6px);margin-left:calc(${(m.lane * 100) / lanes.length}% + 3px)">${cells}</button>`;
   });
   $("#grid").style.setProperty("--n", width);
   html(
@@ -2761,7 +2768,7 @@ const lists = {
   },
   goals: {
     label: "Want to map",
-    ask: "Add a module you want to replace, by name or code",
+    ask: "Add a module you want, by name or code",
     add: "+ I want this",
     help: "NUS modules you hope to replace with a ZJU course. Star the ones you must have.",
     get: () => goals,

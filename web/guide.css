@@ -188,3 +188,9 @@
     padding: 6px 0;
   }
 }
+@media (max-width: 767px) {
+  #guide {
+    width: 100vw;
+    height: calc(100dvh - 60px);
+  }
+}

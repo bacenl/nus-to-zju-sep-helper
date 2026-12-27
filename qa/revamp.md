@@ -1,6 +1,8 @@
 # Ranked list for the UI and UX revamp
 
-These are the things simulated students kept tripping over that a small fix would not solve. The order puts the ones that cost the most time, or hit the most students, first. It is a judgement from 32 rounds, not a count from real students. Work against the look guide in `docs/ui-guide.md` on the `docs/ui-guide` branch.
+These are the things simulated students kept tripping over that a small fix would not solve. The order puts the ones that cost the most time, or hit the most students, first. It is a judgement from 32 rounds, not a count from real students. Work against the look guide in `docs/ui-guide.md`.
+
+**All 14 were worked on in the redesign of 27 December 2026** (branch `feat/revamp`). No simulated student has used that version yet, so treat each one as waiting for a retest. The first-time questions also ask for the exchange semester now.
 
 1. **Make the long course list easier to move through on a phone.** Keep the search box within reach while scrolling, return to the same place after visiting the plan, and let a second tap on **Find courses** go to the top. See [QA-134](issues/QA-134.md), the only open issue of this kind.
 2. **Shrink the filters.** On a phone they fill half the screen before the first course. Put them behind one button with a count, show the chosen ones as chips, and add **Clear all**. **Fits my timetable** needs a clear on and off look.

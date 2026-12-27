@@ -186,6 +186,13 @@ header {
   border-bottom: 1px solid var(--rule);
   padding: 13px 3.2%;
 }
+#semester {
+  min-width: 0;
+}
+header button,
+#semesterPick {
+  white-space: nowrap;
+}
 header strong {
   display: flex;
   align-items: center;
@@ -1130,6 +1137,10 @@ footer summary {
 .block:hover {
   filter: brightness(0.96);
 }
+.block.clashing {
+  border-left-color: #c5301f;
+  box-shadow: inset 0 0 0 2px #c5301f;
+}
 .block i {
   grid-column: 1;
   background: #ffffff73;
@@ -1150,8 +1161,12 @@ footer summary {
   overflow: hidden;
   color: inherit;
 }
-.block .narrow {
+.block .narrow,
+.block.slim .wide {
   display: none;
+}
+.block.slim .narrow {
+  display: block;
 }
 .block small {
   display: block;
@@ -1659,6 +1674,14 @@ article #calc {
     bottom: 74px;
   }
 }
+@media (max-width: 1150px) {
+  header {
+    gap: 10px;
+  }
+  header span {
+    display: none;
+  }
+}
 @media (max-width: 1000px) {
   #views {
     display: flex;
@@ -1805,6 +1828,18 @@ article #calc {
   }
   .planBar > #plan {
     flex: 1 0 100%;
+    max-width: 100%;
+    overflow-x: auto;
+  }
+  #plan button {
+    flex: 1 0 auto;
+  }
+  #planMenu > div {
+    left: 50%;
+    transform: translateX(-50%);
+  }
+  #build {
+    white-space: nowrap;
   }
   .planBar > button,
   #planMenu summary {
@@ -1835,11 +1870,11 @@ article #calc {
     display: block;
   }
   #grid {
-    --p: 44px;
     min-width: 0;
   }
   #grid,
   .base {
+    --p: 44px;
     grid-template-columns: 46px repeat(var(--n), minmax(0, 1fr));
   }
   .base .at {
@@ -1855,6 +1890,9 @@ article #calc {
   }
   /* The rows give the times and the cards below give the room, so the name
      gets the space here. */
+  .block.slim b {
+    overflow-wrap: normal;
+  }
   .block .wide {
     display: none;
   }
@@ -2272,5 +2310,21 @@ dialog h2 + p + .key ~ h3 {
   }
   .setupNav button {
     min-height: 38px;
+  }
+}
+@media (max-width: 360px) {
+  header strong {
+    font-size: 0;
+  }
+  #semesterPick {
+    font-size: 0;
+  }
+  .planBar {
+    gap: 6px;
+  }
+  .planBar > button,
+  #planMenu summary {
+    padding-inline: 7px;
+    font-size: 12px;
   }
 }
