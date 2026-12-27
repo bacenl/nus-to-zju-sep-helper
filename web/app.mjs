@@ -163,6 +163,8 @@ let state = JSON.parse(
 );
 state.outlines ??= {};
 state.short ??= [];
+// Courses to ask NUS to count as an elective. A chosen module takes their place.
+state.electives ??= [];
 state.locked ??= [];
 state.backups ??= {};
 state.plans ??= [state.picked];
@@ -1863,8 +1865,17 @@ function print(title, content) {
   );
   window.print();
 }
+const isElective = (c) =>
+  !state.maps[c.code]?.length && state.electives.includes(c.code);
 const mappingPack = (all) =>
   openPack({
+    elective(c) {
+      state.electives = isElective(c)
+        ? state.electives.filter((code) => code !== c.code)
+        : [...new Set([...state.electives, c.code])];
+      save();
+      mappingPack(all);
+    },
     use(c, code) {
       state.maps[c.code] = [code];
       delete state.legacy[c.code];
@@ -1892,11 +1903,13 @@ const mappingPack = (all) =>
       s,
       backup,
       possible: bestMatch(c).m,
-      module: state.maps[c.code]?.[0] && {
-        code: state.maps[c.code][0],
-        ready: ready(assess(byCode.get(state.maps[c.code][0]), done)),
-        title: byCode.get(state.maps[c.code][0])?.title,
-      },
+      module: isElective(c)
+        ? { elective: true }
+        : state.maps[c.code]?.[0] && {
+            code: state.maps[c.code][0],
+            ready: ready(assess(byCode.get(state.maps[c.code][0]), done)),
+            title: byCode.get(state.maps[c.code][0])?.title,
+          },
     })),
   });
 // The plan's courses, then their backups, which NUS has to approve too.
@@ -3079,7 +3092,7 @@ function renderOverview(all) {
   const mapped = all.filter((c) => state.maps[c.code]?.length).length;
   // The pack holds backups too, which add no units.
   const packed = packItems(all).filter(
-    ({ c }) => state.maps[c.code]?.length,
+    ({ c }) => state.maps[c.code]?.length || isElective(c),
   ).length;
   // A wanted module is not really covered until its prerequisites are met.
   const unchecked = goals.filter(

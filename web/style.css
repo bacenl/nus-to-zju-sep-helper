@@ -1052,9 +1052,8 @@ footer summary {
 #pack li div > span {
   display: block;
 }
-#pack .use {
-  margin-left: 10px;
-  margin-top: 6px;
+#pack li button:not(.text, .warn) {
+  margin: 6px 6px 0 0;
 }
 #pack .tags {
   margin-top: 5px;

@@ -40,7 +40,14 @@ export function weights(outline) {
 export function facts(c, s, module, app) {
   return [
     ["ZJU course", `${c.code} ${c.zh} (${c.title})`],
-    ["NUS module", module ? `${module.code} ${module.title || ""}` : ""],
+    [
+      "NUS module",
+      module?.elective
+        ? "None chosen. Asking to count it as an elective"
+        : module
+          ? `${module.code} ${module.title || ""}`
+          : "",
+    ],
     ["Department", app.department(c)],
     ["Semester", app.semester(s)],
     ["Credits", `${c.credit} ZJU credits`],
@@ -61,15 +68,15 @@ export function openPack(app) {
     const text = app.outline(c);
     return `<li><i class="c${app.hue(c)}"></i><div><b>${esc(c.title)}</b>${backup ? `<small>Backup for ${esc(backup.title)}</small>` : ""}${
       module
-        ? `<span>for ${esc(module.code)} ${esc(module.title || "")} · <button class="text" data-assoc="${c.i}">Change</button></span>
-    <div class="tags">${check(!!text, text ? "Outline" : "No outline")}${check(weights(text).length > 0, weights(text).length ? "Assessment weights" : "No assessment weights")}${check(!!hours(c), hours(c) ? "Teaching hours" : "Hours unclear")}${module.ready ? check(true, "Prerequisites") : `<button class="warn" data-assoc="${c.i}">! Check prerequisites ›</button>`}</div>`
-        : `<button class="text" data-assoc="${c.i}">${possible ? `Possible match ${esc(possible.code)} · ${esc(possible.title)} ›` : "Choose the NUS module it could replace"}</button>${possible ? `<button class="use" data-use="${c.i}" data-code="${esc(possible.code)}">Use ${esc(possible.code)}</button>` : ""}`
+        ? `<span>${module.elective ? `as an elective · <button class="text" data-elective="${c.i}">Undo</button>` : `for ${esc(module.code)} ${esc(module.title || "")} · <button class="text" data-assoc="${c.i}">Change</button>`}</span>
+    <div class="tags">${check(!!text, text ? "Outline" : "No outline")}${check(weights(text).length > 0, weights(text).length ? "Assessment weights" : "No assessment weights")}${check(!!hours(c), hours(c) ? "Teaching hours" : "Hours unclear")}${module.elective ? "" : module.ready ? check(true, "Prerequisites") : `<button class="warn" data-assoc="${c.i}">! Check prerequisites ›</button>`}</div>`
+        : `<button class="text" data-assoc="${c.i}">${possible ? `Possible match ${esc(possible.code)} · ${esc(possible.title)} ›` : "Choose the NUS module it could replace"}</button>${possible ? `<button class="use" data-use="${c.i}" data-code="${esc(possible.code)}">Use ${esc(possible.code)}</button>` : ""}<button data-elective="${c.i}">Ask as an elective</button>`
     }</div></li>`;
   });
   show(`<div id="pack"><h2>Mapping pack</h2>
   <p>One PDF with the details and full outline of every course you want NUS to map, backups too.</p>
   ${items.length ? `<ul>${rows.join("")}</ul>` : "<p>Add ZJU courses to this plan first.</p>"}
-  ${chosen.length < items.length ? '<p>No NUS module fits a course? <button class="text" data-guide-ask="mapping-elective">It may still count as an elective</button></p>' : ""}
+  ${chosen.length < items.length ? '<p>No NUS module fits a course? Ask for it as an elective. <button class="text" data-guide-ask="mapping-elective">How that works</button></p>' : ""}
   <div class="decision"><button class="primary" id="packPdf">Save as PDF${chosen.length ? ` (${chosen.length})` : ""}</button><button id="packCopy">Copy the details as text</button></div>
   <p id="packNote" class="problem" role="alert" hidden></p>
   <h3>You still need</h3>
@@ -89,16 +96,20 @@ export function openPack(app) {
     const note = document.querySelector("#packNote");
     note.hidden = false;
     note.textContent = items.length
-      ? "Nothing saved yet. Choose an NUS module for at least one course above."
+      ? "Nothing saved yet. Choose an NUS module or ask for an elective for at least one course above."
       : "Nothing saved yet. Add a ZJU course to this plan first.";
     return true;
   };
-  document.querySelectorAll("#pack [data-use]").forEach((b) => {
+  document.querySelectorAll("#pack :is([data-use], [data-elective])").forEach((b) => {
     b.onclick = () => {
       // Stay at the course just matched instead of jumping to the top.
       const box = b.closest("dialog"),
         at = box.scrollTop;
-      app.use(items.find(({ c }) => c.i === +b.dataset.use).c, b.dataset.code);
+      const { c } = items.find(
+        ({ c }) => c.i === +(b.dataset.use ?? b.dataset.elective),
+      );
+      if (b.dataset.use) app.use(c, b.dataset.code);
+      else app.elective(c);
       box.scrollTop = at;
       const next = document.querySelector("#pack [data-use], #packPdf");
       next.focus({ preventScroll: true });

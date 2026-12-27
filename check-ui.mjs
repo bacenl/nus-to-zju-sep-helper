@@ -203,6 +203,12 @@ try {
     await page.locator("#results [data-toggle]").first().click();
     assert.equal(await page.locator("#draft .pick").count(), 1);
     await page.getByText("This browser isn't saving your work").waitFor();
+    // A course with no module can go in the pack as an elective, and come out.
+    await page.locator("#packBtn").click();
+    await page.locator("#pack [data-elective]").click();
+    assert.equal(await page.locator("#packPdf").innerText(), "Save as PDF (1)");
+    await page.locator("#pack [data-elective]", { hasText: "Undo" }).click();
+    assert.equal(await page.locator("#packPdf").innerText(), "Save as PDF");
   };
   const refusing = strict(await (await browser.newContext()).newPage());
   refusing.catch(() => {});
