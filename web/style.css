@@ -4347,3 +4347,16 @@ dialog:has(.setupFrame) > :is(#close, .shut) {
     display: inline;
   }
 }
+/* At the end of the page both columns reach the bottom of the window. The room for what
+   floats there is inside the schedule. */
+@media screen and (min-width: 1001px) {
+  body {
+    padding-bottom: 0;
+  }
+  main {
+    margin-bottom: 14px;
+  }
+  main > section {
+    padding-bottom: 76px;
+  }
+}
