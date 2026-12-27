@@ -895,7 +895,8 @@ async function keepChat() {
 // Puts the last chat back after a reload. Says whether there was one.
 async function restore() {
   try {
-    const p = await planner(),
+    // Not planner(), which waits for every course outline. The panel would stay blank.
+    const p = (await app()).planner(),
       chat = await loadChat(byCodeOf(p));
     if (!chat?.turns.length || chat.service !== service) return false;
     // Cards point at classes by their place in ZJU's list.
