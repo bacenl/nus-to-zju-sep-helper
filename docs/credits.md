@@ -23,4 +23,4 @@ NUS converts partner credits with its own Excel calculator, linked from the [Reg
 
 The [NUS credit transfer policy](https://www.science.nus.edu.sg/wp-content/uploads/2026/11/Credit-Transfer-Policy-for-students_20261111.pdf#page=8) explains the rounding and the 24-unit semester limit on slides 8–10. The 24 units are a ceiling, not a required workload. Slides 11–13 cover differences between converted units and the units of the NUS course, which may need faculty adjustments. Standalone summer and winter programmes have different limits.
 
-The line above the selected courses adds up every course in the open schedule, whether or not a mapping is chosen, such as **4 courses · 12 ZJU credits = 21 NUS units**. Passing the courses and getting approval remain necessary.
+The line above the selected courses adds up every course in the open schedule, whether or not a mapping is chosen, such as **4 courses · 12 ZJU credits = 19 NUS units**. It adds the ZJU credits first and rounds only the total up. NUS rounds each course up on its own, so NUS's total can be a little higher. Passing the courses and getting approval remain necessary.

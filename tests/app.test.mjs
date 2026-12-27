@@ -211,8 +211,8 @@ test("only same-site exact query field accepted for optional GET", () => {
   );
 });
 import { toUnits, unitsOf } from "../web/credits.mjs";
-test("credits follow NUS's calculator, with each course rounded up first", () => {
-  // 13 ZJU credits are 20 NUS units, rounded up for each course.
+test("credits become units at NUS's rate, and a schedule rounds only its total", () => {
+  // 13 ZJU credits are 20 NUS units.
   for (const [zju, nus] of [[1.5, 3], [2.5, 4], [4, 7], [4.5, 7], [6.5, 10], [13, 20], [0, 0]])
     assert.equal(toUnits(zju), nus);
   const courses = [
@@ -220,8 +220,9 @@ test("credits follow NUS's calculator, with each course rounded up first", () =>
     { code: "B", credit: 2.5 },
     { code: "C", credit: 3 },
   ];
-  // 3 + 4 + 5, although 7 credits at once would be 11.
-  assert.equal(unitsOf(courses), 12);
+  // 7 credits at once, not 3 + 4 + 5.
+  assert.equal(unitsOf(courses), 11);
+  assert.equal(unitsOf([{ credit: 4 }, { credit: 5 }]), 14);
   assert.equal(unitsOf([]), 0);
 });
 import { problems } from "../scripts/check-private.mjs";
