@@ -145,6 +145,7 @@ A selected course has its star, name and times on the left, its mapping in a box
 
 - Search, press Enter, repeat. Keep the cursor in the box.
 - Added modules appear as removable chips grouped by subject, with a count.
+- The first questions ask for the mods done in three ways: **Upload transcript**, **Search mods** and **Paste a list**. They are bookmarks on one card, like the lists in My profile, and only one is open. All three take the same room, and **Your mods** stays below in the same place.
 - **Import from transcript** opens its own card on top of My profile. Say what was added and what was left out.
 
 ## Ask AI

@@ -130,6 +130,24 @@ try {
     await page.waitForFunction(() => !history.state?.window);
     await page.reload();
     await page.locator("[data-setup]").click();
+    // Three ways to add them, one open at a time. The list below never moves.
+    const list = () =>
+      page.locator("#yourMods").evaluate((x) => x.getBoundingClientRect().top);
+    const top = await list();
+    for (const [way, part] of [
+      ["paste", "#bulkText"],
+      ["upload", "#drop"],
+      ["search", "#moduleSearch"],
+    ]) {
+      await page.locator(`[data-way="${way}"]`).click();
+      assert.equal(await page.locator('[data-way][aria-pressed="true"]').count(), 1);
+      assert(await page.locator(part).isVisible());
+      assert.equal(
+        await page.locator("#bulkText, #drop, #moduleSearch").filter({ visible: true }).count(),
+        1,
+      );
+      assert.equal(await list(), top);
+    }
     await page.locator("#moduleSearch").fill("CS2040S");
     await page.locator("#moduleSearch").press("Enter");
     await page.getByRole("button", { name: "Next" }).click();

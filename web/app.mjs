@@ -3607,6 +3607,26 @@ function editProfile(tab = "goals", frame) {
     shut = false;
   openList = tab;
   openFrame = frame;
+  // The first questions ask for the mods done in three ways, one bookmark for each. All
+  // three take the same room, so choosing another moves nothing below.
+  const asksDone = !!frame && tab === "done";
+  const ways = {
+    upload: "Upload transcript",
+    search: "Search mods",
+    paste: "Paste a list",
+  };
+  const waysToAdd = () => `<div class="folder"><div id="ways" role="group" aria-label="How to add your mods">${Object.entries(ways)
+    .map(([id, label], i) => `<button data-way="${id}" aria-pressed="${!i}">${label}</button>`)
+    .join("")}</div>
+  <div id="sheet" data-mods>
+  <div data-panel="upload"><label id="drop"><b>Drop your transcript PDF here</b><span>or <u>choose a file</u></span><input id="importCodes" type="file" accept=".pdf,.csv,.txt"></label><p>Stays on your computer. Only module codes are kept.</p></div>
+  <div data-panel="search" class="away"><div class="combo"><input id="moduleSearch" type="search" role="combobox" aria-expanded="false" aria-controls="moduleMatches" autocomplete="off" aria-label="Search NUS modules">
+  <div id="moduleMatches" class="float" role="listbox" aria-label="NUS modules" hidden></div></div></div>
+  <div data-panel="paste" class="away"><textarea id="bulkText" aria-label="Pasted text" placeholder="Paste any text with your module codes in it"></textarea><button id="bulkAdd" class="primary"></button><p><button id="copyAsk" class="text">Copy a prompt to get this list from your own AI</button>. It will see your whole transcript.</p><blockquote id="aiAsk" hidden>${aiAsk}</blockquote></div>
+  </div></div>
+  <div id="pickNote" role="status"></div>
+  <h3 id="yourMods"></h3>
+  <ul id="moduleList"></ul>`;
   const { about } = profile,
     mine = about.degrees || [];
   const pick = (id, label, options) =>
@@ -3631,7 +3651,7 @@ function editProfile(tab = "goals", frame) {
     ),
   )}${[...mine, ""].map((d, i) => (i && !d ? `<label id="moreDegree">Second degree or minor<select data-about="degree" data-n="${i}"><option value="">None</option>${degreeOptions(esc, mine)}</select></label>` : `<label>${i ? "Second degree or minor" : "Degree"}<select data-about="degree" data-n="${i}"><option value="">${i ? "None" : "Choose"}</option>${d ? `<option selected>${esc(d)}</option>` : ""}${degreeOptions(esc, mine)}</select></label>`)).join("")}${pick("campus", "ZJU campus", from([...Object.entries(homes), ["unsure", "Not sure yet"]], about.campus))}</div>`
   }
-  <${frame ? "div" : "dialog"} id="bulk" aria-label="Import from transcript" ${frame && tab !== "done" ? "hidden" : ""}>
+  ${asksDone ? waysToAdd() : `<${frame ? "div" : "dialog"} id="bulk" aria-label="Import from transcript" ${frame ? "hidden" : ""}>
   ${frame ? "" : '<div class="line"><h2>Import from transcript</h2><button type="button" id="closeImport" aria-label="Close">×</button></div>'}
   <label id="drop"><b>Drop your transcript PDF here</b><span>or <u>choose a file</u></span><input id="importCodes" type="file" accept=".pdf,.csv,.txt"></label>
   <p class="safe">🔒 Read here on your computer and never uploaded. Only module codes are kept.</p>
@@ -3644,7 +3664,7 @@ function editProfile(tab = "goals", frame) {
   <div class="combo"><input id="moduleSearch" type="search" role="combobox" aria-expanded="false" aria-controls="moduleMatches" autocomplete="off" aria-label="Search NUS modules">
   <div id="moduleMatches" class="float" role="listbox" aria-label="NUS modules" hidden></div></div>
   <div id="pickNote" role="status"></div>
-  <ul id="moduleList"></ul></div></div>
+  <ul id="moduleList"></ul></div></div>`}
   ${frame ? `</div>${frame.foot}</div>` : `${keep.section()}<div class="decision"><button id="store" class="primary">Done</button></div>`}`, frame ? "setup" : "profile");
   if (!frame) keep.wire(() => editProfile(openList));
   const box = $("#moduleSearch"),
@@ -3662,20 +3682,24 @@ function editProfile(tab = "goals", frame) {
     draw();
   }
   function draw() {
-    html(
-      "#lists",
-      Object.entries(lists)
-        .map(
-          ([id, l]) =>
-            `<button data-list="${id}" class="list-${id}" aria-pressed="${id === tab}">${l.label} <b>${l.get().length}</b></button>`,
-        )
-        .join(""),
-    );
-    $("#listHelp").textContent = lists[tab].help;
+    if (!asksDone)
+      html(
+        "#lists",
+        Object.entries(lists)
+          .map(
+            ([id, l]) =>
+              `<button data-list="${id}" class="list-${id}" aria-pressed="${id === tab}">${l.label} <b>${l.get().length}</b></button>`,
+          )
+          .join(""),
+      );
+    if (asksDone) $("#yourMods").textContent = `Your mods (${done.length})`;
+    else $("#listHelp").textContent = lists[tab].help;
     box.placeholder = lists[tab].ask;
     // The colour of the open list follows through to its search and modules.
     $("#sheet").className = "list-" + tab;
-    $("#bulkAdd").textContent = "Add to " + lists[tab].label;
+    $("#bulkAdd").textContent = asksDone
+      ? "Add these mods"
+      : "Add to " + lists[tab].label;
     html(
       "#moduleList",
       lists[tab]
@@ -3748,7 +3772,7 @@ function editProfile(tab = "goals", frame) {
       unknown,
       found.length + unknown.length
         ? ""
-        : `No NUS modules in ${source}. ${source === "that text" ? "Check what you pasted, or search for them above." : "Is it the right file? Choose another, or search for them above."}`,
+        : `No NUS modules in ${source}. ${source === "that text" ? asksDone ? "Check what you pasted, or use Search mods." : "Check what you pasted, or search for them above." : `Is it the right file? Choose another, or ${asksDone ? "use Search mods" : "search for them above"}.`}`,
     );
     return found.length + unknown.length > 0;
   }
@@ -3761,10 +3785,11 @@ function editProfile(tab = "goals", frame) {
   }
   function note(message, unknown = [], problem = "") {
     // A problem shows where the student is looking.
-    html(
-      "#importNote",
-      problem && !frame ? `<p class="unsure">${esc(problem)}</p>` : "",
-    );
+    if (!asksDone)
+      html(
+        "#importNote",
+        problem && !frame ? `<p class="unsure">${esc(problem)}</p>` : "",
+      );
     html(
       "#pickNote",
       (problem ? `<p class="unsure">${esc(problem)}</p>` : "") +
@@ -3837,8 +3862,18 @@ function editProfile(tab = "goals", frame) {
     if (frame) return;
     open ? $("#bulk").showModal() : $("#bulk").close();
   }
+  if (asksDone)
+    $("#ways").onclick = (e) => {
+      const way = e.target.closest("[data-way]")?.dataset.way;
+      if (!way) return;
+      for (const b of document.querySelectorAll("[data-way]"))
+        b.setAttribute("aria-pressed", b.dataset.way === way);
+      for (const x of document.querySelectorAll("[data-panel]"))
+        x.classList.toggle("away", x.dataset.panel !== way);
+      $(`[data-panel="${way}"] :is(#moduleSearch, textarea)`)?.focus();
+    };
   // It opens at the end of the window, where the buttons would cover it.
-  $("#pasteBox").ontoggle = (e) => {
+  else $("#pasteBox").ontoggle = (e) => {
     if (e.target.open) $("#pasteBox").scrollIntoView({ block: "start" });
   };
   $("#bulkAdd").onclick = () => {
@@ -3849,13 +3884,14 @@ function editProfile(tab = "goals", frame) {
       $("#bulkText").value = "";
       showImport(false);
     } else tab = was;
-    $("#pickNote").scrollIntoView({ block: "center" });
+    $("#pickNote").scrollIntoView({ block: asksDone ? "nearest" : "center" });
   };
   $("#copyAsk").onclick = async (e) => {
     try {
       await navigator.clipboard.writeText(aiAsk);
       e.target.textContent = "Copied";
     } catch {
+      $("#aiAsk").hidden = false;
       getSelection().selectAllChildren($("#aiAsk"));
       e.target.textContent = "Press Ctrl+C to copy";
     }
@@ -3882,7 +3918,7 @@ function editProfile(tab = "goals", frame) {
       );
     }
     draw();
-    $("#pickNote").scrollIntoView({ block: "center" });
+    $("#pickNote").scrollIntoView({ block: asksDone ? "nearest" : "center" });
   }
   $("#sheet").addEventListener("mods", draw);
   $("#importCodes").onchange = async (e) => {

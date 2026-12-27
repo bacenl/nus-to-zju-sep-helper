@@ -381,6 +381,7 @@ const checks = {
       await page.locator('.setupNav [data-go="1"]').click();
       await page.locator("[data-answer]").last().click();
       await page.locator('[data-answer="yuquan"]').click();
+      await page.locator('[data-way="search"]').click();
       await page.locator("#moduleSearch").fill("CS3244");
       await page.locator("#moduleSearch").press("Enter");
       while (!(await page.locator('[data-leave="all"]').isVisible()))
