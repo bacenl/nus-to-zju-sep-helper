@@ -2198,43 +2198,6 @@ dialog#bulk #drop {
 #allMatches {
   margin-top: 10px;
 }
-/* Credit calculator */
-article #calc {
-  display: block;
-}
-#calc input[type="number"] {
-  width: 78px;
-  padding: 6px;
-}
-.priorityRow {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 12px;
-  padding: 11px 0;
-  border-bottom: 1px solid var(--rule);
-}
-.priorityRow strong,
-.priorityRow span:first-child small {
-  display: block;
-}
-.priorityRow span:last-child {
-  flex: none;
-}
-#forecast {
-  background: var(--blue-soft);
-  padding: 13px 15px;
-  border-radius: 10px;
-  margin: 12px 0;
-}
-#forecast strong {
-  display: block;
-  font-size: 16px;
-}
-#forecast p {
-  color: var(--warn-ink, #963e16);
-}
-
 /* Two things float at the bottom. The page ends above them, so its last row can
    always be scrolled clear. */
 @media (min-width: 768px) {

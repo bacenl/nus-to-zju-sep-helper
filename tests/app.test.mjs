@@ -210,8 +210,8 @@ test("only same-site exact query field accepted for optional GET", () => {
     "https://zdbk.zju.edu.cn/jwglxt/course?kch=EE2661M",
   );
 });
-import { allUnits, projection, toUnits } from "../web/credits.mjs";
-test("credits follow NUS's calculator and exclude unpaired or duplicate targets", () => {
+import { toUnits, unitsOf } from "../web/credits.mjs";
+test("credits follow NUS's calculator, with each course rounded up first", () => {
   // 13 ZJU credits are 20 NUS units, rounded up for each course.
   for (const [zju, nus] of [[1.5, 3], [2.5, 4], [4, 7], [4.5, 7], [6.5, 10], [13, 20], [0, 0]])
     assert.equal(toUnits(zju), nus);
@@ -220,12 +220,9 @@ test("credits follow NUS's calculator and exclude unpaired or duplicate targets"
     { code: "B", credit: 2.5 },
     { code: "C", credit: 3 },
   ];
-  const maps = { A: ["CS2105"], B: ["CS4243"] };
-  assert.equal(projection(courses, maps).total, 7);
-  assert.equal(allUnits(projection(courses, maps)), 12);
-  assert.equal(projection(courses, maps, { A: 2 }).total, 6);
-  assert.equal(projection(courses, maps, { A: 14, B: 12 }).over, 2);
-  assert.equal(projection(courses, { ...maps, C: ["CS2105"] }).total, 4);
+  // 3 + 4 + 5, although 7 credits at once would be 11.
+  assert.equal(unitsOf(courses), 12);
+  assert.equal(unitsOf([]), 0);
 });
 import { problems } from "../scripts/check-private.mjs";
 test("privacy check reports private files and text without repeating them", () => {

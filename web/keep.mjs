@@ -27,6 +27,7 @@ const maps = {
   progress: (x) =>
     isMap(x) && ["submitted", "approved", "rejected"].includes(x.stage),
   backups: (b) => isMap(b) && isText(b.code) && isCount(b.section),
+  // Typed into the credit calculator of older versions. Nothing uses them now.
   units: Number.isFinite,
   legacy: isTexts,
   colours: (x) => isText(x) && /^#[0-9a-f]{6}$/i.test(x),

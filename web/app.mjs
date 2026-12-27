@@ -9,7 +9,7 @@ import {
   tidyState,
 } from "./keep.mjs";
 import { askToKeep, keeping } from "./keeppanel.mjs";
-import { allUnits, projection, toUnits } from "./credits.mjs";
+import { unitsOf } from "./credits.mjs";
 import { openCook } from "./builder.mjs";
 import { cook, lastPeriod } from "./schedule.mjs";
 import { backupsFor, openBackups } from "./backup.mjs";
@@ -1807,7 +1807,9 @@ function draw() {
     all.length +
     (all.length === 1 ? " course   ·   " : " courses   ·   ") +
     all.reduce((n, c) => n + c.credit, 0) +
-    " ZJU credits" +
+    " ZJU credits " +
+    // Never split over two lines.
+    `= ${unitsOf(all)} NUS units`.replaceAll(" ", "\u00a0") +
     (unknown.length ? "   ·   " + unknown.length + " without a time" : "");
   renderOverview();
   (strip ||= makeStrip()).draw();
@@ -4059,40 +4061,6 @@ function renderOverview() {
     `<button id="edurecBtn" title="Every box of EduRec's mapping form, ready to copy">${icon("file")}<span>EduRec helper${mappings ? ` (${mappings})` : ""}</span></button>`,
   );
   $("#edurecBtn").onclick = edurecHelper;
-}
-// Nothing opens this now that the units are gone from the top of the page.
-function creditDialog(all) {
-  const units = { ...state.units };
-  show(`<b>${esc(planName())}</b><h2>Credit calculator</h2>
- <p>13 ZJU credits are 20 NUS units, and each course rounds up. This is from <a target="_blank" rel="noreferrer" href="https://www.nus.edu.sg/registrar/academic-information-policies/undergraduate-students/special-programmes/student-exchange-programmes">NUS's own calculator ↗</a>. Change a number if NUS gives you another.</p>
- <form id="calc">
- <div id="creditRows">${all.map((c) => `<label class="priorityRow"><span><strong>${esc(c.title)}</strong><small>${c.credit} ZJU · ${esc(state.maps[c.code]?.[0] || (bestMatch(c).m ? `Possible match ${bestMatch(c).m.code} · not counted until you choose it` : "No mapping yet · counts only if NUS takes it as an elective"))}</small></span><span><input aria-label="Units for ${esc(c.code)}" data-credit="${esc(c.code)}" type="number" min="1" max="100" step="1" value="${units[c.code] ?? ""}" placeholder="${toUnits(c.credit)}"> <small>NUS units</small></span></label>`).join("") || "<p>Add courses to this plan first.</p>"}</div>
- <div id="forecast" role="status"></div>
- <p>Approval, passing results and faculty adjustments still apply. You can bring back 24 units at most. <a href="https://www.science.nus.edu.sg/wp-content/uploads/2026/11/Credit-Transfer-Policy-for-students_20261111.pdf#page=8" target="_blank" rel="noreferrer">NUS policy, pp. 8–13 ↗</a></p>
- <button class="primary">Save calculator settings</button></form>`);
-  const form = $("#calc");
-  function update() {
-    const fields = [...document.querySelectorAll("[data-credit]")];
-    fields.forEach((el) => {
-      if (el.value) units[el.dataset.credit] = +el.value;
-      else delete units[el.dataset.credit];
-    });
-    const p = projection(all, state.maps, units);
-    const unmatched = all.filter((c) => !state.maps[c.code]?.length).length;
-    html(
-      "#forecast",
-      `<strong>${p.total} NUS units</strong> ${p.over ? p.over + " units above the limit. Choose fewer transfers." : p.total ? "" : "Nothing counts yet."}${unmatched ? `<p>Leaves out ${unmatched} ${unmatched > 1 ? "courses" : "course"} with no mapping chosen. ${allUnits(p)} if NUS took them all.</p>` : ""}${p.duplicates.length ? "<p>Matched twice, so not counted · " + esc(p.duplicates.join(", ")) + ". Choose one alternative in this plan.</p>" : ""}`,
-    );
-  }
-  form.oninput = update;
-  update();
-  form.onsubmit = (e) => {
-    e.preventDefault();
-    update();
-    state.units = units;
-    save();
-    closeTop();
-  };
 }
 // The quick tour plays with an example in memory. The student's own work waits in
 // "real" and nothing is saved until it is back, so a reload halfway is safe too.

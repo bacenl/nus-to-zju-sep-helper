@@ -474,6 +474,7 @@ try {
   await page.locator("#close").click();
   await page.reload();
   await page.locator("#wantList .matched").waitFor();
+  assert.match(await page.locator("#stats").innerText(), /ZJU credits\s=\s\d+\sNUS\sunits/);
   await page.screenshot({ path: "scratch/planner.png" });
   // Cook schedules. A must-have is starred there too.
   // A student's own colour shows on the course and its blocks at once, and stays.

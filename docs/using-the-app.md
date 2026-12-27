@@ -25,7 +25,7 @@ On a wide screen, drag the handle between the two columns to change their widths
 
 ## Credits
 
-13 ZJU credits are 20 NUS units, and each course rounds up. [Credit rules and examples](credits.md) explain rounding, the 24-unit semester exchange limit, and the difference between a target, a chosen pairing and an approved transfer.
+The line above your selected courses shows the ZJU credits and what they come to in NUS units. 13 ZJU credits are 20 NUS units, and each course rounds up. [Credit rules and examples](credits.md) explain rounding, the 24-unit semester exchange limit, and the difference between a target, a chosen pairing and an approved transfer.
 
 ## Course coverage
 
