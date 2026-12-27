@@ -74,7 +74,8 @@ try {
   const serve = (route) => {
     const path =
       new URL(route.request().url()).pathname.slice(1) || "index.html";
-    if (path.endsWith("local.json") || !existsSync("web/" + path))
+    // The small sample keeps this check the same when the courses change.
+    if (/(local|courses)\.json$/.test(path) || !existsSync("web/" + path))
       return route.fulfill({ status: 404, body: "missing" });
     return route.fulfill({
       body: readFileSync("web/" + path),
@@ -238,9 +239,7 @@ try {
   assert.equal(await find.inputValue(), "calculus");
   await page.locator("[data-pickmod]").first().click();
   await find.click();
-  await page.waitForFunction(
-    () => getSelection().toString() === "calculus",
-  );
+  await page.waitForFunction(() => getSelection().toString() === "calculus");
   await page.locator("[data-pickmod]").first().click();
   // Another status takes the module off the first list.
   await page.locator('[data-list="current"]').click();

@@ -4,8 +4,10 @@
 //   node to-app.mjs                 convert the latest finished collection
 //   node to-app.mjs --from x.jsonl  convert saved progress, e.g. after a stopped run
 //   node to-app.mjs --out y.json    write somewhere else
+//   node to-app.mjs --share         write the copy that goes in Git, for everyone
 //
-// Works offline. Git ignores every local.json.
+// Works offline. Git ignores every local.json. The shared copy is courses.json and
+// outlines.json. The long outlines are apart so that the page can open first.
 import { existsSync, readFileSync, renameSync, writeFileSync } from "node:fs";
 import { basename } from "node:path";
 import { pathToFileURL } from "node:url";
@@ -19,8 +21,9 @@ const seasonsOf = (term) =>
   [..."秋冬春夏"].filter((s) => term.includes(s)).join("") || term;
 const line = (s) => s.replace(/\n/g, "；");
 
-// Some syllabuses list a teacher's phone, email or chat number. Students can still
-// see those on ZJU's own page, so leave them out of a file that may be shared.
+// Some syllabuses list a teacher's phone, email or staff number, or the password of
+// a shared account. Students can still see those on ZJU's own page, so leave them out
+// of a file that may be shared.
 export const withoutContacts = (text) =>
   text
     .replace(/[\w.+-]+\s?@\s?[\w-]+(?:\.[\w-]+)+/g, "[email removed]")
@@ -29,7 +32,14 @@ export const withoutContacts = (text) =>
       "$1[number removed]",
     )
     .replace(/(?<!\d)0571[- ]?\d{7,8}(?!\d)/g, "[number removed]")
-    .replace(/(?<!\d)1[3-9]\d[- ]?\d{4}[- ]?\d{4}(?!\d)/g, "[number removed]");
+    .replace(/(?<!\d)1[3-9]\d[- ]?\d{4}[- ]?\d{4}(?!\d)/g, "[number removed]")
+    // A seven digit staff number right after a name.
+    .replace(/([\u4e00-\u9fa5]{2,4}\s?)\d{7}(?!\d)/g, "$1[number removed]")
+    // Block ciphers are 分组密码, and book titles have 密码 before Chinese words.
+    .replace(
+      /(?<!分组)((?:密码|口令|password|passwd|pwd|提取码|访问码|token)(?:均为|都是|为|是)?\s*[:：=]\s*)[a-z\d][^\s；;，,。）)]*/gi,
+      "$1[removed]",
+    );
 
 // The planner reads the long text as lines under ZJU's own headings.
 function outline(c) {
@@ -64,6 +74,28 @@ function outline(c) {
     .filter(Boolean)
     .map((s) => withoutContacts(decode(s)))
     .join("\n");
+}
+
+// One course per line, so that Git shows which courses an update changed.
+const byLine = ({ courses, ...about }) =>
+  JSON.stringify({ ...about, courses: [] }).slice(0, -2) +
+  "\n" +
+  courses.map((c) => JSON.stringify(c)).join(",\n") +
+  "\n]}\n";
+export function shared(app) {
+  return {
+    "courses.json": byLine({
+      ...app,
+      courses: app.courses.map(({ outline, ...c }) => c),
+    }),
+    "outlines.json":
+      "{\n" +
+      app.courses
+        .filter((c) => c.outline)
+        .map((c) => JSON.stringify(c.code) + ":" + JSON.stringify(c.outline))
+        .join(",\n") +
+      "\n}\n",
+  };
 }
 
 export function toApp({ year, semester, date, courses }) {
@@ -140,6 +172,16 @@ function main(args) {
   if (!data.courses.length) throw Error("No courses in " + from);
   const app = toApp(data);
   const id = idOf(app);
+  if (args.includes("--share")) {
+    addSemester(id);
+    writeList();
+    for (const [name, text] of Object.entries(shared(app)))
+      writeFileSync(`web/semesters/${id}/${name}`, text);
+    console.log(
+      `${app.courses.length} courses written to web/semesters/${id}. Run check-private.mjs before you commit them.`,
+    );
+    return;
+  }
   const out = option("--out") || `web/semesters/${id}/local.json`;
   if (!option("--out")) {
     if (addSemester(id))

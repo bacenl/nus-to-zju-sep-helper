@@ -4,11 +4,12 @@ Each exchange semester is one folder in `web/semesters`. You can add or update o
 
 Folder names look like `2027-2028-1`. The last digit is ZJU's own: **1** is autumn and winter, **2** is spring and summer.
 
-| File            | What it holds                                                            | In Git                                         |
-| --------------- | ------------------------------------------------------------------------ | ---------------------------------------------- |
-| `calendar.json` | School dates, each with the page they came from                          | Yes                                            |
-| `local.json`    | Courses you collected. `to-app.mjs` writes it. Only your computer has it | Never                                          |
-| `courses.json`  | Courses shared with everyone. Used when there is no `local.json`         | Only if the maintainer decides to publish them |
+| File            | What it holds                                                            | In Git |
+| --------------- | ------------------------------------------------------------------------ | ------ |
+| `calendar.json` | School dates, each with the page they came from                          | Yes    |
+| `local.json`    | Courses you collected. `to-app.mjs` writes it. Only your computer has it | Never  |
+| `courses.json`  | Courses shared with everyone. Used when there is no `local.json`         | Yes    |
+| `outlines.json` | The long course outlines for `courses.json`, loaded after the page opens | Yes    |
 
 A semester can have dates and no courses, or the other way round. The app says what is missing.
 
@@ -26,7 +27,17 @@ One student with a ZJU login can do this while course selection is open. Follow 
 
 Then run `node nus.mjs 2027-2028` for the matching NUS modules. The app holds one NUS year at a time and says so when it differs from the semester on screen.
 
-If the maintainer decides to share the courses, rename `local.json` to `courses.json` and commit that file.
+To share the courses with everyone, run these and commit `courses.json` and `outlines.json`:
+
+```powershell
+node to-app.mjs --share
+```
+
+```powershell
+node check-private.mjs
+```
+
+The first removes the phone numbers, emails, staff numbers and passwords that it recognises in some syllabuses. Read a few outlines yourself too, because it can miss an unusual one. Never commit `local.json` or anything in `course-data/`.
 
 ## Add the dates
 

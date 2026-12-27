@@ -11,10 +11,11 @@ const file = (name) =>
     .catch(() => null);
 let extras;
 const planner = async () => {
-  const [{ planner: read }, [guide, bus]] = await Promise.all([
+  const [{ planner: read, outlinesLoaded }, [guide, bus]] = await Promise.all([
     app(),
     (extras ??= Promise.all([file("guide.json"), file("bus.json")])),
   ]);
+  await outlinesLoaded;
   return { ...read(), guide, bus };
 };
 

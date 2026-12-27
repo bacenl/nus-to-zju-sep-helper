@@ -188,6 +188,12 @@ test("privacy check reports private files and text without repeating them", () =
   assert.equal(problems("web/local.json", "").length, 1);
   assert.equal(problems(".claude/settings.local.json", "").length, 1);
   assert.deepEqual(problems("a.md", "ECON3028M (01102081) 2026-2027"), []);
+  // Links in a course outline hold long numbers. The same number alone is reported.
+  const id = "120" + "5907819";
+  const outlines = "web/semesters/2026-2027-2/outlines.json";
+  const link = "https://www.icourse163.org/course/ZJU-" + id;
+  assert.deepEqual(problems(outlines, `"A":"${link}\\n"`), []);
+  assert.equal(problems(outlines, `"A":"${link}\\n${id}"`).length, 1);
 });
 test("the week shows 13 periods of 45 minutes with lunch and dinner", async () => {
   const { dayRows } = await import("./web/core.mjs");

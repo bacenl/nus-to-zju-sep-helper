@@ -153,6 +153,16 @@ const courses = data.courses.map((c, i) => ({
     pilot.courses.find((p) => p.code === c.code && p.zh === c.zh)?.title ||
     c.zh,
 }));
+// A shared course list keeps its long outlines in a second file, which loads
+// while the student is already looking at courses.
+let waiting = Boolean(opened.from?.endsWith("/courses"));
+export const outlinesLoaded = (async () => {
+  if (!waiting) return;
+  const texts = await read(opened.from.replace(/courses$/, "outlines"));
+  for (const c of courses) c.outline ??= texts?.[c.code];
+  waiting = false;
+  if (filters.outline) list();
+})();
 const key =
   "crossing-" +
   data.year +
@@ -1984,14 +1994,22 @@ function details(c, tab = 0) {
       ".outline",
       value
         ? outlineHtml(value)
-        : "This course has no saved outline yet. Import the text from ZJU below.",
+        : waiting
+          ? "Loading the outline…"
+          : "This course has no saved outline yet. Import the text from ZJU below.",
     );
     $("#pdf").disabled = !value;
     $("#paste").value = value;
     $("#discard").hidden = !state.outlines[c.code];
-    $("#import").open = !value;
+    $("#import").open = !value && !waiting;
   }
   refresh();
+  const pane = $(".outline");
+  if (waiting)
+    outlinesLoaded.then(() => {
+      // Leave the window alone if it now shows something else.
+      if (pane.isConnected && !$("#paste").value) refresh();
+    });
   $("#apply").onclick = () => {
     const value = $("#paste").value.trim();
     if (
@@ -3158,7 +3176,14 @@ function renderOverview(all) {
       `<button id="credits"><b>${units} / ${limit} NUS units</b><span class="meter"><i style="width:${most}%"></i></span><small>${!mapped ? (all.length ? `If NUS counts ${all.length > 1 ? "them all" : "it"}. ${limit} is the most you can bring back` : "Courses count once you pick an NUS match") : p.missing || mapped < all.length ? (mapped < all.length ? `If all count. ${mapped} of ${all.length} matched so far, ${p.missing ? "about " + range(roughTotal(p)) : p.total} units` : "Rough guess, NUS decides") + (p.duplicates.length ? " · two courses map to the same module" : "") : p.over ? p.over + " over cap" : p.duplicates.length ? "Two courses map to the same module" : "Credit calculator"} ›</small></button>` +
       `<button id="packBtn"><b>Mapping pack</b><small>${packed ? packed + (packed > 1 ? " courses" : " course") + " ready to save as one PDF" : "Everything NUS asks for, in one PDF"} ›</small></button>`,
   );
-  $("#packBtn").onclick = () => mappingPack(all);
+  $("#packBtn").onclick = async (e) => {
+    if (waiting) {
+      e.currentTarget.querySelector("small").textContent = "Loading outlines…";
+      await outlinesLoaded;
+      if (!$("#packBtn")) return;
+    }
+    mappingPack(all);
+  };
   $("#priorities").onclick = () =>
     offer ? details(offer.c, 2) : editProfile("goals");
   // On a phone the cards above come after every course, so the total repeats up here.

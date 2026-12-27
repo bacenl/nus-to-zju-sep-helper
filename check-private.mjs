@@ -15,11 +15,18 @@ const TEXT = {
   "token or key":
     /\b(sk-[\w-]{16,}|gh[pousr]_\w{20,}|github_pat_\w{20,}|eyJ[\w-]{16,}\.)|-----BEGIN [A-Z ]*PRIVATE KEY|(JSESSIONID|iPlanetDirectoryPro)=\w/,
 };
+const REFERENCES =
+  /https?:\/\/[^\s"\\]+|ISBN[\s\w:：\-–—?？]*|PLoS[^\\]*|doi:\S+|(courseHome\/|seid=|[A-Z]{3,5}-)\d+/gi;
 export function problems(name, text) {
   const found = FILES.test(name) ? [name + ": private or generated file"] : [];
   // Package checksums look like random keys.
   if (name === "package-lock.json") return found;
-  text.split("\n").forEach((line, i) => {
+  // Course outlines are full of links and book numbers that look like IDs.
+  const outlines = /(^|\/)outlines\.json$/.test(name);
+  text.split("\n").forEach((all, i) => {
+    const line = outlines
+      ? all.replaceAll("\\n", " ").replace(REFERENCES, " ")
+      : all;
     for (const [what, pattern] of Object.entries(TEXT))
       if (pattern.test(line)) found.push(`${name}:${i + 1}: ${what}`);
   });

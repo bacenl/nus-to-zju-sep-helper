@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { toApp, withoutContacts } from "./to-app.mjs";
+import { shared, toApp, withoutContacts } from "./to-app.mjs";
 import {
   SignedOut,
   parseDetails,
@@ -204,4 +204,24 @@ test("teachers' contact details stay out of the planner's copy", () => {
   const plainText =
     "1. ISBN 9787040396638，2019年 QQ群答疑，第1-16周，2027-06-18，https://new.qq.com/omn/20190101/1.html";
   assert.equal(withoutContacts(plainText), plainText);
+  assert.equal(
+    withoutContacts("用户名：课程；密码：example1，首次登录密码：Abc@学号）"),
+    "用户名：课程；密码：[removed]，首次登录密码：[removed]）",
+  );
+  assert.equal(withoutContacts("张三" + "0000001"), "张三[number removed]");
+  const ciphers = "分组密码: ECB、CBC；《生命密码：基因科普书》";
+  assert.equal(withoutContacts(ciphers), ciphers);
+});
+test("the shared copy keeps outlines in their own file, one course per line", () => {
+  const app = {
+    year: "2026-2027",
+    courses: [{ code: "A1", zh: "甲", outline: "one\ntwo" }, { code: "B2" }],
+  };
+  const files = shared(app);
+  assert.deepEqual(JSON.parse(files["courses.json"]), {
+    year: "2026-2027",
+    courses: [{ code: "A1", zh: "甲" }, { code: "B2" }],
+  });
+  assert.deepEqual(JSON.parse(files["outlines.json"]), { A1: "one\ntwo" });
+  assert.equal(files["courses.json"].split("\n").length, 5);
 });
