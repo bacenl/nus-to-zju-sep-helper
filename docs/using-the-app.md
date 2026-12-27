@@ -23,9 +23,9 @@ Mappings, saved courses and your modules are shared between schedules.
 
 On a wide screen, drag the handle between the two columns to change their widths, or use the arrow keys on it. A double-click brings the normal widths back. **Cook schedules** has one too.
 
-## Credit calculator
+## Credits
 
-Press the NUS units at the top. 13 ZJU credits are 20 NUS units, and each course rounds up. Type another number for a course if NUS gives you one. [Credit rules and examples](credits.md) explain rounding, the 24-unit semester exchange limit, and the difference between a target, a chosen pairing and an approved transfer.
+13 ZJU credits are 20 NUS units, and each course rounds up. [Credit rules and examples](credits.md) explain rounding, the 24-unit semester exchange limit, and the difference between a target, a chosen pairing and an approved transfer.
 
 ## Course coverage
 

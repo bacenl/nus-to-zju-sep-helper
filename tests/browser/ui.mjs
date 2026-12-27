@@ -373,7 +373,8 @@ try {
   await page.screenshot({ path: "scratch/profile.png" });
   await page.locator("#store").click();
   assert(!(await page.locator("#results").innerText()).includes("Review EC"));
-  assert((await page.locator("#priorities").innerText()).includes("0/2"));
+  assert.equal(await page.locator("#wantList li").count(), 2);
+  assert.equal(await page.locator("#wantList .matched").count(), 0);
   assert.equal(await page.evaluate(() => localStorage.completed), "");
   await page.locator(".finderRow .link", { hasText: c.zh }).first().click();
   assert(await page.locator("#pdf").isDisabled());
@@ -467,18 +468,12 @@ try {
   assert.equal(await its.count(), 0);
   await page.locator(`#results [data-take="${id}"]`).first().click();
   assert.equal(await its.count(), shown);
-  assert((await page.locator("#priorities").innerText()).includes("1/2"));
+  assert.equal(await page.locator("#wantList .matched").count(), 1);
   await page.locator("#edurecBtn").click();
   assert((await page.locator("#edurec").innerText()).includes("CS2105"));
   await page.locator("#close").click();
-  await page.locator("#credits").click();
-  assert((await page.locator("#forecast").innerText()).includes("5 NUS units"));
-  await page.locator('[data-credit="ECON3028M"]').fill("4");
-  assert((await page.locator("#forecast").innerText()).includes("4 NUS units"));
-  await page.locator("#calc button").click();
   await page.reload();
-  await page.locator("#credits").waitFor();
-  assert((await page.locator("#credits").innerText()).includes("4 NUS units"));
+  await page.locator("#wantList .matched").waitFor();
   await page.screenshot({ path: "scratch/planner.png" });
   // Cook schedules. A must-have is starred there too.
   // A student's own colour shows on the course and its blocks at once, and stays.
@@ -638,8 +633,6 @@ try {
   await page.locator('[data-scope="short"]').click();
   assert.equal(await page.locator(".finderRow").count(), 1);
   await page.locator('#views [data-view="week"]').click();
-  // The units show near the top, not only after every course.
-  assert((await page.locator("#credits").boundingBox()).y < 500);
   await menu("copy");
   // A double-click counts once, and a removed course can be put back.
   await page.locator("#draft .pick > .tools [data-toggle]").first().dblclick();

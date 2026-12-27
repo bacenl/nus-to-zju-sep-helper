@@ -273,7 +273,6 @@ try {
   assert.deepEqual(saved.plan.plans, [{}]);
   assert.deepEqual(saved.plan.maps, {});
   assert.deepEqual(saved.plan.short, []);
-  assert.equal(await empty.locator("#priorities").count(), 0);
   assert.deepEqual(errors, []);
   console.log("EduRec helper passed");
 } finally {

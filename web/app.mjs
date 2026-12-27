@@ -1802,7 +1802,7 @@ function draw() {
     all.reduce((n, c) => n + c.credit, 0) +
     " ZJU credits" +
     (unknown.length ? "   ·   " + unknown.length + " without a time" : "");
-  renderOverview(all);
+  renderOverview();
   (strip ||= makeStrip()).draw();
   for (const key of shades.keys())
     if (!state.plans.some((p) => Object.hasOwn(p, key.split(" ")[0])))
@@ -2026,7 +2026,7 @@ const instructions = () =>
 <li class="${done.length ? "ticked" : ""}"><button data-profile="done">Add your mods done before exchange</button> Import your transcript or add them by hand</li>
 <li class="${goals.length ? "ticked" : ""}"><button data-wants>Pick the mods you want to map</button> Star ★ the must-haves</li>
 <li><button data-view="courses">Find courses</button> Press a class to put it in your week</li>
-<li>Check clashes and NUS units here</li></ol></div>`;
+<li>Check for clashes here</li></ol></div>`;
 const setup = onboarding({
   dates: semesterDates || data.semester,
   semester: opened.id,
@@ -4043,27 +4043,15 @@ function hue(c, campus) {
   }
   return `shade ${campus}${shades.get(key)} ${lookOf(c.code)}`;
 }
-function renderOverview(all) {
-  const p = projection(all, state.maps, state.units);
-  const missing = orderedTargets().filter(
-    (code) => !all.some((c) => state.maps[c.code]?.includes(code)),
-  );
-  const mapped = all.filter((c) => state.maps[c.code]?.length).length;
+function renderOverview() {
   const mappings = allMappings(matchedPairs(), state.mappings).length;
-  const summary = goals.length
-    ? `<p id="priorities"><b>${goals.length - missing.length}/${goals.length}</b> matched</p>`
-    : "";
-  // Counts every course, so choosing a match never lowers it.
-  const units = allUnits(p);
   html(
     "#overview",
-    summary +
-      `<button id="credits" title="Credit calculator"><b>${units} NUS units</b></button>` +
-      `<button id="edurecBtn" title="Every box of EduRec's mapping form, ready to copy">${icon("file")}<span>EduRec helper${mappings ? ` (${mappings})` : ""}</span></button>`,
+    `<button id="edurecBtn" title="Every box of EduRec's mapping form, ready to copy">${icon("file")}<span>EduRec helper${mappings ? ` (${mappings})` : ""}</span></button>`,
   );
   $("#edurecBtn").onclick = edurecHelper;
-  $("#credits").onclick = () => creditDialog(all);
 }
+// Nothing opens this now that the units are gone from the top of the page.
 function creditDialog(all) {
   const units = { ...state.units };
   show(`<b>${esc(planName())}</b><h2>Credit calculator</h2>

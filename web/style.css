@@ -3198,17 +3198,6 @@ dialog:has(.setupFrame) > :is(#close, .shut) {
   font-size: 13px;
   white-space: nowrap;
 }
-#overview #credits {
-  padding-inline: 4px;
-  border: 0;
-}
-#priorities {
-  font-size: 13px;
-  white-space: nowrap;
-}
-#priorities b {
-  color: var(--ink);
-}
 #wantList {
   grid-column: 1/-1;
   display: grid;
@@ -3289,15 +3278,8 @@ dialog:has(.setupFrame) > :is(#close, .shut) {
   height: 14px;
 }
 @media (max-width: 1100px) {
-  #overview {
-    min-height: 44px;
-    grid-column: 1/-1;
-    grid-row: 3;
-    flex-wrap: wrap;
-    justify-content: flex-start;
-  }
   #wanted {
-    grid-template-columns: auto minmax(0, 1fr);
+    grid-template-columns: auto minmax(0, 1fr) auto;
   }
 }
 @media (max-width: 767px) {
@@ -3318,12 +3300,13 @@ dialog:has(.setupFrame) > :is(#close, .shut) {
   #overview button {
     min-height: 44px;
   }
-  #overview {
-    justify-content: space-between;
-    gap: 8px;
+  /* The search gets a row of its own, under the heading and the helper. */
+  #wanted {
+    grid-template-columns: minmax(0, 1fr) auto;
   }
-  #priorities {
-    display: none;
+  #wanted > .combo {
+    grid-column: 1/-1;
+    grid-row: 2;
   }
 }
 /* On a phone each column is about seven letters wide. */

@@ -109,7 +109,7 @@ A selected course has its star, name and times on the left, its mapping in a box
 
 ## Want to map and mapping
 
-- **Want to map** runs across the top: heading and search first, then a card for each module with its star, name and matched ZJU course, then a magnifying glass to find ZJU courses for it. The NUS units and the EduRec helper are at the right.
+- **Want to map** runs across the top: heading and search first, then a card for each module with its star, name and matched ZJU course, then a magnifying glass to find ZJU courses for it. The EduRec helper is at the right.
 - An NUS module is the same card everywhere. The chosen one sits in a slot at the top of the **Mapping** tab. A tick slides a card into the slot and × sends it back. Reduced motion turns the slide off.
 - Pressing an NUS module's name opens it in a window on top, the same one everywhere: name, units, prerequisites, what it teaches and preclusions. Opened to pick a mapping, it has a large **Choose** beside its name, always in view, or **Chosen** when it already is. What lies below never turns into something else.
 - Leave out sentences here. The prerequisites have a short status beside them, such as **2 of 3 done**.
