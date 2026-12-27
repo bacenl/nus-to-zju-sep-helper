@@ -1,7 +1,7 @@
 /* The window about an NUS module, from web/modinfo.mjs, and the graph of its
    prerequisites, from web/prereqs.mjs. */
 dialog#mod {
-  width: min(1160px, 96vw);
+  width: min(1160px, calc(96vw / var(--scale)));
   margin-inline: auto;
   padding-top: 0;
 }
@@ -142,7 +142,7 @@ dialog#mod {
   line-height: 1.35;
 }
 .pqMod em {
-  font-size: 12px;
+  font-size: max(12px, calc(11px / var(--scale)));
   font-style: normal;
   font-weight: 600;
   color: var(--warn-ink, #7a4a00);

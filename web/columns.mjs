@@ -1,6 +1,7 @@
 // The handle between two columns. Drag it, or use the arrow keys. A double-click brings
 // the normal widths back. How narrow a column may get is in style.css, as --least-left
 // and --least-right on the element around both.
+import { scale } from "./scale.mjs";
 import "./storage.mjs";
 import { tidyColumns } from "./keep.mjs";
 
@@ -37,7 +38,7 @@ export function makeDivider(handle, name, { scrollers, items }) {
       const page = scroller === document.scrollingElement,
         edge = () => (page ? 0 : scroller.getBoundingClientRect().top),
         from = edge(),
-        to = from + scroller.clientHeight;
+        to = from + scroller.clientHeight * (page ? 1 : scale());
       const all = [...side.querySelectorAll(items)].map((el) => [
         el,
         el.getBoundingClientRect(),
@@ -46,14 +47,16 @@ export function makeDivider(handle, name, { scrollers, items }) {
         all.find(([, r]) => r.height && r.top >= from && r.top < to) ||
         all.findLast(([, r]) => r.top < from && r.bottom > from) ||
         [];
-      return el ? [{ scroller, el, edge, top: r.top - from }] : [];
+      return el ? [{ scroller, el, edge, page, top: r.top - from }] : [];
     });
   }
   function steady(view) {
-    for (const { scroller, el, edge, top } of view)
+    for (const { scroller, el, edge, page, top } of view)
       if (el.isConnected)
         scroller.scrollBy({
-          top: el.getBoundingClientRect().top - edge() - top,
+          top:
+            (el.getBoundingClientRect().top - edge() - top) /
+            (page ? 1 : scale()),
           behavior: "instant",
         });
   }
@@ -94,7 +97,7 @@ export function makeDivider(handle, name, { scrollers, items }) {
     const drag = (e) => {
       if (!moved && Math.abs(e.clientX - from) < 3) return;
       moved = true;
-      move(width + e.clientX - from, view);
+      move(width + (e.clientX - from) / scale(), view);
     };
     document.documentElement.classList.add("resizing");
     handle.addEventListener("pointermove", drag);

@@ -1,5 +1,6 @@
 // Draws an NUS module's prerequisites as a graph: the module, then a joint such as
 // "one of", then boxes to press. The look follows NUSMods, written from scratch.
+import { scale } from "./scale.mjs";
 import { begins, met } from "./requirements.mjs";
 import { icon } from "./icons.mjs";
 
@@ -108,11 +109,19 @@ export function drawTree(box, { module, rule, title, ruleOf, done, press, esc })
 
   function wires() {
     const svg = box.querySelector(".pqWires"),
-      base = box.getBoundingClientRect(),
+      size = scale(),
+      // Where something is, in the pixels that the lines are drawn in.
+      spot = (el) => {
+        const r = el.getBoundingClientRect();
+        return Object.fromEntries(
+          ["left", "right", "top", "bottom", "width", "height"].map((k) => [k, r[k] / size]),
+        );
+      },
+      base = spot(box),
       lines = ["", ""];
     const draw = (up, el, ok) => {
-      const a = up.getBoundingClientRect(),
-        b = el.getBoundingClientRect();
+      const a = spot(up),
+        b = spot(el);
       if (!a.width || !b.width) return;
       const y = Math.round(b.top + b.height / 2 - base.top),
         left = Math.round(b.left - base.left);
@@ -179,14 +188,18 @@ export function drawTree(box, { module, rule, title, ruleOf, done, press, esc })
       open = [...box.querySelectorAll(".pqMore:not([hidden])")];
     for (const el of open) el.hidden = true;
     tree.classList.remove("settled");
-    const top = [tree.firstElementChild, tree.querySelector(".pqJoint")];
+    const size = scale(),
+      top = [tree.firstElementChild, tree.querySelector(".pqJoint")];
     const spots = [...box.querySelectorAll(".pqRoot, .pqJoint, .pqList")]
       .filter((el) => !el.closest(".pqMore"))
       .map((el) => {
         const own = el.getBoundingClientRect(),
           up = el.parentElement.getBoundingClientRect(),
-          at = own.top - up.top;
-        return [el, top.includes(el) ? Math.min(at, LOW - own.height / 2) : at];
+          at = (own.top - up.top) / size;
+        return [
+          el,
+          top.includes(el) ? Math.min(at, LOW - own.height / size / 2) : at,
+        ];
       });
     for (const [el, at] of spots) el.style.setProperty("--at", at + "px");
     // The whole graph sits in the middle. A tray takes all the room it can get.
@@ -198,7 +211,7 @@ export function drawTree(box, { module, rule, title, ruleOf, done, press, esc })
         (el) => el.getBoundingClientRect().right,
       ),
     );
-    tree.style.setProperty("--mid", Math.max(0, (right - end) / 2) + "px");
+    tree.style.setProperty("--mid", Math.max(0, (right - end) / size / 2) + "px");
     tree.classList.add("settled");
     for (const el of open) el.hidden = false;
   }

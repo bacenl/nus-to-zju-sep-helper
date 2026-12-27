@@ -7,6 +7,8 @@
   --over-panel: 6;
   --over-screen: 20;
   --over-all: 40;
+  /* How big everything is. The rule after this one makes it smaller on a computer. */
+  --scale: 1;
   --blue: #2159c9;
   --blue-soft: #edf3ff;
   --ink: #192844;
@@ -23,6 +25,15 @@
   --edge: #d0d9e8;
   /* The main button, under white words. --blue is for words and lines. */
   --main: #2159c9;
+}
+/* Change this one number to make the whole app bigger or smaller on a computer. Phones and
+   tablets keep the full size, for thumbs. Heights and widths taken from the window are
+   divided by it, and the smallest words stay at 11 px. See web/scale.mjs. */
+@media screen and (min-width: 1001px) and (pointer: fine) {
+  :root {
+    --scale: 0.85;
+    zoom: var(--scale);
+  }
 }
 * {
   box-sizing: border-box;
@@ -79,7 +90,7 @@ footer {
 }
 small,
 footer {
-  font-size: 12px;
+  font-size: max(12px, calc(11px / var(--scale)));
 }
 
 /* Controls */
@@ -302,7 +313,7 @@ main {
 .divider::before {
   content: "";
   position: sticky;
-  top: calc(50dvh - 28px);
+  top: calc(50dvh / var(--scale) - 28px);
   display: block;
   width: 6px;
   height: 56px;
@@ -344,7 +355,7 @@ aside {
   flex-direction: column;
   gap: 10px;
   /* One height, whatever a search finds. */
-  height: calc(100dvh - 106px);
+  height: calc(100dvh / var(--scale) - 106px);
   min-height: 420px;
   padding-bottom: 0;
 }
@@ -395,7 +406,7 @@ aside > * {
   }
   #quickFilters button {
     padding-inline: 8px;
-    font-size: 12.5px;
+    font-size: max(12.5px, calc(11px / var(--scale)));
   }
 }
 #moreBtn {
@@ -691,7 +702,7 @@ aside #results {
   width: 42px;
   padding: 2px 0;
   text-align: center;
-  font-size: 12px;
+  font-size: max(12px, calc(11px / var(--scale)));
   color: var(--info-ink, #123a7d);
   background: var(--info-bg, #dbe8ff);
   border-radius: 6px;
@@ -706,7 +717,7 @@ aside #results {
 }
 .period {
   position: relative;
-  font-size: 12px;
+  font-size: max(12px, calc(11px / var(--scale)));
   font-weight: 400;
   color: var(--muted);
 }
@@ -719,7 +730,7 @@ aside #results {
 }
 .meet em {
   padding: 0 8px;
-  font-size: 12px;
+  font-size: max(12px, calc(11px / var(--scale)));
   font-style: normal;
   border: 1px solid var(--rule);
   border-radius: 99px;
@@ -736,7 +747,7 @@ aside #results {
 .badge {
   padding: 1px 9px;
   border-radius: 99px;
-  font-size: 12px;
+  font-size: max(12px, calc(11px / var(--scale)));
   font-weight: 600;
   color: var(--soft-ink, #4a5a73);
   background: var(--soft-bg, #e8edf5);
@@ -1121,7 +1132,7 @@ aside #results {
   align-items: center;
   gap: 14px;
   width: max-content;
-  max-width: min(92vw, 520px);
+  max-width: min(calc(92vw / var(--scale)), 520px);
   padding: 11px 16px;
   color: white;
   background: var(--toast, #17294a);
@@ -1259,7 +1270,7 @@ footer > button {
 }
 .base .at {
   text-align: center;
-  font-size: 11px;
+  font-size: max(11px, calc(11px / var(--scale)));
   line-height: 1.35;
   font-variant-numeric: tabular-nums;
 }
@@ -1269,7 +1280,7 @@ footer > button {
 }
 /* The period and its clock time, read as one pair. */
 .base .at .period {
-  font-size: 12.5px;
+  font-size: max(12.5px, calc(11px / var(--scale)));
   font-weight: 600;
   color: var(--ink);
 }
@@ -1292,7 +1303,7 @@ footer > button {
   align-items: center;
   justify-content: center;
   gap: 8px;
-  font-size: 12px;
+  font-size: max(12px, calc(11px / var(--scale)));
   color: var(--lunch-ink, #7a6638);
   background: var(--lunch, #fdf9ef);
   border-block: 1px solid var(--grid, #e6ebf3);
@@ -1389,7 +1400,7 @@ footer > button {
   line-height: 1.25;
 }
 .week.tight .base > strong small {
-  font-size: 11px;
+  font-size: max(11px, calc(11px / var(--scale)));
   line-height: 1.2;
 }
 /* In a thin lane the clock time would break apart. The rows on the left say it. */
@@ -1411,7 +1422,7 @@ footer > button {
   align-items: center;
   gap: 8px;
   width: max-content;
-  max-width: calc(100vw - 20px);
+  max-width: calc(100vw / var(--scale) - 20px);
   padding: 7px 8px 7px 16px;
   color: white;
   background: var(--toast, #17294a);
@@ -1454,7 +1465,7 @@ footer > button {
   flex: 1;
   min-width: 0;
   padding: 6px 8px;
-  font-size: 12.5px;
+  font-size: max(12.5px, calc(11px / var(--scale)));
   line-height: 1.25;
   overflow-wrap: anywhere;
 }
@@ -1469,14 +1480,14 @@ footer > button {
   display: block;
   margin-top: 2px;
   color: inherit;
-  font-size: 11.5px;
+  font-size: max(11.5px, calc(11px / var(--scale)));
 }
 .block.slim > span {
   padding: 5px 4px 4px 5px;
-  font-size: 11.5px;
+  font-size: max(11.5px, calc(11px / var(--scale)));
 }
 .block.slim small {
-  font-size: 10.5px;
+  font-size: max(10.5px, calc(10.5px / var(--scale)));
 }
 /* A class takes its campus's colour: purple in 紫金港, green in 玉泉. Each course
    there has its own shade. */
@@ -1706,10 +1717,10 @@ footer > button {
 /* Dialogs */
 dialog {
   /* Fixed to the top, so a window that grows does not move under the cursor. */
-  margin-top: 6vh;
-  width: min(750px, 96vw);
+  margin-top: calc(6vh / var(--scale));
+  width: min(750px, calc(96vw / var(--scale)));
   /* Leaves room for the feedback and AI buttons. */
-  max-height: calc(94dvh - 76px);
+  max-height: calc(94dvh / var(--scale) - 76px);
   scrollbar-gutter: stable;
   color: inherit;
   background: var(--pop);
@@ -1724,15 +1735,15 @@ dialog::backdrop {
 /* One opened from inside another lies on top of it, lower and narrower, so the one
    below still shows around it. */
 dialog.level {
-  width: min(calc(750px - (var(--level) - 1) * 30px), 92vw);
-  margin-top: calc(6vh + var(--level) * 26px);
-  max-height: calc(94dvh - 76px - var(--level) * 26px);
+  width: min(calc(750px - (var(--level) - 1) * 30px), calc(92vw / var(--scale)));
+  margin-top: calc(6vh / var(--scale) + var(--level) * 26px);
+  max-height: calc(94dvh / var(--scale) - 76px - var(--level) * 26px);
 }
 dialog.level::backdrop {
   background: var(--behind-level, #17294759);
 }
 dialog.level:has(#cookBig) {
-  width: min(1080px, 90vw);
+  width: min(1080px, calc(90vw / var(--scale)));
 }
 .shut .i-back {
   display: none;
@@ -1741,7 +1752,7 @@ dialog.level:has(#cookBig) {
 #readFirst {
   width: 100%;
   max-width: none;
-  height: 100dvh;
+  height: calc(100dvh / var(--scale));
   max-height: none;
   margin: 0;
   padding: 24px;
@@ -1772,7 +1783,7 @@ dialog.level:has(#cookBig) {
 #readFirst .limit {
   margin: 0 0 24px;
   padding: 26px 30px;
-  font-size: clamp(22px, 7.2vw, 46px);
+  font-size: clamp(22px, calc(7.2vw / var(--scale)), 46px);
   font-weight: 700;
   line-height: 1.2;
   color: var(--note-ink, #5c4300);
@@ -1878,7 +1889,7 @@ nav button[aria-pressed="true"] {
   border-radius: 10px;
 }
 .gloss {
-  font-size: 12px;
+  font-size: max(12px, calc(11px / var(--scale)));
   font-weight: 600;
   color: var(--blue);
 }
@@ -1934,8 +1945,8 @@ dialog#bulk {
   height: auto;
   margin-inline: auto;
   border-radius: 16px;
-  margin-top: 12vh;
-  width: min(560px, 94vw);
+  margin-top: calc(12vh / var(--scale));
+  width: min(560px, calc(94vw / var(--scale)));
   padding: 28px 32px;
 }
 #bulk .line {
@@ -2130,7 +2141,7 @@ dialog#bulk #drop {
 }
 #moduleList [data-must] {
   flex: none;
-  font-size: 12px;
+  font-size: max(12px, calc(11px / var(--scale)));
   padding: 5px 9px;
 }
 #moduleList [aria-pressed="true"] {
@@ -2248,7 +2259,7 @@ article #calc {
     white-space: nowrap;
   }
   aside {
-    max-height: calc(100dvh - 156px);
+    max-height: calc(100dvh / var(--scale) - 156px);
   }
   #toast {
     bottom: 74px;
@@ -2322,7 +2333,7 @@ article #calc {
     height: auto;
   }
   aside #results {
-    min-height: 100dvh;
+    min-height: calc(100dvh / var(--scale));
     overflow: visible;
     margin: 0 -14px;
     padding: 2px 10px 70px;
@@ -2367,7 +2378,7 @@ article #calc {
   #views button {
     flex: 1 1 0;
     padding: 2px;
-    font-size: 12.5px;
+    font-size: max(12.5px, calc(11px / var(--scale)));
     line-height: 1.2;
     border-radius: 20px;
   }
@@ -2398,7 +2409,7 @@ article #calc {
   dialog {
     width: 100%;
     max-width: none;
-    height: 100dvh;
+    height: calc(100dvh / var(--scale));
     max-height: none;
     margin: 0;
     border-radius: 0;
@@ -2509,7 +2520,7 @@ article #calc {
     grid-template-columns: var(--at) var(--days);
   }
   .base .at {
-    font-size: 10px;
+    font-size: max(10px, calc(10px / var(--scale)));
     line-height: 1.15;
   }
   .block > span,
@@ -2525,7 +2536,7 @@ article #calc {
     display: none;
   }
   .block b {
-    font-size: 10.5px;
+    font-size: max(10.5px, calc(10.5px / var(--scale)));
     line-height: 1.2;
     -webkit-line-clamp: none;
     hyphens: manual;
@@ -2553,7 +2564,7 @@ article #calc {
 }
 .months th {
   color: var(--muted);
-  font-size: 11px;
+  font-size: max(11px, calc(11px / var(--scale)));
   font-weight: 400;
 }
 .months tr > :first-child {
@@ -2577,7 +2588,7 @@ article #calc {
   flex-wrap: wrap;
   gap: 6px;
   margin-top: 12px;
-  font-size: 12px;
+  font-size: max(12px, calc(11px / var(--scale)));
 }
 .key span {
   padding: 2px 9px;
@@ -2783,7 +2794,7 @@ dialog h2 + p + .key ~ h3 {
 /* The window keeps one size, so the progress, question, answers and buttons stay
    where they are from step to step. Only the answers scroll. */
 dialog:has(.setupFrame) {
-  height: min(660px, 94dvh - 76px);
+  height: min(660px, calc(94dvh / var(--scale)) - 76px);
   padding: 0;
   overflow: hidden;
 }
@@ -2799,7 +2810,7 @@ dialog:has(.setupFrame) > :is(#close, .shut) {
 }
 @media (max-width: 767px) {
   dialog:has(.setupFrame) {
-    height: 100dvh;
+    height: calc(100dvh / var(--scale));
   }
 }
 .setupFrame {
@@ -2842,7 +2853,7 @@ dialog:has(.setupFrame) > :is(#close, .shut) {
 }
 .setupBar span {
   flex: 1;
-  font-size: 12px;
+  font-size: max(12px, calc(11px / var(--scale)));
   color: var(--muted);
 }
 .setupBar .now {
@@ -3004,7 +3015,7 @@ dialog:has(.setupFrame) > :is(#close, .shut) {
 @media (max-height: 500px) {
   dialog {
     height: auto;
-    max-height: 100dvh;
+    max-height: calc(100dvh / var(--scale));
     margin-block: 0;
   }
   /* These would cover the window's own buttons. */
@@ -3015,7 +3026,7 @@ dialog:has(.setupFrame) > :is(#close, .shut) {
     scroll-margin-top: 66px;
   }
   dialog:has(.setupFrame) {
-    height: 100dvh;
+    height: calc(100dvh / var(--scale));
   }
   .setupHead {
     padding-top: 10px;
@@ -3099,18 +3110,18 @@ dialog:has(.setupFrame) > :is(#close, .shut) {
   }
   header button {
     padding-inline: 7px;
-    font-size: 12.5px;
+    font-size: max(12.5px, calc(11px / var(--scale)));
   }
   #semester {
     min-width: 0;
     padding-inline: 6px;
-    font-size: 12.5px;
+    font-size: max(12.5px, calc(11px / var(--scale)));
   }
 }
 @media (max-width: 374px) {
   header button {
     padding-inline: 6px;
-    font-size: 12px;
+    font-size: max(12px, calc(11px / var(--scale)));
   }
 }
 @media (max-width: 360px) {
@@ -3122,7 +3133,7 @@ dialog:has(.setupFrame) > :is(#close, .shut) {
   }
   .planBar > button {
     padding-inline: 7px;
-    font-size: 12px;
+    font-size: max(12px, calc(11px / var(--scale)));
   }
 }
 
@@ -3179,7 +3190,7 @@ dialog:has(.setupFrame) > :is(#close, .shut) {
   padding-block: 8px;
 }
 #wantMatches {
-  min-width: min(420px, 88vw);
+  min-width: min(420px, calc(88vw / var(--scale)));
 }
 #wantMatches button {
   grid-template-columns: 86px minmax(0, 1fr);
@@ -3320,7 +3331,7 @@ dialog:has(.setupFrame) > :is(#close, .shut) {
     padding: 4px 1px 4px 2px;
   }
   .block b {
-    font-size: 10px;
+    font-size: max(10px, calc(10px / var(--scale)));
     letter-spacing: -0.2px;
   }
 }
@@ -3398,7 +3409,7 @@ dialog:has(.setupFrame) > :is(#close, .shut) {
 .pickMap h3 {
   margin: 0 0 8px;
   line-height: 1.2;
-  font-size: 12px;
+  font-size: max(12px, calc(11px / var(--scale)));
   font-weight: 600;
   color: inherit;
 }
@@ -3579,7 +3590,7 @@ dialog:has(.setupFrame) > :is(#close, .shut) {
   background: var(--main);
 }
 .backupList {
-  min-height: 60vh;
+  min-height: calc(60vh / var(--scale));
 }
 .backupTimes {
   grid-column: 1/-1;
@@ -3660,11 +3671,11 @@ dialog:has(.setupFrame) > :is(#close, .shut) {
   --eve: 0px;
 }
 .week.small .at {
-  font-size: 10.5px;
+  font-size: max(10.5px, calc(10.5px / var(--scale)));
   line-height: 1.25;
 }
 .week.small .at .period {
-  font-size: 11px;
+  font-size: max(11px, calc(11px / var(--scale)));
 }
 .week.small .base > strong {
   font-size: 13px;
@@ -3672,21 +3683,21 @@ dialog:has(.setupFrame) > :is(#close, .shut) {
 .week.small .block > span,
 .week.small .block.slim > span {
   padding: 4px 3px 3px 5px;
-  font-size: 11.5px;
+  font-size: max(11.5px, calc(11px / var(--scale)));
   line-height: 1.22;
 }
 .week.small .block b {
-  font-size: 11.5px;
+  font-size: max(11.5px, calc(11px / var(--scale)));
   letter-spacing: 0;
   -webkit-line-clamp: 3;
 }
 .week.small .block.slim b {
-  font-size: 10.5px;
+  font-size: max(10.5px, calc(10.5px / var(--scale)));
 }
 .week.small .block .time {
   display: block;
   margin-top: 1px;
-  font-size: 11px;
+  font-size: max(11px, calc(11px / var(--scale)));
 }
 .week.small [style="--lines:1"] b {
   -webkit-line-clamp: 2;
@@ -3700,11 +3711,11 @@ dialog:has(.setupFrame) > :is(#close, .shut) {
     padding: 4px 0 2px 2px;
   }
   .week.small .block b {
-    font-size: 10px;
+    font-size: max(10px, calc(10px / var(--scale)));
     letter-spacing: -0.2px;
   }
   .week.small .block .time {
-    font-size: 10px;
+    font-size: max(10px, calc(10px / var(--scale)));
   }
 }
 .week.small [style="--lines:1"] .time,
@@ -3954,7 +3965,7 @@ dialog:has(.setupFrame) > :is(#close, .shut) {
 .spot {
   padding: 2px 9px 2px 6px;
   border-radius: 99px;
-  font-size: 12.5px;
+  font-size: max(12.5px, calc(11px / var(--scale)));
   font-weight: 600;
 }
 .spot .icon {
@@ -4018,7 +4029,7 @@ dialog:has(.setupFrame) > :is(#close, .shut) {
   gap: 6px 3px;
 }
 .shape b {
-  font-size: 11.5px;
+  font-size: max(11.5px, calc(11px / var(--scale)));
   font-weight: 600;
   color: var(--muted);
   text-align: center;
@@ -4127,8 +4138,8 @@ dialog:has(.setupFrame) > :is(#close, .shut) {
 }
 @media (min-width: 1000px) {
   dialog:has(#cook) {
-    width: min(1640px, 96vw);
-    height: calc(94dvh - 76px);
+    width: min(1640px, calc(96vw / var(--scale)));
+    height: calc(94dvh / var(--scale) - 76px);
     overflow: hidden;
   }
   dialog:has(#cook) > article,
@@ -4300,7 +4311,7 @@ dialog:has(.setupFrame) > :is(#close, .shut) {
     --slot: 7px;
   }
   .shape b {
-    font-size: 10px;
+    font-size: max(10px, calc(10px / var(--scale)));
   }
   .cookBar {
     gap: 8px;
@@ -4357,7 +4368,7 @@ dialog:has(.setupFrame) > :is(#close, .shut) {
   /* The import window fills the screen like every other one. */
   dialog#bulk {
     width: 100%;
-    height: 100dvh;
+    height: calc(100dvh / var(--scale));
     margin: 0;
     padding: 16px;
     border-radius: 0;

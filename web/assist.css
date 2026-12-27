@@ -35,7 +35,7 @@
   bottom: 76px;
   z-index: var(--over-panel);
   width: min(390px, calc(100% - 24px));
-  max-height: calc(100dvh - 92px);
+  max-height: calc(100dvh / var(--scale) - 92px);
   overflow: auto;
   background: var(--pop);
   color: var(--ink-2, #192843);
@@ -55,19 +55,19 @@
   display: flex;
   flex-direction: column;
   width: min(580px, calc(100% - 36px));
-  height: min(860px, calc(100dvh - 36px));
+  height: min(860px, calc(100dvh / var(--scale) - 36px));
   max-height: none;
   padding: 0;
   overflow: hidden;
 }
 #assistChat:has(#assistTalk[hidden]) {
   height: auto;
-  max-height: calc(100dvh - 36px);
+  max-height: calc(100dvh / var(--scale) - 36px);
   overflow: auto;
 }
 #assistChat.wide {
   width: min(1080px, calc(100% - 36px));
-  height: calc(100dvh - 36px);
+  height: calc(100dvh / var(--scale) - 36px);
 }
 #assistChat > .assistHead {
   flex: none;
@@ -117,7 +117,7 @@
   margin-top: 10px;
 }
 .assistNote {
-  font-size: 12px;
+  font-size: max(12px, calc(11px / var(--scale)));
   margin-top: 6px;
 }
 .assistNote .link,
@@ -128,7 +128,7 @@
 }
 .assistNote .link {
   display: inline;
-  font-size: 12px;
+  font-size: max(12px, calc(11px / var(--scale)));
 }
 /* Room for one line, so the panel does not jump when there is a message. */
 #assistFeedbackError {
@@ -301,7 +301,7 @@
   justify-content: space-between;
   gap: 12px;
   padding: 8px 24px 14px;
-  font-size: 12.5px;
+  font-size: max(12.5px, calc(11px / var(--scale)));
   color: var(--muted);
 }
 #assistMore,
@@ -448,7 +448,7 @@
   border-radius: 6px;
   background: var(--soft-bg, #eef2f8);
   color: var(--soft-ink, #3b4d69);
-  font-size: 12.5px;
+  font-size: max(12.5px, calc(11px / var(--scale)));
 }
 .aiChip.good {
   background: var(--good-bg, #dff5ec);
@@ -704,13 +704,13 @@ dialog article {
     bottom: 68px;
     inset-inline: 12px;
     width: auto;
-    max-height: calc(100dvh - 80px);
+    max-height: calc(100dvh / var(--scale) - 80px);
   }
   #assistChat,
   #assistChat.wide {
     inset: 0;
     width: 100%;
-    height: 100dvh;
+    height: calc(100dvh / var(--scale));
     border: 0;
     border-radius: 0;
   }

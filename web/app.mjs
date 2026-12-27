@@ -1,3 +1,4 @@
+import { scale } from "./scale.mjs";
 import { readSaved, savedNames, saving } from "./storage.mjs";
 import { agreed } from "./first.mjs";
 import {
@@ -1669,10 +1670,11 @@ function list() {
   // Only cards near the screen are drawn, and a new card has a guessed height until
   // then. Keeping the old heights keeps the student's place in the list. A card that
   // now says something else is drawn at once, so its new height is known.
+  const size = scale();
   const old = new Map(
     [...document.querySelectorAll("#results [data-row]")].map((row) => [
       row.dataset.row,
-      { height: row.getBoundingClientRect().height, text: row.textContent },
+      { height: row.getBoundingClientRect().height / size, text: row.textContent },
     ]),
   );
   html(
@@ -1760,7 +1762,9 @@ function inPlace(change) {
     before = whereIs(it);
   change();
   const moved = before === null ? 0 : (whereIs(it) ?? before) - before;
-  if (moved) (small.matches ? window : $("#results")).scrollBy(0, moved);
+  if (!moved) return;
+  if (small.matches) scrollBy(0, moved);
+  else $("#results").scrollBy(0, moved / scale());
 }
 function draw() {
   list();
@@ -2846,13 +2850,15 @@ function planSettings(i) {
   menu.setAttribute("aria-label", "Settings for " + planName());
   menu.hidden = false;
   const bar = $(".planBar").getBoundingClientRect();
-  menu.style.top = gear.getBoundingClientRect().bottom - bar.top + 6 + "px";
+  const at = gear.getBoundingClientRect(),
+    size = scale();
+  menu.style.top = (at.bottom - bar.top) / size + 6 + "px";
   menu.style.left =
     Math.max(
       0,
       Math.min(
-        gear.getBoundingClientRect().left - bar.left,
-        bar.width - menu.offsetWidth,
+        (at.left - bar.left) / size,
+        bar.width / size - menu.offsetWidth,
       ),
     ) + "px";
   gear.setAttribute("aria-expanded", true);
@@ -3395,7 +3401,7 @@ function mappingPanel(c) {
       el.animate(
         [
           {
-            transform: `translate(${from.left - to.left}px, ${from.top - to.top}px)`,
+            transform: `translate(${(from.left - to.left) / scale()}px, ${(from.top - to.top) / scale()}px)`,
           },
           { transform: "none" },
         ],

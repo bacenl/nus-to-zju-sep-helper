@@ -85,6 +85,7 @@ The moon between **ZJU guide** and **Share** switches it. It follows the compute
 | Take out | × for a module, a bin for a course, then **Undo** | Mappings, courses, schedules |
 
 - Size: 44 px high on phones and 36 on desktop. [24 px](https://www.w3.org/WAI/WCAG22/Understanding/target-size-minimum.html) is the smallest allowed.
+- On a computer everything is drawn at 85%, so more of the week shows at once. Write sizes as if it were 100%. The one number is `--scale` in web/style.css, and words never get smaller than they were or than 11 px, whichever is less.
 - Icons are plain lines in one colour, from web/icons.mjs. Never emoji. An icon alone always has a hover and a spoken label.
 - A button that shows more of a list is a full-width blue one with the number and an arrow (`showMore`). Small links are easy to miss.
 - One meaning each: star for must-have, bookmark to save a course for later, flag for a module on **Want to map**, tick to choose, × to take out, bin to remove, i for more about a course, eye to show or hide on the calendar, magnifying glass to find ZJU courses, arrow out of a box to share.

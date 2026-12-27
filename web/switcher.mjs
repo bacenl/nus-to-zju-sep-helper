@@ -2,6 +2,7 @@
 // pulses, and the course's other times show faintly in their places. Press one of
 // those to switch. Press the class again, anything else, or Esc to leave it.
 // web/week.mjs draws the blocks and web/app.mjs keeps the choice.
+import { scale } from "./scale.mjs";
 import { termOf } from "./core.mjs";
 
 // The other classes that meet in this half, with what each would clash with.
@@ -43,7 +44,8 @@ export function makeSwitcher({ grid, bar, draw, say, take }) {
     draw();
     const now = chosen(name)[nth];
     if (was != null && now)
-      scroller.scrollLeft += now.getBoundingClientRect().left - was;
+      scroller.scrollLeft +=
+        (now.getBoundingClientRect().left - was) / scale();
     return now;
   }
   // layers.mjs steps through the browser's history, which must not scroll the page.

@@ -1,5 +1,6 @@
 // A student's own colour for a course. Every block, card and square of a course has
 // the class from lookOf(), so one rule here colours them all at once.
+import { scale } from "./scale.mjs";
 export const swatches = {
   "#cfb4ff": "Light purple",
   "#a9caff": "Light blue",
@@ -104,11 +105,13 @@ export function makePaint({ colours, set }) {
     button().setAttribute("aria-expanded", true);
     const at = button().getBoundingClientRect(),
       wide = document.documentElement.clientWidth,
-      { offsetWidth: w, offsetHeight: h } = box;
+      size = scale(),
+      w = box.offsetWidth * size,
+      h = box.offsetHeight * size;
     // Clear of the buttons along the bottom.
     const under = at.bottom + 90 + h < innerHeight || at.top < h + 6;
-    box.style.left = `${Math.max(8, Math.min(at.left, wide - w - 8)) + scrollX}px`;
-    box.style.top = `${(under ? at.bottom + 6 : at.top - h - 6) + scrollY}px`;
+    box.style.left = `${(Math.max(8, Math.min(at.left, wide - w - 8)) + scrollX) / size}px`;
+    box.style.top = `${((under ? at.bottom + 6 : at.top - h - 6) + scrollY) / size}px`;
     box.querySelector('[aria-pressed="true"], button').focus({
       preventScroll: true,
     });

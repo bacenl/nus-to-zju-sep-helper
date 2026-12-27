@@ -1,5 +1,6 @@
 // The "Cook schedules" window. app.mjs passes in its state and helpers. Nothing
 // here changes the student's real schedule until they press Save schedule.
+import { scale } from "./scale.mjs";
 import { makeDivider } from "./columns.mjs";
 import { allowed, cook, lastPeriod } from "./schedule.mjs";
 import {
@@ -407,7 +408,7 @@ export function openCook(app) {
       const box = wide.matches
         ? root().querySelector(".cookLeft")
         : root().closest("dialog");
-      box.scrollTop += ideas.getBoundingClientRect().top - was;
+      box.scrollTop += (ideas.getBoundingClientRect().top - was) / scale();
       return;
     }
     if (what === "drop") {

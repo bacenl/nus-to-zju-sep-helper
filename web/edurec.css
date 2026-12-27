@@ -1,11 +1,11 @@
 /* EduRec helper: EduRec's Course Mapping form as boxes to copy from */
 dialog:has(:is(#edurec, #edurecForm)) {
-  width: min(1020px, 96vw);
+  width: min(1020px, calc(96vw / var(--scale)));
 }
 /* A form lies over the list, which shows at its sides. */
 @media (min-width: 768px) {
   dialog.level:has(#edurecForm) {
-    width: min(960px, 92vw);
+    width: min(960px, calc(92vw / var(--scale)));
   }
 }
 :is(#edurec, #edurecForm) section {

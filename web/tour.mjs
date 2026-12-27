@@ -4,6 +4,7 @@
 //
 // Three core things come first. The student presses each lit part to go on, and can't
 // skip them the first time. The extras after that are optional.
+import { scale } from "./scale.mjs";
 import { icon } from "./icons.mjs";
 
 const local = ["127.0.0.1", "localhost", "[::1]"].includes(location.hostname);
@@ -159,9 +160,17 @@ export function quickTour({ ready, begin, show, end }) {
   const held = () => first && !!list[now]?.core;
   // Follows the lit part, because the page can redraw or change size under it.
   function place() {
-    const r = target()?.getBoundingClientRect(),
-      w = document.documentElement.clientWidth,
-      h = innerHeight,
+    // All in the page's own pixels, as the styles below are.
+    const size = scale(),
+      seenAt = target()?.getBoundingClientRect(),
+      r = seenAt && {
+        left: seenAt.left / size,
+        top: seenAt.top / size,
+        right: seenAt.right / size,
+        bottom: seenAt.bottom / size,
+      },
+      w = document.documentElement.clientWidth / size,
+      h = innerHeight / size,
       pad = 6,
       edge = 12;
     const a = r && {
@@ -258,7 +267,7 @@ export function quickTour({ ready, begin, show, end }) {
   // Whether the part is in plain sight, with room for the box above or below it.
   function inSight(el) {
     const { top, bottom } = el.getBoundingClientRect(),
-      room = card.offsetHeight + 30,
+      room = (card.offsetHeight + 30) * scale(),
       bar = document.querySelector("#finderBar");
     if (el.closest("dialog")) return false;
     if (top < 8 || bottom > innerHeight - 70) return false;
@@ -332,7 +341,8 @@ export function quickTour({ ready, begin, show, end }) {
       // On a short screen the part goes to the top, so the card fits under it.
       el.scrollIntoView({
         block:
-          (innerHeight - el.offsetHeight) / 2 < card.offsetHeight + 30
+          (innerHeight / scale() - el.offsetHeight) / 2 <
+          card.offsetHeight + 30
             ? "start"
             : "center",
         inline: "nearest",
