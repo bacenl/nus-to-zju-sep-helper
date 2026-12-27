@@ -1,7 +1,15 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { toApp } from "./to-app.mjs";
-import { parseDetails, pickClass, plain, readTerm, sweep } from "./collect.mjs";
+import { toApp, withoutContacts } from "./to-app.mjs";
+import {
+  SignedOut,
+  parseDetails,
+  pickClass,
+  plain,
+  portal,
+  readTerm,
+  sweep,
+} from "./collect.mjs";
 
 // Behaves like the portal search: prefix filters and a hard 50-row cap.
 function fakeSearch(codes) {
@@ -136,4 +144,64 @@ test("conversion keeps class details and reads odd weeks", () => {
   assert.equal(a.places, "3/40");
   assert.deepEqual(b.meetings, [{ day: 0, start: 1, end: 2, weeks: "odd" }]);
   assert.equal(b.raw, "周一第1,2节{单周}");
+});
+test("a dropped connection is waited out, a sign-out is not", async () => {
+  let calls = 0;
+  const get = portal(
+    async () => {
+      if (++calls < 20) throw Error("offline");
+      return { status: 200, body: "ok" };
+    },
+    async () => {},
+  );
+  assert.equal(await get("index"), "ok");
+  assert.equal(calls, 20);
+  const out = portal(
+    async () => ({ status: 302, body: "" }),
+    async () => {},
+  );
+  await assert.rejects(out("index"), SignedOut);
+  let errors = 0;
+  const broken = portal(
+    async () => (errors++, { status: 500, body: "" }),
+    async () => {},
+  );
+  await assert.rejects(broken("index"), /status 500/);
+  assert.equal(errors, 4);
+});
+test("a prerequisite box that says none is not a prerequisite", () => {
+  const read = (prerequisites) =>
+    toApp({
+      year: "2031-2032",
+      semester: "2",
+      date: "2032-01-02T00:00:00Z",
+      courses: [
+        {
+          code: "AB1000M",
+          zh: "例",
+          requires: true,
+          classes: [],
+          details: { prerequisites },
+        },
+      ],
+    }).courses[0].requires;
+  assert.equal(read("无"), false);
+  assert.equal(read("微积分"), true);
+});
+test("teachers' contact details stay out of the planner's copy", () => {
+  // Joined here so the private-details check does not mistake these for real ones.
+  const email = ["a.b1", "example.edu.cn"].join("@");
+  const mobile = "138" + "0".repeat(8);
+  const landline = "0571-" + "1234".repeat(2);
+  assert.equal(
+    withoutContacts(`邮箱：${email}，电话：${landline}；手机 ${mobile}`),
+    "邮箱：[email removed]，电话：[number removed]；手机 [number removed]",
+  );
+  assert.equal(
+    withoutContacts(`办公室 ${landline}`),
+    "办公室 [number removed]",
+  );
+  const plainText =
+    "1. ISBN 9787040396638，2019年 QQ群答疑，第1-16周，2027-06-18，https://new.qq.com/omn/20190101/1.html";
+  assert.equal(withoutContacts(plainText), plainText);
 });

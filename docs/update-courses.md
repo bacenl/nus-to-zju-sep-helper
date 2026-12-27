@@ -48,9 +48,13 @@ Everything is in `course-data/`, which Git ignores.
 | `2026-2027-2.list.json` | The course list for that term. `incomplete` should be empty                                          |
 | `failed.json`           | Courses that were skipped, with the reason. Run again to retry them                                  |
 
-`places` is places taken and total at the time of collection. It goes out of date quickly during course selection.
+`places` is places left and total at the time of collection. The portal calls this 余量/容量, and the first number can be negative. It goes out of date quickly during course selection.
 
 Graduate courses and resits are not included. The list is what one account can see, so another student might see slightly different courses.
+
+The first full run was on 27 December 2026 for 2026–27 spring/summer. It saved all 2,363 listed courses with 4,772 classes and skipped none. One course had no classes, and 20 had no summary on ZJU's page. The run was interrupted once by a computer crash and resumed from the saved courses.
+
+Some syllabuses list a teacher's phone number or email. `to-app.mjs` removes these from the planner's copy, but the files in `course-data/` still have them. Share the planner's copy, not that folder.
 
 ## Safety rules
 

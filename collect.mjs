@@ -34,7 +34,7 @@ const PAGES = {
   details: ["GET", "/jwglxt/xkjjsc/kcjjck_cxXkjjPage.html"],
 };
 
-const wait = (ms) => new Promise((r) => setTimeout(r, ms));
+const pause = (ms) => new Promise((r) => setTimeout(r, ms));
 export class SignedOut extends Error {}
 
 // Named entities the course editor writes. Anything else is left as it was.
@@ -55,7 +55,7 @@ const NAMED = Object.fromEntries(
     `acirc:â atilde:ã auml:ä aring:å aelig:æ ccedil:ç egrave:è eacute:é ` +
     `ecirc:ê euml:ë igrave:ì iacute:í icirc:î iuml:ï ntilde:ñ ograve:ò ` +
     `oacute:ó ocirc:ô otilde:õ ouml:ö oslash:ø ugrave:ù uacute:ú ucirc:û ` +
-    `uuml:ü yacute:ý szlig:ß Eacute:É Ouml:Ö Uuml:Ü Auml:Ä Ccedil:Ç`
+    `Oslash:Ø Iota:Ι cong:≅ uml:¨ uuml:ü yacute:ý szlig:ß Eacute:É Ouml:Ö Uuml:Ü Auml:Ä Ccedil:Ç`
   )
     .split(" ")
     .map((x) => [x.slice(0, x.indexOf(":")), x.slice(x.indexOf(":") + 1)]),
@@ -199,7 +199,7 @@ export async function sweep(query, known) {
   return incomplete;
 }
 
-function portal(send) {
+export function portal(send, wait = pause) {
   let last = 0;
   return async (page, params = {}) => {
     const [method, path] = PAGES[page];
@@ -220,9 +220,13 @@ function portal(send) {
       if (r.status === 200) return r.body;
       if ([401, 403, 429].includes(r.status))
         throw Error("The portal refused a request with status " + r.status);
-      if (attempt === 4)
+      // No answer at all means the connection dropped. Closing the window would
+      // lose the login, so wait up to an hour for the connection to come back.
+      if (attempt === (r.status ? 4 : 60))
         throw Error(`Request to ${page} failed with status ${r.status}`);
-      await wait(5000 * attempt);
+      if (!r.status && attempt === 4)
+        console.warn("No connection to ZJU. Still trying.");
+      await wait(Math.min(5000 * attempt, 60000));
     }
   };
 }
@@ -362,7 +366,7 @@ async function ownWindow() {
       await browser.close();
       throw Error("Nobody signed in");
     }
-    await wait(1000);
+    await pause(1000);
   }
   console.log("Signed in. Keep the window open.");
   return {
@@ -447,7 +451,7 @@ async function bridge() {
     close: async () => {
       closed = true;
       hand();
-      await wait(200);
+      await pause(200);
       server.closeAllConnections();
       server.close();
     },
