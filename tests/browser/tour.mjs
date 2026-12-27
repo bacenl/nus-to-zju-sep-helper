@@ -180,7 +180,9 @@ const checks = {
     await page.waitForFunction(() => /class time/.test(tourSay.textContent));
     assert.equal(await page.locator("#draft .pick").count(), 0);
     await pause(page);
-    await page.locator('[data-tour="back"]').click();
+    // The tour has no Back of its own.
+    assert.equal(await page.locator('[data-tour="back"]').count(), 0);
+    await page.goBack();
     await core(page, "desktop");
     if (process.argv.includes("--shots"))
       await page.screenshot({ path: "scratch/tour-desktop-choice.png" });

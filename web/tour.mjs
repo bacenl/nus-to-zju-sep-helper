@@ -5,7 +5,6 @@
 // Three core things come first. The student presses each lit part to go on, and can't
 // skip them the first time. The extras after that are optional.
 import { scale } from "./scale.mjs";
-import { icon } from "./icons.mjs";
 
 const local = ["127.0.0.1", "localhost", "[::1]"].includes(location.hostname);
 // Whether config.json has a chat address, which also works on the public page.
@@ -121,7 +120,7 @@ export function quickTour({ ready, begin, show, end }) {
   box.innerHTML = `<button id="tourLight" data-tour="press"></button>
   <div id="tourCard" tabindex="-1"><i id="tourPoint"></i><div role="status"><p id="tourSay"></p><ul id="tourSuch"></ul><p id="tourNote"><span></span> <a target="_blank" rel="noopener" hidden>How to run it</a></p></div>
   <div id="tourChoice"><button data-tour="next">Show me extras</button><button data-tour="done">Start using it</button></div>
-  <div id="tourNav"><small id="tourCount"></small><button class="text" data-tour="done"></button><button data-tour="back" aria-label="Back" title="Back">${icon("back")}</button><button class="primary" data-tour="next"></button></div></div>`;
+  <div id="tourNav"><small id="tourCount"></small><button class="text" data-tour="done"></button><button class="primary" data-tour="next"></button></div></div>`;
   const $ = (s) => box.querySelector(s),
     light = $("#tourLight"),
     card = $("#tourCard"),
@@ -330,7 +329,6 @@ export function quickTour({ ready, begin, show, end }) {
     $("#tourCount").textContent = core
       ? `${core} of 3`
       : `${extras.indexOf(list[now]) + 1} of ${extras.length}`;
-    $('[data-tour="back"]').hidden = !now;
     quit.hidden = held() || last;
     quit.textContent = core ? "Close" : "Skip";
     next.textContent = read || (core ? "Continue" : last ? "Done" : "Next");
@@ -385,13 +383,12 @@ export function quickTour({ ready, begin, show, end }) {
     // A second press of a double-click must not do the next step unread.
     if (!does || busy || Date.now() - shownAt < 250) return;
     if (does === "done") finish();
-    else go(does === "back" ? -1 : 1);
+    else go(1);
   };
   box.onkeydown = (e) => {
     const { core, choice } = list[now] || {};
     if (e.key === "ArrowRight" && !core && !choice && now < list.length - 1)
       go(1);
-    else if (e.key === "ArrowLeft" && now) go(-1);
     else if (e.key === "Escape" && held()) e.preventDefault();
   };
   box.addEventListener("cancel", (e) => {

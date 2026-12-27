@@ -167,6 +167,7 @@ A selected course has its star, name and times on the left, its mapping in a box
 - Nothing jumps or glides. Between steps the dark fades away, the page scrolls only if it must, and the student gets a moment to see it as it is. Then the dark comes back slowly around the next part, and the box last.
 - The **Ask AI** step quotes two or three examples that show the range. They are not buttons. Only quote what the chat can really do. On a hosted copy without a chat address it also says the chat needs the app on your own computer, and links to how.
 - The three core things are learnt by doing. Pressing the lit part is the only way on, so there is no **Next** to press without reading.
+- There is no **Back** in any step. **Tutorial** at the top starts it again.
 - Then **Show me extras** and **Start using it** look the same, so neither is the expected answer.
 - Extras are for fun and can be skipped at any point. Don't add a fourth core thing.
 
