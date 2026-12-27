@@ -1,6 +1,14 @@
-# Publishes the planner as a GitHub page. Runs only when someone starts it by hand.
+# Publishes the planner as a GitHub page after every push to main. The Run workflow
+# button on GitHub publishes it again.
 name: Publish page
-on: workflow_dispatch
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+# Two at once would race. The one that has started finishes first.
+concurrency:
+  group: pages
+  cancel-in-progress: false
 permissions:
   contents: read
   pages: write
@@ -18,7 +26,9 @@ jobs:
       - uses: actions/setup-node@v7
         with:
           node-version: 22
+      # A push that fails these leaves the page as it was.
       - run: node scripts/check-private.mjs
+      - run: node --test "tests/*.test.mjs"
       # Use the same academic year as the published ZJU courses.
       - run: node scripts/nus.mjs "$(node -p 'JSON.parse(fs.readFileSync("web/pilot.json")).year')"
       # Collects the page's files, sets this repository's name and checks the result.

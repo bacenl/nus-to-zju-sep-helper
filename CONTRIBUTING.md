@@ -41,7 +41,9 @@ The last one downloads the NUS module list.
 
 ## Publish the web page
 
-Maintainers publish with the **Publish page** action, which runs only when started by hand. First choose GitHub Actions under Settings, Pages.
+**Every push to `main` publishes the web page**, usually within a few minutes. Push only what you have tested. If a check fails, the page stays as it was. In a new copy of this repository, first choose GitHub Actions under Settings, Pages.
+
+The **Publish page** action does this. To publish again without a push, open it under Actions and press **Run workflow**.
 
 `scripts/page.mjs` collects only the app's files, keeps the settings in `web/config.json` except the repository's name, and stops if a setting is missing or a private or debug file got in. To try it on your computer, run `node scripts/nus.mjs 2026-2027`, then `node scripts/page.mjs`.
 
