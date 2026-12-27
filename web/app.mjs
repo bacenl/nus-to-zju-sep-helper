@@ -2027,6 +2027,8 @@ $("#build").onclick = () =>
       state.maps[c.code]?.[0] ||
       candidates(c).find((m) => goals.includes(m.code))?.code,
     warning: outside().replace(/ <button.*/, ""),
+    // The NUS module an idea may count as, since some faculties need one.
+    match: (c) => state.maps[c.code]?.[0] || bestMatch(c).m?.code,
     // The campuses of a week, and how many classes are off the student's own.
     campuses(sections) {
       const home = campusNames[profile.about.campus],

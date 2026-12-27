@@ -122,7 +122,7 @@ export function openBuilder(app) {
     const content = `<div id="builder"><h2>Build plans for me</h2>${app.warning ? `<p class="problem">${app.warning}</p>` : ""}
     ${
       ideas.length
-        ? `<details id="ideas" ${folded ? "" : "open"}><summary><h3>Ideas for you</h3></summary><p>${all.length ? "Tap any you like. They go to Saved and into the plans below." : "Tap one you like and your first plan appears here."}</p><div class="chips">${ideas
+        ? `<details id="ideas" ${folded ? "" : "open"}><summary><h3>Ideas for you</h3></summary><p>${all.length ? "Tap any you like. They go to Saved and into the plans below. A code is the NUS module it may count as." : "Tap one you like and your first plan appears here."}</p><div class="chips">${ideas
             .slice(0, offered)
             .map((c) =>
               chip(
@@ -130,6 +130,9 @@ export function openBuilder(app) {
                 all.includes(c),
                 (all.includes(c) ? "✓ " : "+ ") +
                   esc(c.title) +
+                  (app.match(c)
+                    ? ` <small>like ${esc(app.match(c))}</small>`
+                    : "") +
                   inChinese(c) +
                   farOff(c),
               ),
