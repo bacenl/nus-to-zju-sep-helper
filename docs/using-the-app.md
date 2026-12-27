@@ -11,7 +11,7 @@ First choose your **Exchange semester**, in the first questions or in **My profi
    For a real request, open **EduRec helper**. Search for any ZJU course and any NUS mod, or pick from your schedules and Want to map. It then lays out EduRec's Course Mapping form with a copy button for every box. The hours and weightages are only a guess, so check them against the course document it exports. You put that file in your own Drive, submit in EduRec yourself, and can note here when a mapping is submitted, approved or rejected.
 
 7. **Share** (top right) makes a link to your schedule, with its class times, stars and mappings. Tick your other schedules, **Want to map** or your mods done before exchange to send them too. A friend who opens the link sees it first and can add it as a new schedule. Nothing they have changes. You can also save it as a file, copy it as text, or open a link or file a friend sent you.
-8. **Send feedback** (bottom left) opens a prefilled public GitHub issue that you check and submit. Anyone can read it. **Ask AI** (bottom right) answers questions about the catalogue using your own ChatGPT Plus or Pro plan, or an API key. It is optional. See [feedback and AI chat](assistant.md).
+8. **Feedback** (top right) opens a prefilled public GitHub issue that you check and submit. Anyone can read it. **Ask AI** (bottom right) answers questions about the catalogue using your own ChatGPT Plus or Pro plan, or an API key. It is optional. See [feedback and AI chat](assistant.md).
 
 **ZJU guide** (top right) answers common questions about visas, arriving, ZJU classes and the NUS side, each with its official source. Its **Buses** tab finds buses between campuses that students may board. See [how to update it](guide.md).
 

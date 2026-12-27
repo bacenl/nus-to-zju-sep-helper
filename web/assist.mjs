@@ -61,7 +61,7 @@ const planner = async () => {
 const say = document.createElement("div");
 say.id = "assistSay";
 say.innerHTML = `
-<button type="button" class="assistOpen" id="assistFeedbackBtn" aria-expanded="false">Send feedback</button>
+<button type="button" id="feedbackHere" aria-expanded="false">Feedback</button>
 <div class="assistPanel" id="assistFeedback" role="region" aria-label="Send feedback" data-layer hidden>
   <div class="assistHead"><h2>Send feedback</h2><button type="button" data-assist="closeFeedback" data-shut aria-label="Close feedback">${icons("×")}</button></div>
   <div id="assistFeedbackForm">
@@ -126,7 +126,8 @@ document.body.append(say, root);
 const $ = (id) => document.querySelector("#assist" + id);
 
 // Everything outside the top window is locked by the browser. Feedback moves into that
-// window at the same place on the screen, because students report what they see there.
+// window, with a small button in the room under it, because students report what they see
+// there. On the page its button is in the top bar.
 // The chat stays behind it, exactly as it was. Moving it would lose its place.
 const topWindow = () => document.querySelector("#close").parentElement;
 addEventListener("windows", () => {
@@ -141,13 +142,17 @@ const api = (path, body) =>
     body: body && JSON.stringify(body),
   });
 
+const feedbackHere = document.querySelector("#feedbackHere");
 function toggle(name, open) {
+  const button =
+    name === "Feedback" && topWindow().open ? feedbackHere : $(name + "Btn");
   $(name).hidden = !open;
   $(name + "Btn").setAttribute("aria-expanded", open);
-  if (!open) return $(name + "Btn").focus();
+  if (name === "Feedback") feedbackHere.setAttribute("aria-expanded", open);
+  if (!open) return button.focus();
   const other = name === "Chat" ? "Feedback" : "Chat";
-  // Two open panels do not fit next to each other on a small screen.
-  if (innerWidth < 1010 && !$(other).hidden) {
+  // Both open at the right end, so only one shows. The other keeps what is in it.
+  if (!$(other).hidden && !topWindow().open) {
     $(other).hidden = true;
     $(other + "Btn").setAttribute("aria-expanded", false);
   }
@@ -155,7 +160,7 @@ function toggle(name, open) {
 
 // ---- Feedback
 
-$("FeedbackBtn").onclick = () => {
+$("FeedbackBtn").onclick = feedbackHere.onclick = () => {
   const open = $("Feedback").hidden;
   if (open) {
     $("FeedbackForm").hidden = false;

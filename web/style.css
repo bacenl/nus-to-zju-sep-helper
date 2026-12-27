@@ -2235,7 +2235,7 @@ article #calc {
   color: var(--warn-ink, #963e16);
 }
 
-/* Three things float at the bottom. The page ends above them, so its last row can
+/* Two things float at the bottom. The page ends above them, so its last row can
    always be scrolled clear. */
 @media (min-width: 768px) {
   body {
@@ -2347,10 +2347,6 @@ article #calc {
   html:has(#filterBox:not([hidden]), #assistChat:not([hidden])) {
     overflow: hidden;
   }
-  /* A window fills the screen, and its own buttons are at the bottom. */
-  dialog .assistOpen {
-    display: none;
-  }
   body {
     padding-bottom: 70px;
   }
@@ -2362,7 +2358,7 @@ article #calc {
     left: 8px;
     bottom: 10px;
     z-index: var(--over-page);
-    width: calc(50% - 11px);
+    width: calc(100% - 106px);
     height: 48px;
     margin: 0;
     padding: 4px;
@@ -2990,8 +2986,8 @@ dialog:has(.setupFrame) > :is(#close, .shut) {
     max-height: calc(100dvh / var(--scale));
     margin-block: 0;
   }
-  /* These would cover the window's own buttons. */
-  dialog .assistOpen {
+  /* This would cover the window's own buttons. */
+  dialog #feedbackHere {
     display: none;
   }
   #moduleSearch {

@@ -285,12 +285,10 @@ try {
   await page.reload();
   await page.locator(".finderRow").first().waitFor();
 
-  const button = page.getByRole("button", {
-    name: "Send feedback",
-    exact: true,
-  });
-  const box = await button.boundingBox();
-  assert(box.x < 40 && box.y + box.height > 830);
+  // In the top bar, where it covers nothing. Under an open window it has its own.
+  const button = page.locator("#assistFeedbackBtn");
+  assert(await page.locator("header #assistFeedbackBtn").isVisible());
+  assert(!(await page.locator("#feedbackHere").isVisible()));
   await button.click();
   await page.locator('[data-assist="send"]').click();
   assert.equal(
@@ -308,7 +306,7 @@ try {
   // The button still works inside an open course.
   await page.locator('[data-assist="closeFeedback"]').click();
   await page.locator("#results [lang=zh]").first().click();
-  await button.click();
+  await page.locator("#feedbackHere").click();
   await page.locator('[data-assist="send"]').click();
   await page.locator("#assistThanks").waitFor();
   await page.locator('[data-assist="closeFeedback"]').click();

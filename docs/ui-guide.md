@@ -181,7 +181,7 @@ A selected course has its star, name and times on the left, its mapping in a box
 ## Phones
 
 - One column with no sideways page scrolling. Five days must fit at 390 px.
-- The two views, **Send feedback** and **Ask AI** float at the bottom. The page ends above them, so its last row can always be scrolled clear.
+- The two views and **Ask AI** float at the bottom. **Feedback** is an icon in the top bar, so it covers nothing. The page ends above them, so its last row can always be scrolled clear.
 - Windows fill the screen, with the main button fixed at the bottom.
 
 ## Nothing jumps

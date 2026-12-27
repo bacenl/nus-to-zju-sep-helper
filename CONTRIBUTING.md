@@ -4,7 +4,7 @@ NUS to ZJU SEP Helper is meant to be passed from one group of ZJU exchange stude
 
 ## Ways to help
 
-- **Something is wrong or confusing.** Press **Send feedback** in the app or open an issue. Issues are public, so leave out names, student numbers and grades.
+- **Something is wrong or confusing.** Press **Feedback** in the app or open an issue. Issues are public, so leave out names, student numbers and grades.
 - **A school date is missing or changed.** Edit that semester's `calendar.json`. See [docs/semesters.md](docs/semesters.md).
 - **A translation is wrong.** Edit the English `title` in `web/pilot.json`, or ZJU's department and course type names in `web/zju.mjs`.
 - **You want to change the app.** Read [AGENTS.md](AGENTS.md) for the layout and tests, and [docs/design.md](docs/design.md) for the rules the planner must keep. They're written for people and coding agents alike.

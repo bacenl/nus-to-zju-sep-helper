@@ -537,7 +537,7 @@ async function check([width, height]) {
           before,
           now,
           narrow && id === "#search"
-            ? ["#views", "#assistChatBtn", "#assistFeedbackBtn"]
+            ? ["#views", "#assistChatBtn"]
             : before.furniture,
           3,
         ),

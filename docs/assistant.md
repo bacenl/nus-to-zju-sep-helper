@@ -2,7 +2,7 @@
 
 ## Feedback
 
-Set the repository once in `web/config.json`, for example `{ "repo": "owner/name" }`. **Send feedback** then opens GitHub's new-issue page with the student's text filled in. Nothing is posted until they press Create, and they need a GitHub account. The panel tells them issues are public.
+Set the repository once in `web/config.json`, for example `{ "repo": "owner/name" }`. **Feedback** then opens GitHub's new-issue page with the student's text filled in. Nothing is posted until they press Create, and they need a GitHub account. The panel tells them issues are public.
 
 We add only the current view, the title of the open window and the window size. Modules, schedules, mappings and notes are never added. Opening the page does send the prefilled text to GitHub, even if the student then closes the tab.
 

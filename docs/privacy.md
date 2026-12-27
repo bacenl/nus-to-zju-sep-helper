@@ -19,7 +19,7 @@ Cloudflare Pages refuses files over 25 MiB, so hosting the page there means spli
 | Ask AI on the page     | DeepSeek       | The question, the chat so far, what the app looked up, and the profile and schedules if shared |
 | Own ChatGPT or API key | That service   | The same as DeepSeek above                                                                     |
 | Opening an NUS module whose prerequisites we don't have | NUSMods        | The internet address and one public module code                                                |
-| Send feedback          | GitHub, public | The text, the open screen or course, and the window size                                       |
+| Feedback               | GitHub, public | The text, the open screen or course, and the window size                                       |
 | Opening a shared link  | GitHub         | Only that the page was opened. Browsers never send the part after #                            |
 
 The transcript is read inside the browser. Nothing else is contacted: the page's own policy in web/index.html blocks it.

@@ -197,7 +197,11 @@ header #shareBtn span {
     gap: 6px;
     margin-right: auto;
   }
-  /* This is an icon at its right end. */
+  /* These are icons at its right end. */
+  header #assistFeedbackBtn {
+    order: 2;
+    padding: 4px 8px;
+  }
   header #shareBtn {
     order: 2;
     padding: 4px 8px;
@@ -207,11 +211,11 @@ header #shareBtn span {
     flex-basis: 100%;
     content: "";
   }
-  header #shareBtn span {
+  header :is(#shareBtn, #assistFeedbackBtn) span {
     position: absolute;
     clip-path: inset(50%);
   }
-  header #shareBtn svg {
+  header :is(#shareBtn, #assistFeedbackBtn) svg {
     width: 19px;
     height: 19px;
   }
@@ -220,7 +224,7 @@ header #shareBtn span {
   header strong {
     font-size: 14.5px;
   }
-  header #shareBtn span {
+  header :is(#shareBtn, #assistFeedbackBtn) span {
     position: absolute;
     clip-path: inset(50%);
   }

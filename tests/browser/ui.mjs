@@ -197,7 +197,7 @@ try {
           .map((b) => [Math.round(b.left), Math.round(b.right), b.top > 730])
           .sort((a, b) => a[0] - b[0]),
       );
-    assert.equal(boxes.length, 4);
+    assert.equal(boxes.length, 3);
     assert(boxes.every(([l, , low], i) => low && (!i || l >= boxes[i - 1][1])));
   };
   const firstVisit = await (await browser.newContext()).newPage();

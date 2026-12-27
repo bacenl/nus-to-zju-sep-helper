@@ -18,7 +18,7 @@ export function privacy({ hosted, chat }) {
     ai,
     own,
     "<b>Share:</b> the link itself holds the schedules you tick. Anyone who has it can read them.",
-    "<b>Send feedback:</b> it opens a public GitHub post for you to check first.",
+    "<b>Feedback:</b> it opens a public GitHub post for you to check first.",
     "<b>Opening an NUS module:</b> if we don't have its prerequisites, NUSMods sees which module you looked up, and your internet address.",
   ].filter(Boolean);
   return `<div class="privacy"><h2>Privacy</h2>
