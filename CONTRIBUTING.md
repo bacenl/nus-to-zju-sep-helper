@@ -20,11 +20,32 @@ One student with a ZJU login can do this for everyone. Each semester is its own 
 5. Check that the NUS links and rules still hold: the 24-unit limit in `web/credits.mjs`, the policy link in `web/app.mjs`, [docs/credits.md](docs/credits.md) and the mapping policy in [docs/design.md](docs/design.md).
 6. Compare a few courses with ZJU's own site before sharing. Check the time, room, exam and English summary.
 7. Update the bus times and ZJU guide by following [docs/guide.md](docs/guide.md).
-8. Update the year in the README commands.
+8. Update the year in the commands in the README and in this file.
 
 Students choose their semester at the top of the app. Schedules are saved separately for each semester, so new data does not overwrite old schedules.
 
 Collected data stays on your computer unless the maintainer decides to publish it. Never share the `course-data` folder itself, because it can hold your ZJU sign-in.
+
+## Set up the tools
+
+Running the app needs only [Node 22](https://nodejs.org/). Collecting courses, changing the code and the browser tests also need Chrome and two packages. In PowerShell, in this folder, run these once:
+
+```powershell
+New-Item -ItemType Directory -Force scratch
+$env:TEMP = $env:TMP = "$PWD\scratch"
+npm.cmd ci --cache ./scratch/npm
+node scripts/nus.mjs 2026-2027
+```
+
+The last one downloads the NUS module list.
+
+## Publish the web page
+
+Maintainers publish with the **Publish page** action, which runs only when started by hand. First choose GitHub Actions under Settings, Pages.
+
+`scripts/page.mjs` collects only the app's files, keeps the settings in `web/config.json` except the repository's name, and stops if a setting is missing or a private or debug file got in. To try it on your computer, run `node scripts/nus.mjs 2026-2027`, then `node scripts/page.mjs`.
+
+Pages under the same `name.github.io` address share browser storage, so don't publish untrusted pages there.
 
 ## Commits and branches
 

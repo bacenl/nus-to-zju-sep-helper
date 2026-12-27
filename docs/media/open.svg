@@ -1,0 +1,5 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="220" height="52" viewBox="0 0 220 52" role="img" aria-label="Open the app">
+  <rect width="220" height="52" rx="12" fill="#2159c9"/>
+  <text x="98" y="33" text-anchor="middle" font-family="Segoe UI, system-ui, -apple-system, Helvetica, Arial, sans-serif" font-size="19" font-weight="600" fill="#fff">Open the app</text>
+  <path d="M170 26h18m-7-7 7 7-7 7" fill="none" stroke="#fff" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/>
+</svg>

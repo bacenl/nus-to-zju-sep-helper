@@ -7,7 +7,7 @@ Run it once when a new term opens. Run it again with `--fresh` when classes or t
 ## What you need
 
 - A ZJU account that can open 自主选课 while course selection is open.
-- Windows, Mac or Linux with Node 22 and Chrome, and the project installed as described in README.md.
+- Windows, Mac or Linux with Node 22 and Chrome, and the project installed as described in [CONTRIBUTING.md](../CONTRIBUTING.md#set-up-the-tools).
 - About an hour and a half with the computer awake. The first full run covered 2,363 courses.
 
 ## Run it

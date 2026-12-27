@@ -6,7 +6,7 @@
 
 The catalogue can be prepared once by a student with legitimate ZJU access. Other students can plan from reviewed course data. No model calls, paid API, passwords in configuration or screenshot processing are needed. The collector is a local Node program using Playwright, a library that drives Chrome after manual sign-in.
 
-Use a PowerShell terminal at the repo root after the README setup. The script opens its own temporary Chrome window for each run. Sign in there, open 自主选课 in its own tab, then 搜索引擎. Keep 课程名称 and 包含 selected. Do not open other unrelated tabs. Do not paste credentials into the terminal.
+Use a PowerShell terminal at the repo root after the [setup in CONTRIBUTING.md](../CONTRIBUTING.md#set-up-the-tools). The script opens its own temporary Chrome window for each run. Sign in there, open 自主选课 in its own tab, then 搜索引擎. Keep 课程名称 and 包含 selected. Do not open other unrelated tabs. Do not paste credentials into the terminal.
 
 ### 1. Collect the index
 
