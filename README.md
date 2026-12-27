@@ -53,9 +53,10 @@ The planner also works as a plain web page. AI chat and course collection need t
 
 Maintainers publish with the **Publish page** action, which runs only when started by hand. First choose GitHub Actions under Settings, Pages.
 
-## Pilot coverage
+## Course coverage
 
-The bundled 2026–27 spring/summer sample has 23 course headings, two sections and one full captured outline. It combines 20 economics results with three network results. The exact 计算机视觉 search returned no selectable courses for this account at the time. That does not establish university-wide absence. Most English display titles are working translations. Review eligibility and times in [ZJU](https://zdbk.zju.edu.cn/).
+Crossing comes with the 2,363 undergraduate courses one ZJU account could see for 2026–27 spring and summer, collected on 26 and 27 December 2026. Places, times and rooms change, so check them in [ZJU](https://zdbk.zju.edu.cn/). Phone numbers, emails, staff numbers and passwords found in ZJU's course outlines were removed. The outlines belong to ZJU and its teachers.
+
+A smaller sample, `web/pilot.json`, is used by the tests. It has 23 course headings, two sections and one full captured outline. It combines 20 economics results with three network results. The exact 计算机视觉 search returned no selectable courses for this account at the time. That does not establish university-wide absence. Most English display titles are working translations. Review eligibility and times in [ZJU](https://zdbk.zju.edu.cn/).
 
 Crossing is meant to be kept up by each new group of exchange students. [CONTRIBUTING.md](CONTRIBUTING.md) covers updating it for a new semester, fixing translations and handing it over. Use [the course update guide](docs/update-courses.md) to collect every course for a term. Use [AGENTS.md](AGENTS.md) to continue development or verify a change.
-

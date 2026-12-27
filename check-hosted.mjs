@@ -60,6 +60,11 @@ try {
   await page.reload();
   await page.locator("#draft .remove").first().waitFor();
   assert.deepEqual(outside, []);
+  // The published list opens first and its long outlines follow in a second file.
+  await page.getByText(/^2,363 courses$/).waitFor();
+  await page.locator("#draft [data-open]").first().click();
+  await page.locator("dialog .outline").getByText("课程代码").first().waitFor();
+  await page.locator("#close").click();
   await page.locator("#assistChatBtn").click();
   await page.getByText("only when you run Crossing on your own").waitFor();
   await page.locator('[data-assist="closeChat"]').click();
@@ -72,7 +77,7 @@ try {
   await page.locator(".busRows .student, .busRows .spare").first().waitFor();
   await page.locator("#guideClose").click();
   // A prerequisite lookup goes straight to NUSMods with only the module code.
-  await page.locator('#results [data-assoc="0"]').click();
+  await page.locator("#results [data-assoc]").first().click();
   await page.locator("#query").fill("CS9999");
   await page.locator('[data-review="CS9999"]').first().click();
   await page.locator('[data-node="CS1010"]').waitFor();
