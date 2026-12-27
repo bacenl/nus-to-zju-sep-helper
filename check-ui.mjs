@@ -233,7 +233,7 @@ try {
     mimeType: "application/pdf",
     buffer: transcript,
   });
-  await page.getByText("Added 2 modules to Completed").waitFor();
+  await page.getByText("Added 2 modules to Passed").waitFor();
   assert.equal(await stored("localStorage.completed"), "MA1521 EC1301");
   for (const code of ["MA1521", "EC1301"])
     await page.locator(`[data-drop="${code}"]`).click();

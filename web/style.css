@@ -1334,6 +1334,43 @@ article > .decision,
 #moduleSearch {
   font-size: 15px;
 }
+/* My NUS modules. One colour per list, so a module can't land in the wrong one
+   without being noticed. */
+.list-done {
+  --tone: #0f6b4f;
+  --tint: #dcf4ea;
+}
+.list-current {
+  --tone: #7a4a00;
+  --tint: #ffeecb;
+}
+.list-goals {
+  --tone: #4a2687;
+  --tint: #ece2ff;
+}
+#lists:not([hidden]) {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 8px;
+  padding: 0;
+  background: none;
+}
+#lists button {
+  padding: 8px 6px;
+  border: 2px solid transparent;
+  border-radius: 12px;
+  color: var(--tone);
+  background: var(--tint);
+}
+#lists button b {
+  display: block;
+  font-size: 20px;
+  line-height: 1.2;
+}
+#lists [aria-pressed="true"] {
+  border-color: var(--tone);
+  box-shadow: none;
+}
 #moduleMatches {
   max-height: 264px;
   overflow: auto;
@@ -1357,10 +1394,13 @@ article > .decision,
   background: var(--blue-soft);
 }
 #moduleMatches small {
-  color: var(--blue);
+  padding: 2px 9px;
+  border-radius: 99px;
+  color: var(--tone);
+  background: var(--tint);
 }
 #moduleMatches .on small {
-  color: #0f6b4f;
+  background: none;
 }
 #pickNote p {
   color: #0f6b4f;
@@ -1388,7 +1428,7 @@ article > .decision,
   gap: 6px;
   min-height: 44px;
   padding: 4px 4px 4px 12px;
-  background: var(--panel);
+  background: var(--tint);
   border-radius: 9px;
 }
 #moduleList li.empty {

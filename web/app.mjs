@@ -2724,21 +2724,24 @@ const noModule = (q) =>
   }</p>`;
 const lists = {
   done: {
-    label: "Completed",
+    label: "Passed",
+    ask: "Add a module you passed, by name or code",
     add: "+ I passed this",
     help: "Modules you have passed. These decide which prerequisites you meet.",
     get: () => done,
     set: (codes) => settle((done = codes)),
   },
   current: {
-    label: "Before I go",
+    label: "Taking now",
+    ask: "Add a module you are taking, by name or code",
     add: "+ I'm taking this",
-    help: "Taking now, or finishing before your exchange. Move them to Completed once you pass.",
+    help: "Include any you will finish before your exchange. Move them to Passed once you pass.",
     get: () => profile.current,
     set: (codes) => settle((profile.current = codes)),
   },
   goals: {
     label: "Want to map",
+    ask: "Add a module you want to replace, by name or code",
     add: "+ I want this",
     help: "NUS modules you hope to replace with a ZJU course. Star the ones you must have.",
     get: () => goals,
@@ -2760,7 +2763,7 @@ function editProfile(tab = "done", frame) {
   openFrame = frame;
   show(`${frame ? frame.head : `<h2>My NUS modules</h2><p>Saved as you go, only in this browser.</p><p class="aboutMe"><b>${esc(summary(profile.about) || "Tell us your year and degree")}</b> <button class="text" id="editAbout">${summary(profile.about) ? "Change" : "Add"}</button></p>`}
   <div class="tabs" id="lists" ${frame ? "hidden" : ""}></div><p id="listHelp" ${frame ? "hidden" : ""}></p>
-  <input id="moduleSearch" type="search" role="combobox" aria-expanded="false" aria-controls="moduleMatches" autocomplete="off" aria-label="Search NUS modules" placeholder="Search NUS modules by name or code">
+  <input id="moduleSearch" type="search" role="combobox" aria-expanded="false" aria-controls="moduleMatches" autocomplete="off" aria-label="Search NUS modules">
   <div id="moduleMatches" role="listbox" aria-label="NUS modules" hidden></div>
   <div id="pickNote" role="status"></div>
   <ul id="moduleList"></ul>
@@ -2791,11 +2794,15 @@ function editProfile(tab = "done", frame) {
       Object.entries(lists)
         .map(
           ([id, l]) =>
-            `<button data-list="${id}" aria-pressed="${id === tab}">${l.label} <small>${l.get().length}</small></button>`,
+            `<button data-list="${id}" class="list-${id}" aria-pressed="${id === tab}"><b>${l.get().length}</b> ${l.label}</button>`,
         )
         .join(""),
     );
     $("#listHelp").textContent = lists[tab].help;
+    box.placeholder = lists[tab].ask;
+    // The colour of the open list follows through to its search and modules.
+    for (const id of ["#moduleList", "#moduleMatches"])
+      $(id).className = "list-" + tab;
     html(
       "#moduleList",
       lists[tab]
