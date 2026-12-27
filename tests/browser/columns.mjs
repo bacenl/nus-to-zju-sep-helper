@@ -106,6 +106,10 @@ try {
   ]) {
     const page = await open(width, height);
     const normal = await box(page, "aside");
+    // How much smaller everything is drawn on a computer.
+    const size = await page.evaluate(
+      () => +getComputedStyle(document.documentElement).getPropertyValue("--scale"),
+    );
     const handle = "main > .divider";
     for (const [to, name] of [
       [0, "left"],
@@ -125,7 +129,7 @@ try {
         await box(page, "main > section"),
       ];
       assert(
-        a.width >= 399 && b.width >= 581,
+        a.width >= 400 * size - 1 && b.width >= 582 * size - 1,
         `${width} ${name}: ${a.width} ${b.width}`,
       );
     }
@@ -179,12 +183,12 @@ try {
       "divider",
     );
     await page.keyboard.press("ArrowLeft");
-    near((await box(page, "aside")).width, was.width - 24);
+    near((await box(page, "aside")).width, was.width - 24 * size);
     const said = +(await page.locator(handle).getAttribute("aria-valuenow"));
     await page.keyboard.press("ArrowRight");
     assert(+(await page.locator(handle).getAttribute("aria-valuenow")) >= said);
     await page.keyboard.press("Home");
-    near((await box(page, "aside")).width, 400);
+    near((await box(page, "aside")).width, 400 * size);
     const middle = await box(page, handle);
     await page.mouse.dblclick(middle.x + 9, height / 2);
     near((await box(page, "aside")).width, normal.width);

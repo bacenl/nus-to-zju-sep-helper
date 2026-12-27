@@ -337,7 +337,7 @@ try {
   await hosted.route("**/feedback", (route) => (posted++, route.abort()));
   await hosted.goto(site);
   await hosted.locator("#results [lang=zh]").first().click();
-  await hosted.locator("#assistFeedbackBtn").click();
+  await hosted.locator("#feedbackHere").click();
   await hosted.getByText("This is public").waitFor();
   await hosted.locator("#assistText").fill("数".repeat(2000));
   await hosted.locator("#assistSend").click();
