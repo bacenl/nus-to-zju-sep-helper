@@ -46,6 +46,7 @@ import {
   termOf,
   holds,
 } from "./core.mjs";
+import { calendarHtml, openSemester, semester } from "./semesters.mjs";
 import {
   subjectWords,
   audience,
@@ -94,10 +95,25 @@ const esc = (s) =>
     .replaceAll(">", "&gt;")
     .replaceAll('"', "&quot;");
 const json = async (name) => (await fetch(name + ".json")).json();
-const pilot = await json("pilot"),
-  data = await json("local").catch(() => pilot);
-const nus = await json("nus").catch(() => ({ courses: [] }));
-const trees = await json("trees").catch(() => ({}));
+const saved = new Map();
+const read = (name) => {
+  if (!saved.has(name)) saved.set(name, json(name).catch(() => null));
+  return saved.get(name);
+};
+// Start every download at once. Each is awaited where it is needed.
+for (const name of ["pilot", "semesters/index", "config", "nus", "trees"]) read(name);
+const pilot = await read("pilot");
+const semesters = (await read("semesters/index")) || [];
+const opened = await openSemester(
+  semesters,
+  localStorage.getItem("semester"),
+  read,
+);
+const { repo } = (await read("config")) || {};
+// A semester nobody has collected yet opens with no courses.
+const data = opened.data || { ...semester(opened.id), courses: [] };
+const nus = (await read("nus")) || { courses: [] };
+const trees = (await read("trees")) || {};
 const bus = await json("bus").catch(() => null);
 const byCode = new Map(
   nus.courses.map((m) => {
@@ -1226,6 +1242,11 @@ function list() {
         ? `<button id="more">Show more (${(items.length - shown).toLocaleString("en")} left)</button>`
         : "") || empty,
   );
+  if (!courses.length)
+    html(
+      "#results",
+      `<div class="empty"><h3>No ZJU courses for ${esc(semester(opened.id).name)} yet</h3><p>Nobody has added them. One student with a ZJU login can collect them for everyone. The steps are in ${repo ? `<a href="https://github.com/${esc(repo)}/blob/main/docs/semesters.md" target="_blank" rel="noopener">the semester guide</a>` : "<b>docs/semesters.md</b>, which comes with the app"}.</p><p>Until then you can add your NUS modules, or choose another semester at the top.</p></div>`,
+    );
   if ($("#more"))
     $("#more").onclick = () => {
       shown += 40;
@@ -1270,6 +1291,7 @@ function render() {
       .join(""),
   );
   $('#views [data-view="week"]').textContent = "My plan (" + all.length + ")";
+  $("#sample").hidden = !courses.length;
   $("#sample").textContent = demo ? "Back to my plan" : "See an example";
   $("#stats").textContent =
     all.length +
@@ -1466,14 +1488,18 @@ function render() {
     } catch {
       // Colours can start over when storage is full.
     }
-  $("#source").textContent =
-    "ZJU • " +
+  $("#source").textContent = !courses.length
+    ? ""
+    : "ZJU • " +
     data.date +
     " • " +
     courses.length +
     " courses • " +
     courses.filter((c) => c.sections.length).length +
-    " with section data. English titles are working translations. Clock times come from student-made calendars, not an official ZJU page. Check times, enrolment and exams in ZJU.";
+    " with section data. English titles are working translations. Clock times come from ZJU's 2026–27 school calendar. Check times, enrolment and exams in ZJU." +
+    (nus.year && nus.year !== data.year
+      ? " NUS modules are from " + nus.year + ", a different year."
+      : "");
 }
 const setup = onboarding({
   dates: semesterDates,
@@ -2244,6 +2270,25 @@ $("#dropPlan").onclick = () => {
   };
 };
 $("#historyBtn").onclick = () => editProfile();
+html(
+  "#semester",
+  [...new Set([opened.id, ...semesters])]
+    .map((id) => `<option value="${id}">${semester(id).name}</option>`)
+    .join(""),
+);
+$("#semester").value = opened.id;
+$("#semester").onchange = (e) => {
+  localStorage.setItem("semester", e.target.value);
+  location.reload();
+};
+$("#calendarBtn").onclick = async () => {
+  const calendar = await read(`semesters/${opened.id}/calendar`);
+  show(
+    calendar
+      ? calendarHtml(opened.id, calendar)
+      : `<h2>School calendar</h2><p>Nobody has added the dates for ${esc(semester(opened.id).name)} yet.</p>`,
+  );
+};
 $("#close").onclick = () => modal.close();
 modal.onclick = (e) => {
   if (

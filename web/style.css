@@ -198,8 +198,13 @@ header span {
   padding-left: 18px;
   color: var(--muted);
 }
-#historyBtn {
+#semesterPick {
   margin-left: auto;
+  color: var(--muted);
+}
+#semester {
+  margin-left: 6px;
+  padding: 8px 10px;
 }
 #views {
   display: none;
@@ -1488,6 +1493,122 @@ article #calc {
     line-height: 1.2;
     -webkit-line-clamp: none;
     hyphens: manual;
+  }
+}
+
+/* School calendar */
+.months {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 300px), 1fr));
+  gap: 18px 26px;
+  margin: 14px 0;
+}
+.months table {
+  border-collapse: separate;
+  border-spacing: 2px;
+  width: 100%;
+  table-layout: fixed;
+  align-self: start;
+}
+.months caption {
+  font-weight: 600;
+  text-align: left;
+  padding: 0 0 4px 2px;
+}
+.months th {
+  color: var(--muted);
+  font-size: 11px;
+  font-weight: 400;
+}
+.months tr > :first-child {
+  width: 46px;
+  text-align: left;
+  white-space: nowrap;
+}
+.months abbr {
+  text-decoration: none;
+}
+.months td {
+  text-align: center;
+  padding: 4px 0;
+  border-radius: 5px;
+}
+.months [aria-current] {
+  outline: 2px solid var(--ink);
+}
+.key {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-top: 12px;
+  font-size: 12px;
+}
+.key span {
+  padding: 2px 9px;
+  border-radius: 5px;
+}
+.months .exam,
+.key .exam {
+  background: #fbdcd5;
+  color: #842a17;
+}
+.months .holiday,
+.key .holiday {
+  background: #d9f0e4;
+  color: #0f5f49;
+}
+.months .break,
+.key .break {
+  background: #e9edf3;
+}
+.months .swap,
+.key .swap {
+  background: #fff1c9;
+  color: #714900;
+}
+.months .date,
+.key .date {
+  background: var(--blue-soft);
+  color: var(--blue);
+}
+.dates {
+  list-style: none;
+  margin: 8px 0;
+  padding: 0;
+}
+.dates li {
+  display: grid;
+  grid-template-columns: 170px 1fr;
+  gap: 2px 12px;
+  padding: 5px 0;
+  border-bottom: 1px solid var(--rule);
+}
+.dates small {
+  display: block;
+}
+dialog h2 + p + .key ~ h3 {
+  margin-top: 22px;
+}
+@media (max-width: 660px) {
+  header {
+    flex-wrap: wrap;
+    gap: 8px 12px;
+  }
+  header span {
+    display: none;
+  }
+  #semesterPick {
+    order: 1;
+    width: 100%;
+    display: flex;
+    align-items: center;
+  }
+  #semester {
+    flex: 1;
+    min-height: 44px;
+  }
+  .dates li {
+    grid-template-columns: 1fr;
   }
 }
 

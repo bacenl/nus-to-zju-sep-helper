@@ -49,7 +49,11 @@ createServer(async (req, res) => {
       res.writeHead(200, { "Content-Type": "application/json" }).end(body);
       return;
     }
-    if (!/^\/[a-z]+\.(html|css|mjs|json)$/.test(path)) throw Error();
+    if (
+      !/^\/[a-z]+\.(html|css|mjs|json)$/.test(path) &&
+      !/^\/semesters\/(\d{4}-\d{4}-[12]\/)?[a-z]+\.json$/.test(path)
+    )
+      throw Error();
     const data = await readFile(new URL("./web" + path, import.meta.url));
     res
       .writeHead(200, {

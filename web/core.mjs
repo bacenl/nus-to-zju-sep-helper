@@ -141,8 +141,8 @@ export function parseListing(text) {
     };
   });
 }
-// When each 45 minute ZJU period starts. Not published on the portal we read, so
-// checked against two student calendar apps. See docs/design.md.
+// When each 45 minute ZJU period starts, from ZJU's 2026–27 school calendar.
+// See docs/design.md.
 export const starts =
   "08:00 08:50 10:00 10:50 11:40 13:25 14:15 15:05 16:15 17:05 18:50 19:40 20:30".split(
     " ",

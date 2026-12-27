@@ -2,7 +2,7 @@
 
 Find ZJU classes, compare backup timetables and prepare NUS mapping requests. This is a local planning tool for exchange students. It never enrols you or submits a mapping.
 
-**Start here** · [Student workflow](#plan-your-exchange) · [Collect courses](docs/update-courses.md) · [Rules and design](docs/design.md) · [Look and feel](docs/ui-guide.md) · [Update or improve it](CONTRIBUTING.md) · [Developer handover](AGENTS.md)
+**Start here** · [Student workflow](#plan-your-exchange) · [Add a semester](docs/semesters.md) · [Collect courses](docs/update-courses.md) · [Rules and design](docs/design.md) · [Look and feel](docs/ui-guide.md) · [Update or improve it](CONTRIBUTING.md) · [Developer handover](AGENTS.md)
 
 ## Start on Windows
 
@@ -18,6 +18,8 @@ node nus.mjs 2026-2027
 Run `node server.mjs` and open [Crossing](http://127.0.0.1:4180/). Stop with Ctrl+C. A ZJU account is needed only to refresh ZJU data. With no NUS download the ZJU timetable still works.
 
 ## Plan your exchange
+
+First choose your **Exchange semester** at the top. **School calendar**, above the timetable, shows its ZJU and NUS dates with links to the official pages. If nobody has collected that semester's courses yet, the app says so.
 
 1. The first visit asks a few short questions, one at a time: year, faculty, degree, Chinese, campus, and your NUS modules. Skip any of them, or press **Just look around**. Change answers later under **My NUS modules**.
 2. **My NUS modules** is where you say what you have taken. Search by name or code and press the module to add it. To add many at once, paste a list into the search box, or drop your transcript PDF under **Add them all from my transcript**. The page reads it on your computer and never uploads it. You can also paste the text, or copy a ready-made request for your own AI. Only module codes are kept. A code we don't recognise is pointed out with the closest real ones. Use the tabs for modules you completed, will finish before you go, or want to map at ZJU. Star a module you must have. Changes save as you make them.

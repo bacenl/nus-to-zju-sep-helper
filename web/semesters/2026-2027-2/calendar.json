@@ -1,0 +1,191 @@
+{
+  "terms": [
+    {
+      "term": "春",
+      "start": "2027-02-22",
+      "weeks": 8
+    },
+    {
+      "term": "夏",
+      "start": "2027-04-19",
+      "weeks": 8
+    }
+  ],
+  "sources": [
+    {
+      "from": "ZJU",
+      "title": "浙江大学2026—2027学年校历",
+      "url": "https://ugrs.zju.edu.cn/2026/0710/c28218a3187939/page.htm",
+      "published": "2026-07-10",
+      "checked": "2026-12-27",
+      "note": "Exchange students may have their own arrival and registration dates, so follow your ZJU offer letter. The International Campus in Haining sets its own calendar.",
+      "events": [
+        {
+          "start": "2027-02-19",
+          "type": "date",
+          "en": "Students register",
+          "zh": "本科生、研究生报到注册"
+        },
+        {
+          "start": "2027-02-22",
+          "type": "date",
+          "en": "Spring classes start",
+          "zh": "春学期开始上课"
+        },
+        {
+          "start": "2027-03-27",
+          "end": "2027-03-28",
+          "type": "date",
+          "en": "Spring sports meet",
+          "zh": "春季校运动会"
+        },
+        {
+          "start": "2027-04-05",
+          "type": "holiday",
+          "en": "Qingming Festival. ZJU has yet to announce make-up classes",
+          "zh": "清明节放假（调休安排另行通知）"
+        },
+        {
+          "start": "2027-04-17",
+          "end": "2027-04-18",
+          "type": "exam",
+          "en": "Spring exams",
+          "zh": "春学期考试"
+        },
+        {
+          "start": "2027-04-19",
+          "type": "date",
+          "en": "Summer classes start",
+          "zh": "夏学期开始上课"
+        },
+        {
+          "start": "2027-04-24",
+          "end": "2027-04-25",
+          "type": "exam",
+          "en": "Spring exams",
+          "zh": "春学期考试"
+        },
+        {
+          "start": "2027-05-01",
+          "end": "2027-05-02",
+          "type": "holiday",
+          "en": "Labour Day. ZJU has yet to announce make-up classes",
+          "zh": "劳动节放假（调休安排另行通知）"
+        },
+        {
+          "start": "2027-05-21",
+          "type": "date",
+          "en": "ZJU anniversary",
+          "zh": "校庆日"
+        },
+        {
+          "start": "2027-06-09",
+          "type": "holiday",
+          "en": "Dragon Boat Festival. ZJU has yet to announce make-up classes",
+          "zh": "端午节放假（调休安排另行通知）"
+        },
+        {
+          "start": "2027-06-15",
+          "end": "2027-06-26",
+          "type": "exam",
+          "en": "Classes stop for exams",
+          "zh": "全校停课考试"
+        },
+        {
+          "start": "2027-06-27",
+          "type": "break",
+          "en": "Summer holiday starts. Some schools run practical courses",
+          "zh": "学生暑假、社会实践活动、实践课程（学院可结合实际情况安排）"
+        }
+      ]
+    },
+    {
+      "from": "China public holidays",
+      "title": "国务院办公厅关于2027年部分节假日安排的通知",
+      "url": "https://www.gov.cn/zhengce/zhengceku/202611/content_7085102.htm",
+      "published": "2026-11-05",
+      "checked": "2026-12-27",
+      "note": "ZJU decides which classes move because of these holidays.",
+      "events": [
+        {
+          "start": "2027-02-05",
+          "end": "2027-02-13",
+          "type": "holiday",
+          "en": "Spring Festival",
+          "zh": "春节"
+        },
+        {
+          "start": "2027-04-03",
+          "end": "2027-04-05",
+          "type": "holiday",
+          "en": "Qingming Festival",
+          "zh": "清明节"
+        },
+        {
+          "start": "2027-05-01",
+          "end": "2027-05-05",
+          "type": "holiday",
+          "en": "Labour Day",
+          "zh": "劳动节"
+        },
+        {
+          "start": "2027-05-08",
+          "type": "swap",
+          "en": "National working Saturday for the Labour Day break",
+          "zh": "5月8日（周六）上班"
+        },
+        {
+          "start": "2027-06-09",
+          "type": "holiday",
+          "en": "Dragon Boat Festival",
+          "zh": "端午节"
+        }
+      ]
+    },
+    {
+      "from": "NUS",
+      "title": "Academic Calendar AY2026/2027",
+      "url": "https://nus.edu.sg/registrar/docs/default-source/calendar/ay2026-2027.pdf",
+      "published": "2026-07-30",
+      "checked": "2026-12-27",
+      "events": [
+        {
+          "start": "2027-01-11",
+          "end": "2027-04-16",
+          "type": "date",
+          "en": "Semester 2 classes"
+        },
+        {
+          "start": "2027-02-20",
+          "end": "2027-02-28",
+          "type": "break",
+          "en": "Recess week"
+        },
+        {
+          "start": "2027-04-17",
+          "end": "2027-04-23",
+          "type": "date",
+          "en": "Reading week"
+        },
+        {
+          "start": "2027-04-24",
+          "end": "2027-05-08",
+          "type": "exam",
+          "en": "Semester 2 exams"
+        },
+        {
+          "start": "2027-05-10",
+          "end": "2027-06-19",
+          "type": "date",
+          "en": "Special Term Part 1"
+        },
+        {
+          "start": "2027-06-21",
+          "end": "2027-07-31",
+          "type": "date",
+          "en": "Special Term Part 2"
+        }
+      ]
+    }
+  ]
+}

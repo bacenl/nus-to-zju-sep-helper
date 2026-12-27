@@ -8,6 +8,7 @@ web/nus.json
 course-data/
 data/
 web/local.json
+web/semesters/*/local.json
 .playwright-mcp/
 .claude/*.local.json
 .claude/worktrees/
