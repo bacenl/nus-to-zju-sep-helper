@@ -8,7 +8,7 @@ export const chromium = {
       const context = await newContext(more);
       await context.addInitScript(() => {
         try {
-          localStorage.setItem("readFirst", "1");
+          sessionStorage.setItem("readFirst", "1");
         } catch {
           // A page without storage, or one that is not the app.
         }

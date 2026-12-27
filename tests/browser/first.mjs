@@ -1,4 +1,5 @@
-// The screen everyone reads first: shown once, before anything else, and never skipped.
+// The screen everyone reads first: shown once on each visit, before anything else, and
+// never skipped. A reload is the same visit, and a new tab is another one.
 //   node tests/browser/first.mjs
 import { chromium } from "playwright-core";
 import assert from "node:assert/strict";
@@ -29,7 +30,7 @@ async function visit(viewport, { store, blocked, link = home } = {}) {
   const page = await context.newPage();
   page.setDefaultTimeout(10000);
   page.on("pageerror", (e) => errors.push(e.message));
-  await page.route("**/*", (route) => {
+  await context.route("**/*", (route) => {
     const name = new URL(route.request().url()).pathname.slice("/crossing/".length);
     const file = "web/" + (name || "index.html");
     if (name.endsWith("local.json") || !existsSync(file))
@@ -131,6 +132,15 @@ try {
       await old.locator("#close").click();
     }
     await once(old);
+    // Coming back later shows it again, with nothing lost.
+    const later = await old.context().newPage();
+    await later.goto(home);
+    await later.locator("#readFirst[open]").waitFor();
+    assert.equal(await others(later), 0);
+    await agree(later);
+    await later.waitForTimeout(300);
+    assert.equal(await others(later), 0);
+    await once(later);
     await old.context().close();
 
     // A friend's link opens after it.
