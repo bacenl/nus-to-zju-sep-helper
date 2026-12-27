@@ -1,7 +1,7 @@
 // The ZJU guide window: a bus finder and common questions. It adds its own
 // button and window, so removing its two lines in index.html removes it.
 import { mappingAnswer } from "./degrees.mjs";
-import { busesBetween, findAnswers } from "./guide.mjs";
+import { busesBetween, findAnswers, points } from "./guide.mjs";
 
 const days = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"];
 const labels = {
@@ -87,12 +87,11 @@ function listQuestions() {
   const own = about?.faculty && mappingAnswer(about);
   if (!query.trim())
     found = [...found].sort((a, b) => (b.id === own) - (a.id === own));
+  const answer = ({ lead, rest }) =>
+    `<p class="lead">${esc(lead)}</p>${rest.length ? `<ul>${rest.map((x) => `<li>${esc(x)}</li>`).join("")}</ul>` : ""}`;
   const row = (item) => `<details name="guideQuestion" data-item="${item.id}">
 <summary>${esc(item.q)}${item.id === own ? " <b>For your faculty</b>" : ""}</summary>
-${item.a
-  .split("\n\n")
-  .map((text) => `<p>${esc(text)}</p>`)
-  .join("")}
+${answer(points(item.a))}
 ${item.id === "bus" ? '<button type="button" data-guide="buses">See bus times</button>' : ""}
 <div class="guideSources"><small>Source</small>${links(item.sources)}</div></details>`;
   // A search looks everywhere. Otherwise questions are grouped by topic.

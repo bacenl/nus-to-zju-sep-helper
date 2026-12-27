@@ -47,8 +47,12 @@
 #guide details ul {
   padding-left: 18px;
 }
+#guide .lead {
+  font-size: 15px;
+  font-weight: 600;
+}
 #guide li + li {
-  margin-top: 6px;
+  margin-top: 4px;
 }
 #guide details > button {
   margin-top: 10px;

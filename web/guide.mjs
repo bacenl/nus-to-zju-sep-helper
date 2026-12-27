@@ -43,6 +43,14 @@ const skip = new Set(
 );
 
 // Questions that match the most words that matter, best first. No words gives all.
+// An answer as one line to read first and short points after it. The words are
+// unchanged, so guide.json stays plain text.
+export function points(answer) {
+  const sentences = answer.split(/\n\n|(?<=[.?!])\s+(?=[A-Z“])/);
+  // "Yes." alone says too little.
+  const lead = sentences.splice(0, sentences[0].length < 20 ? 2 : 1).join(" ");
+  return { lead, rest: sentences };
+}
 export function findAnswers(guide, query) {
   const all = words(query);
   const useful = all.filter((word) => !skip.has(word));

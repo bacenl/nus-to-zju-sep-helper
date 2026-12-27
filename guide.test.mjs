@@ -1,7 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
-import { busesBetween, findAnswers } from "./web/guide.mjs";
+import { busesBetween, findAnswers, points } from "./web/guide.mjs";
 const read = (name) => JSON.parse(readFileSync("web/" + name, "utf8"));
 const bus = read("bus.json");
 const guide = read("guide.json");
@@ -174,4 +174,12 @@ test("search finds the question a student means", () => {
   assert.equal(first("vegetarian"), "vegetarian");
   assert.deepEqual(findAnswers(guide, "zzzz"), []);
   assert.equal(findAnswers(guide, " ").length, guide.questions.length);
+});
+
+test("long answers become a first line and points without losing words", () => {
+  for (const { id, a } of guide.questions) {
+    const { lead, rest } = points(a);
+    assert(lead.length >= 20 || !rest.length, id);
+    assert.equal([lead, ...rest].join(" "), a.replace(/\s+/g, " "), id);
+  }
 });
