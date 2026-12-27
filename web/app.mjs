@@ -1908,10 +1908,11 @@ function timeForm(c) {
 }
 function details(c, tab = 0) {
   const s = section(c);
-  show(`<div class="intro"><b>${esc(c.code)} · ${c.credit} ZJU credits</b><h2>${esc(c.title)}</h2><p><span lang="zh">${esc(c.zh)}</span>${c.department ? " · " + esc(departments[c.department] || c.department) : ""}${c.old ? " · Old code " + esc(c.old) : ""}${c.requires ? " · Has ZJU prerequisites" : ""}</p></div>
+  const toggleBtn = `<button class="${selected(c) ? "" : "primary"}" data-toggle="${c.i}">${selected(c) ? "Remove from" : "Add to"} ${esc(demo ? "example" : planName())}</button>`;
+  show(`<div class="intro"><b>${esc(c.code)} · ${c.credit} ZJU credits</b><h2>${esc(c.title)}</h2><p><span lang="zh">${esc(c.zh)}</span>${c.department ? " · " + esc(departments[c.department] || c.department) : ""}${c.old ? " · Old code " + esc(c.old) : ""}${c.requires ? " · Has ZJU prerequisites" : ""}</p>${toggleBtn}</div>
  <nav>${["Course outline", "Class times", "NUS mapping"].map((x, i) => '<button data-tab="' + i + '" aria-pressed="' + (i === 0) + '">' + x + "</button>").join("")}</nav>
  <div class="pane">
- <div class="line"><h3>Course outline</h3><button class="primary" id="pdf">Export outline PDF</button></div>
+ <div class="line"><h3>Course outline</h3><button id="pdf">Export outline PDF</button></div>
  <div class="outline"></div>
  <details id="import"><summary>Import ZJU course text</summary><p>Click ${esc(c.zh)} on ZJU and paste the full course details here. Include the title, English summary and assessment breakdown.</p><textarea id="paste" aria-label="ZJU course text"></textarea><button id="apply">Save outline</button><button id="discard">Remove pasted copy</button><p role="status" id="feedback"></p></details>
  <details><summary>Private notes</summary><textarea id="notes" placeholder="Excluded from PDF" aria-label="Private notes">${esc(state.notes[c.code])}</textarea></details></div>
@@ -1930,7 +1931,6 @@ function details(c, tab = 0) {
            .join("")
        : ""
  }${demo ? "" : timeForm(c)}
- <button class="primary" data-toggle="${c.i}">${selected(c) ? "Remove from" : "Add to"} ${esc(demo ? "example" : planName())}</button>
  </div><div class="mapping pane" hidden>
  <h3>Which NUS module could this replace?</h3><p>Pick one for your own planning. NUS makes the final decision. <button class="text" data-guide-ask="${mappingAnswer(profile.about)}">How mapping works for you</button></p>
  <div id="saved"></div><input id="query" type="search" placeholder="Find NUS modules by title or code" aria-label="Search NUS"><div id="matches"></div><p>Nothing fits? <button class="text" data-guide-ask="mapping-elective">It may still count as an elective</button></p></div>`);
@@ -2496,7 +2496,9 @@ $("#search").value = looked.text || "";
 buildFilters();
 render();
 function mappingPanel(c) {
-  const staged = new Set(done);
+  let staged = new Set(done);
+  // Suggestions past the first few wait behind a button.
+  let all = false;
   const saved = () => state.maps[c.code]?.[0];
   const asked = new Set();
   let focus;
@@ -2546,35 +2548,35 @@ function mappingPanel(c) {
   }
   function check() {
     const status = assess(focus, [...staged]);
-    $("#progress").textContent =
-      statusText(status) +
-      " · Check grades and faculty restrictions separately.";
+    html(
+      "#progress",
+      fitBadge(focus) + " Check grades and faculty restrictions separately.",
+    );
     // Unsure students can still note the module. It stays marked to check.
     $("#confirm").disabled = status === "Already completed";
     $("#confirm").textContent = !ready(status)
       ? `Choose ${focus.code} and check later`
       : saved()
         ? "Replace " + saved()
-        : "Confirm mapping";
+        : "Choose " + focus.code;
     // Nothing left to choose once this module is the saved match.
     $("#confirm").hidden = saved() === focus.code;
-    $("#saveNodes").disabled =
-      staged.size === done.length && done.every((x) => staged.has(x));
   }
   function open(m) {
     focus = m;
+    staged = new Set(done);
+    const taking = [...profile.current];
     html(
       "#matches",
-      `<button id="back">← Candidates</button><h3>${esc(m.code + " · " + m.title)}</h3>
-  <h3>Prerequisites</h3><p>Tick courses you completed. Earlier requirements are for reference. Only the direct requirements count for this mapping.</p>
+      `<button id="back">← All matches</button><h3>${esc(m.code + " · " + m.title)}</h3>
+  <h3>Prerequisites</h3><p>Tick what you have passed. Ticks save to My NUS modules.</p>
   ${!m.rule && m.prerequisite ? '<button id="fetchTree">Get tick boxes from NUSMods</button>' : ""}
   <div class="tree">${graph(m.rule, [m.code]) || esc(m.prerequisite || "No prerequisites listed.")}</div>
   ${m.rule ? "<details><summary>Full requirement text</summary>" + esc(m.prerequisite) + "</details>" : ""}
   <p id="progress" role="status"></p>
   <h3>About this module</h3><p>${esc(m.description)}</p><p>${esc(m.units)} units · <a href="https://nusmods.com/courses/${encodeURIComponent(m.code)}" target="_blank" rel="noreferrer">NUSMods ↗</a></p>
   <p>Preclusions · ${esc(m.preclusion || "None listed")}</p>
-  <div class="decision"><button id="saveNodes">Save ticks to My NUS modules</button><button class="primary" id="confirm"></button></div>
-  <p id="notice">Confirming a mapping does not save your ticks.</p>`,
+  <div class="decision"><button class="primary" id="confirm"></button></div>`,
     );
     const fetchTree = $("#fetchTree");
     if (fetchTree) {
@@ -2629,18 +2631,14 @@ function mappingPanel(c) {
             .forEach(
               (other) => (other.checked = staged.has(other.dataset.node)),
             );
-          $("#notice").textContent = "Your ticks are not saved yet.";
+          done = [...staged];
+          // A tick taken back also puts the module back under Taking now.
+          profile.current = taking;
+          settle(done);
+          save();
           check();
         }),
     );
-    $("#saveNodes").onclick = () => {
-      done = [...staged];
-      settle(done);
-      save();
-      check();
-      $("#notice").textContent =
-        "Saved to My NUS modules. Your mapping is unchanged.";
-    };
     $("#confirm").onclick = () => choose(m.code);
     check();
   }
@@ -2650,9 +2648,10 @@ function mappingPanel(c) {
     html(
       "#saved",
       code
-        ? `<div class="line"><strong>${esc(code)} · ${esc(byCode.get(code)?.title)}</strong><button id="clearMap">Remove mapping</button></div>${ready(assess(byCode.get(code), done)) ? "" : `<p>Chosen for your plan. You still need to <button class="text" data-review="${esc(code)}">check its prerequisites</button>.</p>`}`
+        ? `<div class="line"><strong>✓ ${esc(code)} · ${esc(byCode.get(code)?.title)}</strong><button id="clearMap">Remove mapping</button></div>${ready(assess(byCode.get(code), done)) ? "" : `<p>Chosen for your plan. You still need to <button class="text" data-review="${esc(code)}">check its prerequisites</button>.</p>`}`
         : "No NUS module chosen yet. You can still add this course to your plan.",
     );
+    $("#saved").classList.toggle("chosen", !!code);
     if (code) $("#clearMap").onclick = () => choose(null);
     const targetCodes = [...orderedTargets(), ...(state.legacy[c.code] || [])];
     const results = q
@@ -2676,15 +2675,28 @@ function mappingPanel(c) {
     html(
       "#matches",
       results
-        .map((m) => {
+        .slice(0, q || all ? undefined : 3)
+        .map((m, i) => {
+          // Only a similar title the student has not passed may lead the list.
+          const best =
+            !q && !i && !code && related(c, m) && !(assess(m, done) === "Already completed");
           const status = assess(m, done);
-          return `<div class="candidate"><button class="link" data-review="${esc(m.code)}">${esc(m.code + " · " + m.title)}</button><small>${code === m.code ? "Your choice" : goals.includes(m.code) ? "You want this · " + (related(c, m) ? priority(m.code) : "title doesn't look similar") : q ? (partTime(m) ? "For part-time degrees, ask if you can use it" : "Search result") : state.legacy[c.code]?.includes(m.code) ? "Previous candidate" : related(c, m) ? "Similar title" : "Loosely related, compare the outlines"} · ${fitNote(m)}</small><div><button data-review="${esc(m.code)}">Check prerequisites</button>${status === "Already completed" && code !== m.code ? `<button data-unpass="${esc(m.code)}">I haven't passed this</button>` : ""}${status !== "Already completed" && code !== m.code ? '<button class="' + (ready(status) && related(c, m) ? "primary" : "") + '" data-pick="' + esc(m.code) + '">' + (code ? "Replace " + esc(code) : "Map to " + esc(m.code)) + "</button>" : ""}</div></div>`;
+          return `<div class="candidate ${best ? "best" : ""}"><button class="link" data-review="${esc(m.code)}">${esc(m.code + " · " + m.title)}</button><small>${code === m.code ? "Your choice" : goals.includes(m.code) ? "You want this · " + (related(c, m) ? priority(m.code) : "title doesn't look similar") : q ? (partTime(m) ? "For part-time degrees, ask if you can use it" : "Search result") : state.legacy[c.code]?.includes(m.code) ? "Previous candidate" : related(c, m) ? "Similar title" : "Loosely related, compare the outlines"} ${fitBadge(m)}</small><div><button data-review="${esc(m.code)}">Check prerequisites</button>${status === "Already completed" && code !== m.code ? `<button data-unpass="${esc(m.code)}">I haven't passed this</button>` : ""}${status !== "Already completed" && code !== m.code ? '<button class="' + (ready(status) && related(c, m) ? "primary" : "") + '" data-pick="' + esc(m.code) + '">' + (code ? "Replace " + esc(code) : "Choose " + esc(m.code)) + "</button>" : ""}</div></div>`;
         })
-        .join("") ||
+        .join("") +
+        (!q && !all && results.length > 3
+          ? `<button id="allMatches">Show ${results.length - 3} more</button>`
+          : "") ||
         (nus.courses.length
           ? noModule(q)
           : "Run node nus.mjs to load NUS data."),
     );
+    if ($("#allMatches"))
+      $("#allMatches").onclick = () => {
+        all = true;
+        match();
+        document.querySelectorAll(".candidate .link")[3].focus();
+      };
     document
       .querySelectorAll("[data-review]")
       .forEach(

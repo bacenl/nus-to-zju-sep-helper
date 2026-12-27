@@ -278,16 +278,16 @@ try {
       .check();
   await tick("EC2101");
   assert((await page.locator("#confirm").innerText()).includes("check later"));
-  await page.locator("#saveNodes").click();
+  // Ticks save at once, and taking one back removes it.
   assert.equal(await page.evaluate(() => localStorage.completed), "EC2101");
   await tick("EC2102");
+  await page.locator('[data-node="EC2102"]:visible').first().uncheck();
   await page.locator("#confirm").click();
   assert.equal(await page.evaluate(() => localStorage.completed), "EC2101");
   assert((await page.locator("#saved").innerText()).includes("EC3343"));
   await page.locator("#query").fill("CS2105");
   await page.locator('[data-review="CS2105"]').first().click();
   await tick("CS2040S");
-  await page.locator("#saveNodes").click();
   await page.locator("#confirm").click();
   assert(!(await page.locator("#saved").innerText()).includes("EC3343"));
   await page.locator("#clearMap").click();
@@ -298,7 +298,6 @@ try {
     await tick(code);
   assert(await page.locator("#confirm").isEnabled());
   await page.screenshot({ path: "scratch/graph.png" });
-  await page.getByText("Class times", { exact: true }).click();
   await page.getByText("Add to Plan 1", { exact: true }).click();
   await page.reload();
   await page.locator(".block").first().waitFor();
