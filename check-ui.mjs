@@ -233,6 +233,15 @@ try {
   await find.fill("discrete structures");
   await page.locator('[data-pickmod="CS1231S"]').click();
   assert.equal(await stored("localStorage.completed"), "CS1231S");
+  // The next search replaces the old word, typed at once or after a press.
+  await page.keyboard.type("calculus");
+  assert.equal(await find.inputValue(), "calculus");
+  await page.locator("[data-pickmod]").first().click();
+  await find.click();
+  await page.waitForFunction(
+    () => getSelection().toString() === "calculus",
+  );
+  await page.locator("[data-pickmod]").first().click();
   // Another status takes the module off the first list.
   await page.locator('[data-list="current"]').click();
   await find.fill("CS1231S");
@@ -257,6 +266,14 @@ try {
   await page.locator('[data-list="current"]').click();
   await page.getByText("Add them all from my transcript").click();
   await page.getByText("Paste text instead").click();
+  // The window's own buttons do not cover the box.
+  await page.waitForFunction(() => {
+    const box = document.querySelector("#bulkText").getBoundingClientRect();
+    return (
+      document.elementFromPoint(box.left + 20, box.bottom - 8)?.id ===
+      "bulkText"
+    );
+  });
   await page.locator("#bulkText").fill("AY2025 CS2030S A+\nS1101S B");
   await page.locator("#bulkAdd").click();
   assert.equal(await page.locator("#moduleList li").count(), 2);

@@ -1456,7 +1456,7 @@ function render() {
   let warnings = saving.works
     ? []
     : [
-        "This browser isn't saving your work. Keep this tab open, and use Share to keep a copy of your plan.",
+        "This browser isn't saving your work. Keep this tab open, and press Edit plan, then Share, to keep a copy of your plan.",
       ];
   if (demo)
     warnings.push(
@@ -2813,7 +2813,7 @@ function editProfile(tab = "done", frame) {
   <details id="bulk" ${done.length || (frame && tab !== "done") ? "" : "open"} ${frame && tab !== "done" ? "hidden" : ""}><summary>Add them all from my transcript</summary>
   <label id="drop"><b>Drop your transcript PDF here</b><span>or <u>choose a file</u></span><input id="importCodes" type="file" accept=".pdf,.csv,.txt"></label>
   <p class="safe">🔒 <b>Your transcript stays on this computer.</b> This page reads it right here and never uploads it. Only module codes are kept, not your name or grades.</p>
-  <details><summary>Paste text instead</summary><p>Open your transcript or NUSMods timetable, select everything and paste it here.</p><textarea id="bulkText" aria-label="Pasted text"></textarea><button id="bulkAdd" class="primary">Add modules</button></details>
+  <details id="pasteBox"><summary>Paste text instead</summary><p>Open your transcript or NUSMods timetable, select everything and paste it here.</p><textarea id="bulkText" aria-label="Pasted text"></textarea><button id="bulkAdd" class="primary">Add modules</button></details>
   <details><summary>Ask your own AI to list them</summary><p>Give your AI the transcript with this request, then paste its answer above. That AI will see your whole transcript.</p><blockquote id="aiAsk">${aiAsk}</blockquote><button id="copyAsk">Copy request</button></details>
   </details>
   ${frame ? frame.foot : '<div class="decision"><button id="store" class="primary">Done</button></div>'}`);
@@ -2935,7 +2935,16 @@ function editProfile(tab = "done", frame) {
     at = 0;
     results();
   }
+  // After a module is chosen the results stay open for another, but typing or
+  // pressing the box starts a new search instead of adding to the old word.
+  let used = false;
+  box.onclick = () => {
+    // Chrome drops the selection just after a click, so wait for that.
+    if (used) setTimeout(() => box.select());
+    used = false;
+  };
   box.oninput = () => {
+    used = false;
     at = 0;
     results();
     // On a short screen the results would start below the fold.
@@ -2961,6 +2970,10 @@ function editProfile(tab = "done", frame) {
     if (found.length + unknown.length < 2) return;
     e.preventDefault();
     bulk(text);
+  };
+  // It opens at the end of the window, where the buttons would cover it.
+  $("#pasteBox").ontoggle = (e) => {
+    if (e.target.open) $("#pasteBox").scrollIntoView({ block: "start" });
   };
   $("#bulkAdd").onclick = () => {
     if (bulk($("#bulkText").value)) $("#bulkText").value = "";
@@ -3033,6 +3046,8 @@ function editProfile(tab = "done", frame) {
       if (added && !frame && tab !== "goals") offerMove(b.pickmod);
       panel.scrollTop = top;
       box.focus();
+      box.select();
+      used = true;
     }
     if (b.want) {
       lists[tab].set(lists[tab].get().filter((x) => x !== b.want));
