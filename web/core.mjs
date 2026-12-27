@@ -165,6 +165,12 @@ export const dayRows = starts.flatMap((_, n) => {
   const name = long < 45 ? "" : minutes(from) < 15 * 60 ? "Lunch" : "Dinner";
   return [row, { gap: long, name, time: `${from}–${to}` }];
 });
+export const periods = (m) =>
+  m.start === m.end
+    ? `Period ${m.start}`
+    : `Periods ${m.start}–${m.end}`;
+export const timeText = (m) =>
+  `${clock(m)} (${periods(m).toLowerCase()}${m.weeks ? `, ${m.weeks} weeks only` : ""})`;
 export const partOfDay = (m) =>
   m.start <= 5 ? "morning" : m.start <= 10 ? "afternoon" : "evening";
 // Theses, graduation exams and team training are for ZJU's own final years.
@@ -207,13 +213,40 @@ export const campusNames = {
 export const softHyphens = (title) =>
   title.replace(/[a-z]{7,}/gi, (word) =>
     word.replace(
-      /(?<=..)(?<=[aeiouy][^aeiouy]?)(?=[^aeiouyh][aeiouy].)/gi,
+      /(?<=..)(?<=[aeiouy][^aeiouy]{0,2})(?=[^aeiouyh][aeiouy].)/gi,
       "\u00ad",
     ),
   );
 // Two campuses are in cities of their own. The rest are in Hangzhou.
 export const cityOf = (campus) =>
   ({ zhoushan: "Zhoushan", haining: "Haining" })[campus] || "Hangzhou";
+// The campus as ZJU writes it on its signs and timetables.
+export const campusZh = (campus) =>
+  Object.keys(prefixes).find((zh) => prefixes[zh] === campus) || "";
+// Both names, as in Yuquan 玉泉, wherever a campus is named in English.
+export const campusLabels = {
+  ...Object.fromEntries(
+    Object.entries(campusNames).map(([key, name]) => [
+      key,
+      name + " " + campusZh(key),
+    ]),
+  ),
+  haining: "Haining 海宁",
+};
+const labelOf = Object.fromEntries(
+  Object.values(campusLabels).map((label) => [label.split(" ")[0], label]),
+);
+const anyCampus = new RegExp(
+  `\\b(${Object.keys(labelOf).join("|")})\\b(?! *[(\\u4e00-\\u9fff])`,
+  "g",
+);
+// The same for a sentence someone else wrote. The first mention is enough.
+export function withCampusZh(text) {
+  const said = new Set();
+  return String(text).replace(anyCampus, (name) =>
+    said.has(name) ? name : (said.add(name), labelOf[name]),
+  );
+}
 // The campus of a class, or "" when a room names none or its rooms disagree.
 export function campusOf(section) {
   const found = new Set(
@@ -227,6 +260,29 @@ export function campusOf(section) {
   );
   const [only] = found;
   return found.size === 1 && only ? only : "";
+}
+// The campus whose colour a class takes. With rooms on two, the first one counts.
+export const shadeCampus = (room = "") =>
+  room
+    .split(/[;；]/)
+    .map((x) => campusOf({ room: x }))
+    .find(Boolean) || "noplace";
+// ZJU lists one room for each time, in the same order. This finds the ones that
+// belong to a single meeting. A time the student added has no room of its own.
+export function roomsAt(section, m) {
+  const times = (section.raw || "").split(/[;；]/).filter((x) => x.trim()),
+    rooms = (section.room || "").split(/[;；]/).map((x) => x.trim());
+  if (section.own || times.length !== rooms.length) return [];
+  const mine = rooms.filter((_, i) =>
+    parseTime(times[i]).some(
+      (x) =>
+        x.day === m.day &&
+        x.start <= m.end &&
+        m.start <= x.end &&
+        (x.weeks || "") === (m.weeks || ""),
+    ),
+  );
+  return [...new Set(mine.filter(Boolean))];
 }
 // Does a course pass the finder's filters? Sections are its classes with known details.
 export function matches(c, sections, f) {
@@ -292,6 +348,57 @@ export function readCodes(text, known) {
         near: [...known].filter((k) => oneEdit(code, k)).slice(0, 3),
       });
   return { found, unknown };
+}
+// Sort the modules on an NUS transcript by their grades. Gives null for other text.
+// Grades: https://www.nus.edu.sg/registrar/docs/info/administrative-policies-procedures/transcript-information-grade-legend.pdf
+export function readTranscript(text, known) {
+  if (
+    !/national university of singapore/i.test(text) ||
+    !/transcript/i.test(text)
+  )
+    return null;
+  const subjects = new Set(
+    [...known].map((code) => code.match(/^[A-Z]+/)?.[0]),
+  );
+  const rows = [];
+  let given = false, // under a heading for credits given without a grade
+    unnamed = false; // such credits with no module named
+  for (const line of text
+    .toUpperCase()
+    .split(/\r?\n/)
+    .map((x) => x.trim())) {
+    if (/^(AWARDED|EXEMPTED FROM|GRANTED)\b/.test(line)) given = unnamed = true;
+    if (/^(ENROLLED|ACADEMIC YEAR)\b/.test(line)) given = false;
+    const [, subject, number] =
+      line.match(/^([A-Z]{2,6})\s?(\d{4}[A-Z]{0,3})(?=\s|$)/) || [];
+    // A long title can wrap onto a line such as "SINCE 1945".
+    if (subject && (!known.size || subjects.has(subject))) {
+      rows.push({ code: subject + number, given });
+      if (given) unnamed = false;
+    }
+    // After a long title, the grade is on a line of its own.
+    const grade = line.match(
+      /(?:^|\s)([ABC][+-]?|D\+?|[FSUW]|C[SUO]|I[CP]|EXE|AUD|WU)\s+(?:\d+(?:\.\d+)?|-)$/,
+    )?.[1];
+    if (grade && rows.length) rows.at(-1).grade ??= grade;
+  }
+  const done = new Set(),
+    current = new Set(),
+    left = new Map();
+  for (const { code, grade, given } of rows)
+    if (grade ? /^([A-D][+-]?|S|CS|CO|EXE)$/.test(grade) : given)
+      done.add(code);
+    else if (!grade || grade === "IP") current.add(code);
+    else left.set(code, grade);
+  // A module taken again counts by its best result.
+  for (const code of done) current.delete(code);
+  for (const code of [...done, ...current]) left.delete(code);
+  return {
+    done: [...done],
+    current: [...current],
+    left: [...left].map(([code, grade]) => ({ code, grade })),
+    unnamed,
+  };
 }
 // The words of a search, with each word nobody uses swapped for one that is a
 // letter away, or null if nothing changed.

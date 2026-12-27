@@ -1,6 +1,6 @@
 // Finds days that need a trip between campuses, and a bus for each trip.
 import {
-  campusNames,
+  campusLabels,
   campusOf,
   cityOf,
   clock,
@@ -52,36 +52,32 @@ export function trips(picks, term) {
   return found;
 }
 // The first bus with listed times that arrives before class, leaving at least five
-// minutes to reach it. A student bus wins over one that takes students only when
-// seats are left.
+// minutes to reach it.
 export function busFor(bus, trip) {
   const [h, m] = trip.leave.split(":").map(Number);
   const ready = h * 60 + m + 5;
   const after = [Math.floor(ready / 60), ready % 60]
     .map((x) => String(x).padStart(2, "0"))
     .join(":");
-  const inTime = busesBetween(bus, trip.from, trip.to, {
+  return busesBetween(bus, trip.from, trip.to, {
     day: trip.day,
     after,
-  }).filter((b) => b.depart && b.arrive && b.arrive <= trip.start);
-  return inTime.find((b) => b.rider === "student") || inTime[0];
+  }).find((b) => b.depart && b.arrive && b.arrive <= trip.start);
 }
 export function tripText(bus, t) {
   const found = bus && busFor(bus, t);
   const apart = cityOf(t.from) !== cityOf(t.to);
   return {
     day: t.day,
-    ok: found?.rider === "student",
+    ok: Boolean(found),
     // What the bus window needs to show this trip. It covers Hangzhou only.
     trip: apart ? null : { from: t.from, to: t.to, day: t.day, after: t.leave },
     text:
-      `${days[t.day]}: ${t.after.title} ends ${t.leave} at ${campusNames[t.from]}, then ${t.before.title} starts ${t.start} at ${campusNames[t.to]}. ` +
+      `${days[t.day]}: ${t.after.title} ends ${t.leave} at ${campusLabels[t.from]}, then ${t.before.title} starts ${t.start} at ${campusLabels[t.to]}. ` +
       (apart
         ? "They are in different cities."
         : !found
           ? "No bus we know of arrives in time."
-          : found.rider === "student"
-            ? `Student bus ${found.depart}, arrives ${found.arrive}.`
-            : `Staff bus ${found.depart}, arrives ${found.arrive}, but only if seats are left.`),
+          : `Bus ${found.depart}, arrives ${found.arrive}.`),
   };
 }

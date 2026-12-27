@@ -1,16 +1,16 @@
 // The ZJU guide window: a bus finder and common questions. It adds its own
 // button and window, so removing its two lines in index.html removes it.
+import { icons } from "./icons.mjs";
 import { mappingAnswer } from "./degrees.mjs";
+import { calendarHtml, semester } from "./semesters.mjs";
+import { withCampusZh } from "./core.mjs";
 import { busesBetween, findAnswers, points } from "./guide.mjs";
 
 const days = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"];
-const labels = {
-  student: "Student bus",
-  spare: "If seats left",
-  grad: "Graduate students",
-};
-const esc = (text) =>
+const plain = (text) =>
   String(text).replace(/[&<>"]/g, (c) => `&#${c.charCodeAt(0)};`);
+// Campuses in the guide get their Chinese name beside the English one.
+const esc = (text) => plain(withCampusZh(text));
 const readable = (date) =>
   new Date(date + "T00:00").toLocaleDateString("en-GB", {
     day: "numeric",
@@ -33,9 +33,9 @@ const panel = document.createElement("dialog");
 panel.id = "guide";
 panel.setAttribute("aria-labelledby", "guideTitle");
 panel.innerHTML = `
-<div class="line"><h2 id="guideTitle">ZJU guide</h2><button type="button" id="guideClose" aria-label="Close">×</button></div>
+<div class="line"><h2 id="guideTitle">ZJU guide</h2><button type="button" id="guideClose" aria-label="Close">${icons("×")}</button></div>
 <div class="tabs" role="group" aria-label="Guide sections">
-  <button type="button" data-guide="questions">Questions</button><button type="button" data-guide="buses">Buses</button>
+  <button type="button" data-guide="questions">Questions</button><button type="button" data-guide="buses">Buses</button><button type="button" data-guide="calendar">School calendar</button>
 </div>
 <div id="guideBody"></div>`;
 document.body.append(panel);
@@ -50,21 +50,20 @@ const trip = {
   to: "zijingang",
   day: (now.getDay() + 6) % 7,
   after: "",
-  grad: false,
 };
 
 const links = (sources) =>
   sources
     .map(
       ({ title, url }) =>
-        `<a href="${esc(url)}" target="_blank" rel="noopener">${esc(title)}</a>`,
+        `<a href="${plain(url)}" target="_blank" rel="noopener">${esc(title)}</a>`,
     )
     .join("");
 const pressed = (on) => `aria-pressed="${on}"`;
 
 function questionsView() {
   body.innerHTML = `
-<input type="search" id="guideSearch" placeholder="Search, for example visa or Wi-Fi" aria-label="Search questions" />
+<input type="search" id="guideSearch" placeholder="Search, for example visa or bank" aria-label="Search questions" />
 <div class="guideChips" id="guideTopics" role="group" aria-label="Topics">${[
     { id: "", title: "All" },
     ...data.guide.topics,
@@ -95,7 +94,10 @@ ${answer(points(item.a))}
 ${item.id === "bus" ? '<button type="button" data-guide="buses">See bus times</button>' : ""}
 <div class="guideSources"><small>Source</small>${links(item.sources)}</div></details>`;
   // A search looks everywhere. Otherwise questions are grouped by topic.
-  body.querySelector("#guideTopics").hidden = Boolean(query.trim());
+  // The topics keep their space, so the answers don't jump.
+  body.querySelector("#guideTopics").style.visibility = query.trim()
+    ? "hidden"
+    : "";
   body.querySelector("#guideList").innerHTML = query.trim()
     ? found.map(row).join("") ||
       `<p role="status">Nothing found. Try a shorter word, or ask ZJU's International College.</p>`
@@ -111,18 +113,29 @@ ${item.id === "bus" ? '<button type="button" data-guide="buses">See bus times</b
         .join("");
 }
 
+async function calendarView() {
+  const id = document.querySelector("#semester").value;
+  body.innerHTML = "<p role='status'>Loading…</p>";
+  const calendar = await load(`semesters/${id}/calendar.json`).catch(() => null);
+  // Another tab may have been pressed while this loaded.
+  if (view !== "calendar") return;
+  body.innerHTML = calendar
+    ? calendarHtml(id, calendar)
+    : `<p>Nobody has added the dates for ${esc(semester(id).name)} yet.</p>`;
+}
+
 function busesView() {
   const campuses = (chosen) =>
     Object.entries(data.bus.campuses)
       .map(
         ([id, c]) =>
-          `<option value="${id}" ${id === chosen ? "selected" : ""}>${esc(c.en)} ${esc(c.zh)}</option>`,
+          `<option value="${id}" ${id === chosen ? "selected" : ""}>${plain(c.en)} ${plain(c.zh)}</option>`,
       )
       .join("");
   body.innerHTML = `
 <div class="guideRoute">
   <label>From <select id="busFrom">${campuses(trip.from)}</select></label>
-  <button type="button" id="busSwap" aria-label="Swap from and to" title="Swap">⇄</button>
+  <button type="button" id="busSwap" aria-label="Swap from and to" title="Swap">${icons("⇄")}</button>
   <label>To <select id="busTo">${campuses(trip.to)}</select></label>
 </div>
 <div class="guideChips" id="busDays" role="group" aria-label="Day">${days
@@ -133,21 +146,19 @@ function busesView() {
     .join("")}</div>
 <div class="guideOptions">
   <label>Leaving after <input type="time" id="busAfter" value="${trip.after}" /></label>
-  <label><input type="checkbox" id="busGrad" ${trip.grad ? "checked" : ""} /> I'm a graduate student</label>
 </div>
 <details><summary>Can I get on?</summary><ul>${data.bus.notes.map((note) => `<li>${esc(note)}</li>`).join("")}</ul></details>
 <div id="busList" role="status"></div>
-<p>These buses stay in Hangzhou. Going to <button type="button" class="text" data-guide-ask="haining">Haining</button> or <button type="button" class="text" data-guide-ask="zhoushan">Zhoushan</button>?</p>
+<p>These buses stay in Hangzhou. Going to <button type="button" class="text" data-guide-ask="haining">Haining 海宁</button> or <button type="button" class="text" data-guide-ask="zhoushan">Zhoushan 舟山</button>?</p>
 <details id="busLoops"></details>
 <div class="guideSources"><small>Timetable of ${readable(data.bus.updated)}, checked ${readable(data.bus.checked)}</small>${links(data.bus.sources)}</div>`;
   listBuses();
 }
 
 function listBuses() {
-  const { from, to, day, after, grad } = trip;
-  const riders = ["student", "spare", ...(grad ? ["grad"] : [])];
-  const found = busesBetween(data.bus, from, to, { day, after, riders });
-  const name = (id) => esc(data.bus.campuses[id].en);
+  const { from, to, day, after } = trip;
+  const found = busesBetween(data.bus, from, to, { day, after });
+  const name = (id) => plain(data.bus.campuses[id].en + " " + data.bus.campuses[id].zh);
   body.querySelector("#busList").innerHTML =
     from === to
       ? "<p>Choose two different places.</p>"
@@ -156,18 +167,18 @@ function listBuses() {
             .map(
               (
                 b,
-              ) => `<li><b>${b.depart ?? "Not listed"}</b><span aria-label="arrives">→ ${b.arrive ?? "no time given"}</span>
-<span lang="zh">${esc(b.bus)}</span><mark class="${b.rider}">${labels[b.rider]}</mark>${b.classOnly ? "<mark>Class days</mark>" : ""}${b.note ? `<small>${esc(b.note)}</small>` : ""}</li>`,
+              ) => `<li><b>${b.depart ?? "Not listed"}</b><span aria-label="arrives">${icons("→")} ${b.arrive ?? "no time given"}</span>
+<span lang="zh">${esc(b.bus)}</span>${b.classOnly ? "<mark>Class days</mark>" : ""}${b.note ? `<small>${esc(b.note)}</small>` : ""}</li>`,
             )
             .join("")}</ul>`
-        : `<p>No direct bus you can take from ${name(from)} to ${name(to)} ${after ? `after ${after} ` : ""}on ${days[day]}. Use the metro or a taxi.</p>`;
+        : `<p>No direct bus from ${name(from)} to ${name(to)} ${after ? `after ${after} ` : ""}on ${days[day]}. Use the metro or a taxi.</p>`;
   const kind = day < 5 ? "weekday" : "weekend";
   body.querySelector("#busLoops").innerHTML =
-    `<summary>Shuttle inside Zijingang</summary>${data.bus.loops
+    `<summary>Shuttle inside Zijingang 紫金港</summary>${data.bus.loops
       .filter((loop) => loop.days === kind)
       .map(
         (loop) =>
-          `<p><b>${esc(loop.from)} → ${esc(loop.to)}</b><br>${loop.times.join(" · ")}</p>`,
+          `<p><b>${esc(loop.from)} ${icons("→")} ${esc(loop.to)}</b><br>${loop.times.join(" · ")}</p>`,
       )
       .join("")}`;
 }
@@ -176,7 +187,9 @@ function show(next = view) {
   view = next;
   for (const tab of panel.querySelectorAll(".tabs [data-guide]"))
     tab.setAttribute("aria-pressed", tab.dataset.guide === view);
-  view === "buses" ? busesView() : questionsView();
+  if (view === "buses") busesView();
+  else if (view === "calendar") calendarView();
+  else questionsView();
   panel.scrollTop = 0;
 }
 
@@ -249,7 +262,6 @@ panel.addEventListener("input", ({ target }) => {
   if (target.id === "busFrom") trip.from = target.value;
   else if (target.id === "busTo") trip.to = target.value;
   else if (target.id === "busAfter") trip.after = target.value;
-  else if (target.id === "busGrad") trip.grad = target.checked;
   else return;
   listBuses();
 });

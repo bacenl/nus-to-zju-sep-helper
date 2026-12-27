@@ -1,21 +1,40 @@
 // Cards for the AI chat. Each takes a view from advisor.mjs and returns an element.
 // All text goes in as text, never as HTML, because some of it is the AI's.
-import { clock, days, terms } from "./core.mjs";
+import { drawIcons, icon } from "./icons.mjs";
+import {
+  campusNames,
+  campusOf,
+  campusZh,
+  shadeCampus,
+  clock,
+  days,
+  termOf,
+  terms,
+  withCampusZh,
+} from "./core.mjs";
+import { dayZh, week } from "./week.mjs";
 
 function el(tag, options = {}, ...children) {
   const e = document.createElement(tag);
   const { data, ...rest } = options;
+  if (typeof rest.textContent === "string")
+    rest.textContent = withCampusZh(rest.textContent);
   Object.assign(e, rest);
   Object.assign(e.dataset, data);
   e.append(...children.filter(Boolean));
   return e;
 }
 const chip = (text, tone = "") =>
-  el("span", { className: "aiChip " + tone, textContent: text });
+  drawIcons(el("span", { className: "aiChip " + tone, textContent: text }));
 const button = (text, onclick, className = "") =>
-  el("button", { type: "button", textContent: text, onclick, className });
-const season = (term) => [...term].map((t) => terms[t] || t).join(" + ");
-const colour = (c) => " c" + (c.i % 6);
+  drawIcons(
+    el("button", { type: "button", textContent: text, onclick, className }),
+  );
+// Changes a button's words. They go in as text, then the marks become icons.
+const reword = (b, text) => {
+  b.textContent = text;
+  drawIcons(b);
+};
 const title = (c) =>
   el(
     "button",
@@ -23,209 +42,258 @@ const title = (c) =>
     c.title,
     c.zh !== c.title && el("span", { lang: "zh", textContent: c.zh }),
   );
-
-const languages = {
-  foreign: "Foreign language",
-  bilingual: "Bilingual",
-  "not stated": "Language not stated",
-};
-const facts = (x) =>
-  [
-    x.times !== "unknown" &&
-      x.times.replace(/ \(period[^)]*?(, \w+ weeks only)?\)/g, "$1"),
-    season(x.term),
-    ...x.campus,
-    x.c.credit + (x.c.credit === 1 ? " credit" : " credits"),
-    languages[x.language],
-  ]
-    .filter(Boolean)
-    .join(" · ");
-// Three at most, the most serious first.
-const badges = (x) =>
-  el(
-    "div",
-    { className: "aiChips" },
-    ...[
-      x.left === 0 && chip("Full when last checked", "bad"),
-      x.compare &&
-        x.clashes.length > 0 &&
-        chip("⚠ Clashes with " + x.clashes.join(", "), "bad"),
-      !x.timed &&
-        chip(
-          x.times === "unknown" ? "Time not listed" : "Can't check for clashes",
-          "warn",
-        ),
-      x.c.requires && chip("Check ZJU prerequisites", "warn"),
-      x.audience && chip("For " + x.audience, "warn"),
-      x.left > 0 && x.left < 6 && chip(x.left + " places left", "warn"),
-      x.nus && chip("Maps to " + x.nus, "good"),
-      x.compare &&
-        x.timed &&
-        !x.planned &&
-        !x.clashes.length &&
-        chip("✓ Fits your plan", "good"),
+// "Zijingang + Yuquan" from advisor.mjs, as ZJU writes it.
+const inChinese = Object.fromEntries(
+  Object.entries(campusNames).map(([key, name]) => [name, campusZh(key)]),
+);
+const place = (names) =>
+  names
+    .split(" + ")
+    .map((x) => inChinese[x] || x)
+    .join(" + ");
+const dayOf = (name) => dayZh(days.indexOf(name));
+// One line for each meeting: 周二 08:00–09:35.
+const meetingLines = (s) =>
+  s.meetings.map((m) =>
+    [
+      termOf(m, s) !== s.term && m.term,
+      dayZh(m.day),
+      clock(m),
+      { odd: "单周", even: "双周" }[m.weeks],
     ]
       .filter(Boolean)
-      .slice(0, 3),
-  );
-// Things the student may want to say next.
-const followUps = (view, { ask }) =>
-  view.next.length > 0 &&
-  el(
-    "div",
-    { className: "aiActions aiNext" },
-    ...view.next.map((x) => button(x, () => ask(x))),
+      .join(" "),
   );
 
-function courseCard(x, { change, planName }) {
-  const { c } = x;
-  const card = el("div", { className: "aiCourse" + colour(c) });
-  const add = button("", () => {
-    x.planned = !x.planned;
-    const id = c.code + "#" + (x.index + 1);
-    if (x.planned)
-      change({ add: { [c.code]: x.index } }, `added ${id} to ${planName()}`);
-    else change({ remove: [c.code] }, `removed ${id} from ${planName()}`);
-    draw();
-  });
-  const draw = () => {
-    add.textContent = x.planned ? "✓ In " + planName() : "+ Add";
-    add.className = x.planned ? "added" : "primary";
-    add.title = x.planned ? "Press to remove" : "Add to " + planName();
-  };
-  draw();
-  const save = button("☆ Save", () => {
-    change({ shortlist: [c.code] }, "saved " + c.code);
-    save.textContent = "★ Saved";
-    save.disabled = true;
-  });
-  card.append(
-    title(c),
-    el("p", { className: "aiFacts", textContent: facts(x) }),
-    badges(x),
-    x.reason ? el("p", { textContent: x.reason }) : "",
-    el(
-      "div",
-      { className: "aiActions" },
-      add,
-      save,
-      x.more > 0 &&
-        el("button", {
-          type: "button",
-          className: "text",
-          data: { times: c.i },
-          textContent:
-            x.more + (x.more === 1 ? " other class" : " other classes"),
-        }),
-    ),
+// Things the student may want to say next. Only the newest answer has them.
+export const followUps = (texts, { ask }) =>
+  el(
+    "div",
+    { className: "aiNext" },
+    ...texts.slice(0, 2).map((x) => button(x, () => ask(x))),
   );
+
+// The finder's own card, from app.mjs. The AI is told what the student pressed.
+function courseOf(x, { courseCard, planClass, planName, pressed }) {
+  const { c } = x,
+    card = courseCard(c, x.index, {
+      note: [x.before && "✓ Mapped before.", x.reason]
+        .filter(Boolean)
+        .join(" "),
+      left: x.left,
+      mapping: x.mapping,
+    });
+  card.className = "aiCourse";
+  card.addEventListener("click", () => {
+    const was = planClass(c);
+    // The page itself handles the press. Look again once it has.
+    setTimeout(() => {
+      const now = planClass(c);
+      if (now === was) return;
+      pressed(
+        now == null
+          ? `removed ${c.code}#${was + 1} from ${planName()}`
+          : `added ${c.code}#${now + 1} to ${planName()}`,
+      );
+    });
+  });
   return card;
 }
 function courses(view, tools) {
   const box = el("div", { className: "aiCard" });
   if (view.title) box.append(el("strong", { textContent: view.title }));
-  const cards = view.items.map((x) => courseCard(x, tools));
-  box.append(...cards.slice(0, 5));
-  if (cards.length > 5) {
-    const more = button("Show " + (cards.length - 5) + " more", () =>
-      more.replaceWith(...cards.slice(5)),
+  if (view.note) box.append(el("p", { textContent: view.note }));
+  const cards = view.items.map((x) => courseOf(x, tools));
+  // The rest are on the page too, only hidden, because app.mjs keeps a card up to date
+  // with the schedule for as long as it is on the page.
+  box.append(...cards);
+  if (cards.length > 3) {
+    const rest = cards.slice(3);
+    for (const card of rest) card.hidden = true;
+    const more = button(
+      "Show " + rest.length + " more courses",
+      () => {
+        for (const card of rest) card.hidden = false;
+        more.remove();
+      },
+      "showMore",
     );
     box.append(more);
   }
-  box.append(followUps(view, tools) || "");
   return box;
 }
 
-function grid(parts, term) {
-  const box = el("div", { className: "aiWeek", role: "img" });
-  const now = parts.filter(({ s }) => s.term.includes(term));
-  const blocks = now.flatMap(({ c, s }) => s.meetings.map((m) => ({ c, m })));
-  const width = blocks.some(({ m }) => m.day > 4) ? 7 : 5;
-  box.style.setProperty("--n", width);
-  box.ariaLabel =
-    blocks
-      .map(({ c, m }) => `${c.title}, ${days[m.day]} ${clock(m)}`)
-      .join("; ") || "No classes";
-  days.slice(0, width).forEach((d, i) => {
-    const free = !blocks.some(({ m }) => m.day === i);
-    const head = el("b", { textContent: d, className: free ? "free" : "" });
-    head.style.gridColumn = i + 1;
-    box.append(head);
-    if (free) {
-      const off = el("i", { textContent: "Free" });
-      off.style.gridArea = `2 / ${i + 1} / span 13`;
-      box.append(off);
-    }
-  });
-  for (const { c, m } of blocks) {
-    // Odd and even week classes can share a slot, so give each half the width.
-    const b = el(
+const modName = ({ code, title }) =>
+  el(
+    "p",
+    { className: "aiMod" },
+    el(
       "button",
-      {
-        type: "button",
-        className: "aiBlock" + colour(c) + (m.weeks ? " " + m.weeks : ""),
-        title: `${c.title} · ${days[m.day]} ${clock(m)}${m.weeks ? " · " + m.weeks + " weeks" : ""}`,
-        data: { open: c.i },
-        lang: "en",
-      },
-      el("span", { textContent: c.title }),
-      el("small", { textContent: clock(m).split("–")[0] }),
-    );
-    b.style.gridArea = `${m.start + 1} / ${m.day + 1} / span ${m.end - m.start + 1}`;
-    box.append(b);
-  }
-  return box;
-}
-function timetable(o, { change }) {
-  const box = el("div", { className: "aiOption" });
-  const place = el("div");
-  const show = (week) => {
-    const placeCount = {};
-    for (const x of Object.values(week.campus_by_day))
-      placeCount[x] = (placeCount[x] || 0) + 1;
-    place.replaceChildren(
-      grid(o.parts, week.term),
+      { type: "button", className: "link", data: { nus: code } },
+      el("b", { textContent: code }),
+      title && " " + title,
+    ),
+  );
+// Every NUS module that was asked about, each with its ZJU courses as full cards.
+function mods(view, tools) {
+  const box = el("div", { className: "aiCard" });
+  box.append(el("strong", { textContent: view.title }));
+  if (view.note) box.append(el("p", { textContent: view.note }));
+  const found = view.groups.filter((g) => g.items.length),
+    none = view.groups.filter((g) => !g.items.length);
+  box.append(
+    ...found.map((g) =>
       el(
         "div",
-        { className: "aiChips" },
-        week.free_days.length > 0 &&
-          chip(week.free_days.join(", ") + " free", "good"),
-        ...Object.entries(placeCount).map(([name, n]) =>
+        { className: "aiGroup" },
+        modName(g),
+        ...g.items.map((x) => courseOf(x, tools)),
+      ),
+    ),
+    ...leftOut(none, tools),
+  );
+  return box;
+}
+// Modules without a place, what stood in the way and the closest class.
+const leftOut = (list, tools) =>
+  list.map((g) => {
+    const near = g.near || g.closest;
+    return el(
+      "div",
+      { className: "aiGroup" },
+      modName(g),
+      el("p", { className: "aiWhy", textContent: g.why }),
+      near?.c && courseOf(near, tools),
+    );
+  });
+
+// The classes under a week, each with its full name. One that meets only in the
+// other half stays in the list, so it never seems to be missing.
+function classList(parts, term, colours, mappingText) {
+  return el(
+    "ul",
+    { className: "aiClasses" },
+    ...parts.map(({ c, s, mapping, locked }) => {
+      const campus = campusZh(campusOf(s));
+      const row = el(
+        "li",
+        {},
+        el("i", { className: colours(c, shadeCampus(s.room)) }),
+        el(
+          "span",
+          {},
+          title(c),
+          locked
+            ? el("span", {
+                className: "aiLocked",
+                title: "Locked. This class stays",
+                innerHTML: icon("lock") + '<span class="unseen">Locked</span>',
+              })
+            : "",
+        ),
+        el("small", {
+          textContent: [
+            s.term,
+            ...(s.meetings.length ? meetingLines(s) : ["Time not listed"]),
+          ].join(" · "),
+        }),
+      );
+      const facts = row.querySelector("small");
+      facts.append(
+        [campus, mappingText(c, mapping)]
+          .filter(Boolean)
+          .map((x) => " · " + x)
+          .join(""),
+      );
+      const now = s.term.includes(term);
+      row.classList.toggle("other", !now);
+      if (!now) row.append(el("em", { textContent: `Only in ${s.term}` }));
+      return row;
+    }),
+  );
+}
+function timetable(o, { change, hue, mappingText }) {
+  const box = el("div", { className: "aiOption" });
+  const slot = el("div");
+  // Kept for this card, so a course has the same colour in both halves.
+  const kept = new Map();
+  const colours = (c, campus) => {
+    const key = c.code + campus;
+    if (!kept.has(key)) kept.set(key, hue(c, campus));
+    return kept.get(key);
+  };
+  const show = (now) => {
+    const drawn = week(o.parts, now.term, {
+      hue: colours,
+      small: true,
+    });
+    const grid = el("div", { className: "week small", innerHTML: drawn.html });
+    grid.classList.toggle("halves", drawn.halves);
+    grid.classList.toggle("early", drawn.early);
+    grid.style.setProperty("--days", drawn.columns);
+    if (drawn.empty)
+      grid.append(
+        el("div", {
+          className: "blank",
+          textContent: "No classes in " + now.term,
+        }),
+      );
+    const places = [...new Set(Object.values(now.campus_by_day))]
+      .flatMap((x) => x.split(" + "))
+      .filter((x) => x !== "unknown");
+    const warnings = [
+      ...now.campus_changes
+        .filter((x) => x.too_short)
+        .map((x) =>
           chip(
-            (name === "unknown" ? "Campus not listed" : name) +
-              " · " +
-              n +
-              (n === 1 ? " day" : " days"),
-            name.includes("+") ? "warn" : "place",
+            `⚠ ${dayOf(x.day)}: ${x.minutes} min to reach ${place(x.to)}`,
+            "bad",
           ),
         ),
-        ...week.campus_changes
-          .filter((x) => x.too_short)
-          .map((x) =>
-            chip(`${x.day}: ${x.minutes} min to reach ${x.to}`, "bad"),
-          ),
-        chip(o.credits + " ZJU credits"),
-        ...o.full.map((x) => chip("Full when last checked: " + x, "bad")),
-        ...o.exams.map((x) => chip("Exams clash: " + x, "bad")),
+      ...(o.untimed || []).map((x) =>
+        chip("No time listed, so check for clashes: " + x, "bad"),
       ),
+      ...(o.unready || []).map((x) =>
+        chip("Prerequisites not met: " + x, "bad"),
+      ),
+      ...o.full.map((x) => chip("Full when last checked: " + x, "bad")),
+      ...o.exams.map((x) => chip("Exams clash: " + x, "bad")),
+    ];
+    slot.replaceChildren(
+      grid,
+      el("p", {
+        className: "aiFacts",
+        textContent: [
+          now.free_days.length > 0 &&
+            now.free_days.map(dayOf).join(" ") + " free",
+          [...new Set(places)].map(place).join(" + "),
+          o.credits + " ZJU credits",
+        ]
+          .filter(Boolean)
+          .join(" · "),
+      }),
+      warnings.length ? el("div", { className: "aiChips" }, ...warnings) : "",
+      classList(o.parts, now.term, colours, mappingText),
     );
   };
   const tabs = el("div", { className: "aiSeasons" });
-  o.weeks.forEach((week, i) => {
-    const tab = button(terms[week.term] || week.term, () => {
+  o.weeks.forEach((half, i) => {
+    const n = o.parts.filter(({ s }) => s.term.includes(half.term)).length;
+    const tab = button(half.term, () => {
       for (const t of tabs.children) t.setAttribute("aria-pressed", t === tab);
-      show(week);
+      show(half);
     });
+    tab.append(" ", el("small", { textContent: n }));
+    tab.title = `${terms[half.term] || ""}, ${n} ${n === 1 ? "class" : "classes"}`;
     tab.setAttribute("aria-pressed", i === 0);
     tabs.append(tab);
   });
   show(o.weeks[0]);
-  const noTime = o.parts.filter(({ s }) => !s.meetings.length);
   const use = button(
-    "Save as a new plan",
+    "Save schedule",
     () => {
-      change(o.change, `saved the timetable "${o.name}" as a new plan`);
-      use.textContent = "✓ Saved as a new plan";
+      change(o.change, `saved the timetable "${o.name}" as a new schedule`);
+      reword(use, "✓ Saved as a new schedule");
       use.disabled = true;
     },
     "primary",
@@ -238,22 +306,39 @@ function timetable(o, { change }) {
       o.weeks.length > 1 ? tabs : "",
     ),
     o.reason ? el("p", { textContent: o.reason }) : "",
-    place,
-    noTime.length
-      ? el("p", {
-          className: "aiWarn",
-          textContent:
-            "Time not listed: " + noTime.map(({ c }) => c.title).join(", "),
-        })
-      : "",
+    slot,
     use,
   );
   return box;
 }
 function timetables(view, tools) {
   const box = el("div", { className: "aiCard" });
+  if (view.note)
+    box.append(el("p", { className: "aiSaid", textContent: view.note }));
+  if (view.changes)
+    box.append(
+      el(
+        "ul",
+        { className: "aiChanges" },
+        ...view.changes.map((x) => el("li", { textContent: x })),
+      ),
+    );
+  if (view.wishes?.length)
+    box.append(
+      el("p", {
+        className: "aiFacts",
+        textContent: "Keeping to: " + view.wishes.join(" · "),
+      }),
+    );
+  const missed = (view.mods || []).filter((x) => !x.fits);
+  const rest = missed.length
+    ? [
+        el("strong", { textContent: "Not in this schedule" }),
+        ...leftOut(missed, tools),
+      ]
+    : [];
   if (view.options.length === 1) {
-    box.append(timetable(view.options[0], tools), followUps(view, tools) || "");
+    box.append(timetable(view.options[0], tools), ...rest);
     return box;
   }
   const slot = el("div");
@@ -263,12 +348,14 @@ function timetables(view, tools) {
     const tab = button(o.name, () => {
       for (const t of tabs.children) t.setAttribute("aria-pressed", t === tab);
       slot.replaceChildren(element);
+      // "This schedule" is the one last opened.
+      tools.opened?.(o.draft);
     });
     tab.setAttribute("aria-pressed", i === 0);
     tabs.append(tab);
     if (!i) slot.append(element);
   });
-  box.append(tabs, slot, followUps(view, tools) || "");
+  box.append(tabs, slot);
   return box;
 }
 
@@ -295,7 +382,7 @@ function confirm(view, { change }) {
     box.append(
       el("button", {
         type: "button",
-        data: { assoc: view.course.i },
+        data: { nus: view.module, for: view.course.i },
         textContent: "Check prerequisites",
       }),
     );
@@ -367,15 +454,12 @@ function buses(view) {
             "mon-thu": "Mon–Thu",
           }[x.days] || x.days,
         ),
-      x.rider === "spare" && chip("Only if seats are left", "warn"),
-      x.rider === "student" && chip("Student bus", "good"),
-      x.rider === "grad" && chip("Graduate students"),
       x.classOnly && chip("Class days only", "warn"),
       x.note && el("small", { textContent: x.note }),
     );
   // Two buses that differ only in where they go next read as one.
   const same = (a, b) =>
-    ["bus", "depart", "arrive", "rider"].every((k) => a[k] === b[k]) &&
+    ["bus", "depart", "arrive"].every((k) => a[k] === b[k]) &&
     (view.day || a.days === b.days);
   const rows = view.trips
     .filter((x, i, all) => !all.slice(0, i).some((y) => same(x, y)))
@@ -398,8 +482,10 @@ function buses(view) {
     );
   box.append(...rows.slice(0, 5));
   if (rows.length > 5) {
-    const more = button("Show " + (rows.length - 5) + " more", () =>
-      more.replaceWith(...rows.slice(5)),
+    const more = button(
+      "Show " + (rows.length - 5) + " more buses",
+      () => more.replaceWith(...rows.slice(5)),
+      "showMore",
     );
     box.append(more);
   }
@@ -437,5 +523,5 @@ function guide(view) {
   return box;
 }
 
-const kinds = { buses, courses, guide, timetables, confirm, choices };
+const kinds = { buses, courses, guide, timetables, confirm, choices, mods };
 export const card = (view, tools) => kinds[view.kind](view, tools);

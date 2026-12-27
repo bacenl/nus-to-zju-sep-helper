@@ -1,0 +1,167 @@
+/* Dark mode. web/theme.mjs sets data-theme before the page is drawn.
+
+   The other style sheets name every colour, and hold its light value: `var(--card)` is
+   set at the top of style.css, and `var(--warn-bg, #fff0cc)` carries its own. This file
+   gives the same names their dark value. A new colour needs a name here too, and
+   tests/browser/theme.mjs finds the words that are hard to read.
+
+   Only for screens, so whatever is printed stays light. */
+@media screen {
+  :root[data-theme="dark"] {
+    color-scheme: dark;
+    /* Each level is lighter than the one it lies on. */
+    --page: #101317;
+    --card: #1c2025;
+    --pop: #22272d;
+    --inner: #2b3138;
+    --control: #2e343c;
+    --lit: #3e454f;
+    --field: #16191e;
+    --field-2: #16191e;
+    --hint: #b0b5bd;
+    --well: #111419;
+    --panel: #2a3038;
+    --tree: #262b32;
+    --rule: #3c424b;
+    --line: #4b515c;
+    --thin: #3c424b;
+    /* The edge of a button or a box to type in. */
+    --edge: #7d848f;
+    --edge-2: #7d848f;
+    /* Lines between boxes. */
+    --wire: #7d848f;
+
+    --ink: #e7eaee;
+    --ink-2: #e7eaee;
+    --muted: #b0b5bd;
+    --soft-ink: #c0c4cc;
+    --blue: #93b7ff;
+    --blue-2: #93b7ff;
+    --blue-soft: #233a61;
+    --tint: #233a61;
+    --on-line: #6d97e6;
+    --main: #3a70de;
+    --main-on: #3163cb;
+    --strong: #515967;
+    --strong-on: #5f6879;
+    --off: #252a30;
+    --off-ink: #9ba0a9;
+    --soft-bg: #383e46;
+    --away: #25292e;
+    --dim: #ffffff17;
+    --lift: #ffffff1f;
+    --empty: #ffffff0d;
+    --toast: #474f5f;
+    --behind: #03060cb8;
+    --tour-dark: #020409d9;
+
+    --good-bg: #173d31;
+    --good-ink: #8be0bf;
+    --good-line: #3f8d70;
+    --good-fill: #1b7355;
+    --warn-bg: #3b2f18;
+    --warn-ink: #f6cd7c;
+    --warn-line: #96752f;
+    --bad-bg: #452325;
+    --bad-ink: #ffb4aa;
+    --bad-line: #a85d57;
+    --note-bg: #574412;
+    --note-ink: #ffe7ae;
+    --note-on: #6a5419;
+    --info-bg: #274270;
+    --info-ink: #b5ceff;
+    --want-bg: #3d2f5e;
+    --want-ink: #d6c2ff;
+    --want-fill: #6c48b8;
+
+    --grid: #343a42;
+    --grid-line: #49505a;
+    --head-bg: #23282e;
+    --pause: #181b20;
+    --lunch: #29251d;
+    --lunch-ink: #d5c49a;
+    --dinner-bg: #242238;
+    --dinner-ink: #c2b9e6;
+  }
+  /* A list has no box around each line, in dark mode either. */
+  [data-theme="dark"] :is(.float, #planMenu, #deptList) {
+    --control: transparent;
+  }
+  /* A shadow hardly shows on a dark page, so a thin edge lifts what lies on top. */
+  [data-theme="dark"] :is(dialog:not(#tour, #readFirst), #toast, #switching, .assistPanel) {
+    box-shadow:
+      0 0 0 1px var(--line),
+      0 20px 60px #000000a6;
+  }
+  /* So a dark colour that a student picked still has an edge on a dark page. */
+  [data-theme="dark"] .shade:not(.pick, :focus-visible) {
+    outline: 1px solid #ffffff3d;
+    outline-offset: -1px;
+  }
+  /* A selected course keeps its colour as a strong edge and a tint. A whole card in it
+     would outshine the page. Blocks on the calendar stay as they are. */
+  [data-theme="dark"] .pick.shade {
+    --ink-on: var(--ink);
+    --chip: #ffffff1f;
+    --veil: #0000002e;
+    background: linear-gradient(#1c2025c7 0 0), var(--shade);
+    box-shadow: inset 5px 0 var(--shade);
+  }
+}
+
+/* The moon and the sun. The button shows what a press gives. */
+#themeBtn {
+  display: inline-grid;
+  place-items: center;
+  min-width: 40px;
+  padding-inline: 10px;
+}
+header #themeBtn svg {
+  width: 18px;
+  height: 18px;
+}
+:root:not([data-theme="dark"]) #themeBtn .sun,
+[data-theme="dark"] #themeBtn .moon {
+  display: none;
+}
+@media (max-width: 660px) {
+  /* The moon's room comes from the gaps, so the semester still shows in full. */
+  header {
+    column-gap: 4px;
+  }
+  header #replays {
+    gap: 4px;
+  }
+  header #replays button {
+    padding-inline: 6px;
+  }
+  header #themeBtn {
+    order: 2;
+    min-width: 0;
+    padding: 4px 6px;
+  }
+  header #themeBtn svg {
+    width: 19px;
+    height: 19px;
+  }
+}
+/* On a phone the two views float over the page, so they get an edge too. */
+@media screen and (max-width: 767px) {
+  [data-theme="dark"] #views {
+    box-shadow:
+      0 0 0 1px var(--line),
+      0 4px 16px #000000a6;
+  }
+}
+@media (max-width: 380px) {
+  header #semester {
+    padding-inline: 4px;
+    font-size: 11.5px;
+  }
+}
+/* The name is hidden this narrow, so the moon fits in the first row. */
+@media (max-width: 340px) {
+  header #themeBtn {
+    order: 0;
+  }
+}

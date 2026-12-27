@@ -1,4 +1,4 @@
-# Publishes web/ as a GitHub page. Runs only when someone starts it by hand.
+# Publishes the planner as a GitHub page. Runs only when someone starts it by hand.
 name: Publish page
 on: workflow_dispatch
 permissions:
@@ -18,13 +18,13 @@ jobs:
       - uses: actions/setup-node@v7
         with:
           node-version: 22
-      - run: node check-private.mjs
+      - run: node scripts/check-private.mjs
       # Use the same academic year as the published ZJU courses.
-      - run: node nus.mjs "$(node -p 'JSON.parse(fs.readFileSync("web/pilot.json")).year')"
-      # The feedback button and the link to the code need this repository's name.
-      - run: echo "{\"repo\":\"$GITHUB_REPOSITORY\"}" > web/config.json
+      - run: node scripts/nus.mjs "$(node -p 'JSON.parse(fs.readFileSync("web/pilot.json")).year')"
+      # Collects the page's files, sets this repository's name and checks the result.
+      - run: node scripts/page.mjs
       - uses: actions/upload-pages-artifact@v5
         with:
-          path: web
+          path: scratch/page
       - id: deploy
         uses: actions/deploy-pages@v5

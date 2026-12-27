@@ -1,6 +1,6 @@
 import { createServer } from "node:http";
 import { readFile } from "node:fs/promises";
-import { handle } from "./assistant.mjs";
+import { handle } from "./server/assistant.mjs";
 const types = {
   html: "text/html",
   css: "text/css",
@@ -9,6 +9,12 @@ const types = {
 };
 // Keep 4180 for normal use. Saved plans belong to one address.
 const port = Number(process.env.PORT) || 4180;
+// Shows buttons that replay the first visit. See web/debug.mjs.
+const debug = process.env.CROSSING_DEBUG === "1";
+// The page's chat is the only other address the page may talk to.
+const { chat = "" } = JSON.parse(
+  await readFile(new URL("./web/config.json", import.meta.url)),
+);
 const moduleCache = new Map();
 async function prerequisite(code) {
   const data = JSON.parse(
@@ -54,14 +60,15 @@ createServer(async (req, res) => {
       !/^\/semesters\/(\d{4}-\d{4}-[12]\/)?[a-z]+\.json$/.test(path)
     )
       throw Error();
-    const data = await readFile(new URL("./web" + path, import.meta.url));
+    let data = await readFile(new URL("./web" + path, import.meta.url));
+    if (debug && path === "/index.html")
+      data = data.toString().replace("<html", "<html data-debug");
     res
       .writeHead(200, {
         "Content-Type": types[path.split(".")[1]] + "; charset=utf-8",
         "Cache-Control": "no-store",
         "X-Content-Type-Options": "nosniff",
-        "Content-Security-Policy":
-          "default-src 'self'; style-src 'self' 'unsafe-inline'; frame-ancestors 'none'",
+        "Content-Security-Policy": `default-src 'self'; connect-src 'self' ${chat}; style-src 'self' 'unsafe-inline'; frame-ancestors 'none'`,
       })
       .end(data);
   } catch {

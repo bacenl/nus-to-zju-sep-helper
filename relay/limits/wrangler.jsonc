@@ -1,0 +1,13 @@
+{
+  "name": "nus-zju-limits",
+  "main": "worker.mjs",
+  "compatibility_date": "2026-12-01",
+  "workers_dev": false,
+  "preview_urls": false,
+  // Nothing about a request is kept.
+  "observability": { "enabled": false },
+  "durable_objects": {
+    "bindings": [{ "name": "LIMITS", "class_name": "Limits" }],
+  },
+  "migrations": [{ "tag": "v1", "new_sqlite_classes": ["Limits"] }],
+}

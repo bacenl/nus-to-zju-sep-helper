@@ -1,6 +1,6 @@
-# Keeping Crossing going
+# Keeping the app going
 
-Crossing is meant to be passed from one group of ZJU exchange students to the next. You don't need to know the whole project to help. Fixing one wrong translation is useful.
+NUS to ZJU SEP Helper is meant to be passed from one group of ZJU exchange students to the next. You don't need to know the whole project to help. Fixing one wrong translation is useful.
 
 ## Ways to help
 
@@ -14,15 +14,15 @@ Crossing is meant to be passed from one group of ZJU exchange students to the ne
 One student with a ZJU login can do this for everyone. Each semester is its own folder, so nothing here needs code. [docs/semesters.md](docs/semesters.md) explains the files.
 
 1. Collect the new ZJU courses by following [docs/update-courses.md](docs/update-courses.md). Collecting only reads. It never enrols you in or drops a course.
-2. Download the matching NUS modules, for example `node nus.mjs 2027-2028`.
-3. Refresh the saved prerequisite graphs for popular modules, for example `node trees.mjs CS2105 CS4243`. The new year replaces the old graphs.
-4. Add the school dates to the new folder's `calendar.json` and run `node semesters.mjs` to check them.
+2. Download the matching NUS modules, for example `node scripts/nus.mjs 2027-2028`.
+3. Refresh the saved prerequisite graphs for popular modules, for example `node scripts/trees.mjs CS2105 CS4243`. The new year replaces the old graphs.
+4. Add the school dates to the new folder's `calendar.json` and run `node scripts/semesters.mjs` to check them.
 5. Check that the NUS links and rules still hold: the 24-unit limit in `web/credits.mjs`, the policy link in `web/app.mjs`, [docs/credits.md](docs/credits.md) and the mapping policy in [docs/design.md](docs/design.md).
 6. Compare a few courses with ZJU's own site before sharing. Check the time, room, exam and English summary.
 7. Update the bus times and ZJU guide by following [docs/guide.md](docs/guide.md).
 8. Update the year in the README commands.
 
-Students choose their semester at the top of the app. Plans are saved separately for each semester, so new data does not overwrite old plans.
+Students choose their semester at the top of the app. Schedules are saved separately for each semester, so new data does not overwrite old schedules.
 
 Collected data stays on your computer unless the maintainer decides to publish it. Never share the `course-data` folder itself, because it can hold your ZJU sign-in.
 
@@ -40,11 +40,11 @@ Small, separate commits let the maintainer keep one feature and undo another.
 ## Checks before every commit
 
 ```powershell
-node check-private.mjs
+node scripts/check-private.mjs
 ```
 
 ```powershell
-node --test test.mjs "*.test.mjs"
+node --test "tests/*.test.mjs"
 ```
 
 1. The first command looks for personal details, sign-ins and private files in everything git would publish. It can miss things, so also read your own changes.

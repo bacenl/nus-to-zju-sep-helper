@@ -23,7 +23,7 @@ export function semester(id) {
     id,
     year: from + "-" + to,
     semester: letters,
-    name: `${[...letters].map((t) => terms[t]).join(" + ")} ${from}–${to.slice(2)}`,
+    name: `${letters} ${from}–${to.slice(2)}`,
   };
 }
 // Course files say 春夏, or just one of the two.
@@ -32,7 +32,10 @@ export const idOf = ({ year, semester }) =>
 
 // Finds a semester's courses. `read` returns a parsed file from web/, or null.
 export async function findCourses(id, read) {
-  for (const name of [`semesters/${id}/local`, `semesters/${id}/courses`]) {
+  const names = [`semesters/${id}/local`, `semesters/${id}/courses`];
+  // Ask for both now. A student's own copy still wins.
+  names.forEach(read);
+  for (const name of names) {
     const data = await read(name);
     if (data) return { data, from: name };
   }
@@ -155,7 +158,7 @@ function monthTable(calendar, month, events, today) {
       const text = [...new Set(on.map((e) => e.en))].join(". ");
       cells += `<td${type ? ` class="${type}" title="${esc(text)}"` : ""}${date === today ? ' aria-current="date"' : ""}>${+date.slice(8)}</td>`;
     }
-    rows += `<tr><th scope="row">${w ? `<abbr title="${terms[w.term]} teaching week ${w.week}">${terms[w.term].slice(0, 3)} ${w.week}</abbr>` : ""}</th>${cells}</tr>`;
+    rows += `<tr><th scope="row">${w ? `<abbr title="${terms[w.term]} teaching week ${w.week}">${w.term} ${w.week}</abbr>` : ""}</th>${cells}</tr>`;
   }
   return `<table><caption>${months[+month.slice(5) - 1]} ${month.slice(0, 4)}</caption><tr><th scope="col">Week</th>${days.map((d) => `<th scope="col"><abbr title="${d}">${d[0]}</abbr></th>`).join("")}</tr>${rows}</table>`;
 }
@@ -176,7 +179,7 @@ export function calendarHtml(id, calendar, today = iso(Date.now())) {
       list.push(monthTable(calendar, iso(+d).slice(0, 7), local, today));
   }
   const used = new Set(local.map((e) => e.type));
-  return `<h2>School calendar</h2><p>${esc(semester(id).name)}</p>${
+  return `<h2>${esc(semester(id).name)}</h2>${
     list.length
       ? `<div class="key">${Object.keys(kinds)
           .filter((k) => used.has(k))

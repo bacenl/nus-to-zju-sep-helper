@@ -29,7 +29,7 @@
         {
           "start": "2027-02-22",
           "type": "date",
-          "en": "Spring classes start",
+          "en": "春 classes start",
           "zh": "春学期开始上课"
         },
         {
@@ -49,20 +49,20 @@
           "start": "2027-04-17",
           "end": "2027-04-18",
           "type": "exam",
-          "en": "Spring exams",
+          "en": "春 exams",
           "zh": "春学期考试"
         },
         {
           "start": "2027-04-19",
           "type": "date",
-          "en": "Summer classes start",
+          "en": "夏 classes start",
           "zh": "夏学期开始上课"
         },
         {
           "start": "2027-04-24",
           "end": "2027-04-25",
           "type": "exam",
-          "en": "Spring exams",
+          "en": "春 exams",
           "zh": "春学期考试"
         },
         {

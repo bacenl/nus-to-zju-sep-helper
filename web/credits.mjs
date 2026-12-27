@@ -1,31 +1,13 @@
 export const limit = 24;
-// The ratio is a student scenario only. Explicit per-course inputs take precedence.
-export function estimate(credits, ratio) {
-  if (
-    !ratio ||
-    ![credits, ratio.zju, ratio.nus].every((x) => Number.isFinite(x) && x > 0)
-  )
-    return null;
-  return Math.ceil((credits * ratio.nus) / ratio.zju - 1e-10);
-}
-// NUS publishes no rate for ZJU here, so show the spread between the two
-// comparisons in docs/credits.md, never one number that looks official.
-const guesses = [
-  { zju: 15, nus: 20 },
-  { zju: 1.6, nus: 2.5 },
-];
-export const roughly = (credits) => guesses.map((g) => estimate(credits, g));
-export function range([low, high]) {
-  return low === high ? "" + low : `${low}–${high}`;
-}
-// Units for the whole plan, using rough values where none was entered.
-export function roughTotal(p) {
-  return p.rows
-    .filter((r) => r.target && !r.duplicate)
-    .map((r) => (r.value == null ? roughly(r.c.credit) : [r.value, r.value]))
-    .reduce(([a, b], [low, high]) => [a + low, b + high], [0, 0]);
-}
-export function projection(courses, maps, units = {}, ratio = null) {
+// 13 ZJU credits are 20 NUS units, from NUS's own SEP calculator. Each course is
+// rounded up before anything is added. See docs/credits.md, and check it each year.
+export const rate = { zju: 13, nus: 20 };
+export const toUnits = (credits) =>
+  credits > 0 ? Math.ceil((credits * rate.nus) / rate.zju - 1e-9) : 0;
+// Units for every course in the plan, whether or not a mapping is chosen.
+export const allUnits = (p) => p.rows.reduce((sum, r) => sum + r.value, 0);
+// Counts courses with a mapping. A number the student entered comes first.
+export function projection(courses, maps, units = {}) {
   const seen = new Set(),
     duplicates = new Set();
   for (const c of courses) {
@@ -35,29 +17,22 @@ export function projection(courses, maps, units = {}, ratio = null) {
     seen.add(target);
   }
   const rows = courses.map((c) => {
-    const target = maps[c.code]?.[0];
-    const entered = units[c.code];
-    const manual = Number.isInteger(entered) && entered > 0;
+    const target = maps[c.code]?.[0],
+      entered = units[c.code];
     return {
       c,
       target,
-      manual,
-      value: manual ? entered : estimate(c.credit, ratio),
+      value: Number.isInteger(entered) && entered > 0 ? entered : toUnits(c.credit),
       duplicate: duplicates.has(target),
     };
   });
-  const counted = rows.filter(
-    (r) => r.target && !r.duplicate && r.value != null,
-  );
-  const total = counted.reduce((sum, r) => sum + r.value, 0);
+  const total = rows
+    .filter((r) => r.target && !r.duplicate)
+    .reduce((sum, r) => sum + r.value, 0);
   return {
     rows,
     total,
     over: Math.max(0, total - limit),
-    remaining: Math.max(0, limit - total),
-    missing: rows.filter((r) => r.target && !r.duplicate && r.value == null)
-      .length,
     duplicates: [...duplicates],
-    estimated: counted.some((r) => !r.manual),
   };
 }

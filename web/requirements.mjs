@@ -144,30 +144,27 @@ export function assess(m, done) {
 }
 export const ready = (status) =>
   ["Codes met", "No prerequisites listed"].includes(status);
+const filler = new Set(
+  "and the for with introduction principles advanced intermediate international".split(
+    " ",
+  ),
+);
 // The words of a title that say what the course is about.
 export const keywords = (s) =>
   new Set(
     s
       .toLowerCase()
       .match(/[a-z]{3,}/g)
-      ?.filter(
-        (x) =>
-          ![
-            "and",
-            "the",
-            "for",
-            "with",
-            "introduction",
-            "principles",
-            "advanced",
-            "intermediate",
-            "international",
-          ].includes(x),
-      ) || [],
+      ?.filter((x) => !filler.has(x)) || [],
   );
 // Cut endings, so "robots" meets "robotics", but never down to a stub: "state"
 // and "statistics" are not alike.
+const cut = new Map();
 function stem(word) {
+  if (!cut.has(word)) cut.set(word, stemOf(word));
+  return cut.get(word);
+}
+function stemOf(word) {
   // ZJU mostly writes American English and NUS British.
   const w = word.replace(/our/g, "or").replace(/is(?=e|at|ing)/g, "iz");
   const root = w.replace(
@@ -184,7 +181,7 @@ const alike = {
   manager: "manag",
   transportation: "transport",
 };
-const stems = (text) =>
+export const stems = (text) =>
   new Set(
     [...keywords(text)].map((w) => {
       const root = alike[w] || stem(w);

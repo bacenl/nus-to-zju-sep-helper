@@ -8,17 +8,15 @@ const runs = {
 };
 
 // Buses from one campus to another, earliest first. day is 0 for Monday.
-// Staff and graduate buses are left out unless asked for in riders.
 export function busesBetween(bus, from, to, options = {}) {
-  const { day, after = "", riders = ["student", "spare"] } = options;
+  const { day, after = "" } = options;
   const found = [];
   for (const trip of bus.trips) {
     if (day !== undefined && !runs[trip.days](day)) continue;
-    if (!riders.includes(trip.rider)) continue;
     const start = trip.stops.findIndex(([id]) => id === from);
     const end = trip.stops.findIndex(([id], i) => i > start && id === to);
     if (start < 0 || end < 0) continue;
-    const { stops, ...rest } = trip;
+    const { stops, rider, ...rest } = trip;
     const depart = stops[start][1];
     // Some stops have no time. The next timed stop still gives the order.
     const order = stops.slice(start).find(([, time]) => time)?.[1] ?? "";

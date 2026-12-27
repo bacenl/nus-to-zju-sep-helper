@@ -72,6 +72,7 @@ export function relink(state, byCode) {
   for (const [code, t] of Object.entries(state.times))
     if (t.from != null) t.from = move(code, t.from);
   state.locked = state.locked.filter((code) => byCode.has(code));
+  if (state.held) state.held = state.held.filter((code) => byCode.has(code));
   state.short = state.short.filter((code) => byCode.has(code));
   return [...news.values()];
 }

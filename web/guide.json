@@ -31,7 +31,7 @@
       "id": "visa",
       "topic": "before",
       "q": "Which visa do I need?",
-      "a": "A student visa, even if you could enter China visa-free or as a tourist. X2 covers stays of up to 180 days, which fits most one-semester exchanges. X1 is for longer stays.\n\nApply at the Chinese embassy or consulate with your passport, ZJU admission notice and the study confirmation form ZJU sends you.",
+      "a": "X2, the student visa for stays of up to 180 days. Get it even if you could enter China visa-free. Apply at the Chinese embassy or consulate with your passport, ZJU admission notice and the study confirmation form ZJU sends you.",
       "sources": [
         {
           "title": "ZJU new student FAQ 12",
@@ -45,25 +45,18 @@
           "title": "Beijing government: student visas",
           "url": "https://english.beijing.gov.cn/studyinginbeijing/visaapplications/202306/t20230614_3134241.html"
         }
+      ],
+      "words": [
+        "x2",
+        "student visa",
+        "embassy"
       ]
     },
     {
       "id": "admission",
       "topic": "before",
       "q": "When does ZJU send my admission notice?",
-      "a": "Around mid-January for a spring start. You download it from ZJU's application site. The visa form link comes by email.",
-      "sources": [
-        {
-          "title": "ZJU exchange fact sheet, spring and summer 2027 (PDF)",
-          "url": "https://www.zju.edu.cn/_upload/article/files/0a/30/397e0aca4965a0e5f405b758d615/5ec21007-e981-44ac-abd5-780c6f6edadf.pdf"
-        }
-      ]
-    },
-    {
-      "id": "citizenship",
-      "topic": "before",
-      "q": "Can I go if I hold Chinese citizenship?",
-      "a": "ZJU's fact sheet says students with Chinese citizenship can't apply for this exchange. Ask your NUS exchange coordinator if this affects you.",
+      "a": "About a month before you go, around mid-January for a spring start. You download it from ZJU's application site, and the visa form link comes by email.",
       "sources": [
         {
           "title": "ZJU exchange fact sheet, spring and summer 2027 (PDF)",
@@ -82,7 +75,7 @@
         "hostel",
         "rent"
       ],
-      "a": "ZJU emails you a booking link before you arrive, and you book and pay online. You can move in up to 3 days before registration day, and you pay for those extra days.",
+      "a": "ZJU emails you a booking link about a month before you arrive. Book and pay online. You can move in up to 3 days before registration day.",
       "sources": [
         {
           "title": "ZJU exchange fact sheet, spring and summer 2027 (PDF)",
@@ -106,7 +99,7 @@
         "accommodation",
         "price"
       ],
-      "a": "Two examples for stays over three months, charged per room: a twin at the Asian Youth Center on Zijingang is 120 yuan a day, and a single at Chengyue is 80 yuan a day. Water, electricity and bedding are extra.",
+      "a": "For stays over three months, a twin room on Zijingang is 120 yuan a day and a single at Chengyue is 80 yuan a day. Water, electricity and bedding are extra.",
       "sources": [
         {
           "title": "ZJU accommodation notice, 4 November 2026",
@@ -121,7 +114,7 @@
       "words": [
         "medical"
       ],
-      "a": "Yes. Exchange students must buy the insurance ZJU names, and it must cover your whole stay. The 2026 guidebook listed 400 yuan for six months. Buy it at lxbx.net.\n\nIt covers treatment only at public hospitals in mainland China.",
+      "a": "Yes. Buy the plan ZJU names, at lxbx.net, for your whole stay. It was 400 yuan for six months in 2026 and covers public hospitals in mainland China.",
       "sources": [
         {
           "title": "ZJU exchange fact sheet, spring and summer 2027 (PDF)",
@@ -141,7 +134,7 @@
       "id": "apps",
       "topic": "before",
       "q": "Which apps should I install?",
-      "a": "WeChat for messages and notices, Alipay for paying, and ZJU DingTalk (浙大钉) for your campus card and ZJU services.\n\nZJU recommends getting Alipay before you arrive. ZJU DingTalk needs a Chinese phone number.",
+      "a": "WeChat for messages, Alipay for paying and ZJU DingTalk (浙大钉) for ZJU services. Set up WeChat and Alipay before you fly. ZJU DingTalk needs a Chinese number.",
       "sources": [
         {
           "title": "ZJU guidebook for exchange students, 2026",
@@ -166,7 +159,7 @@
         "water",
         "drink"
       ],
-      "a": "January is coldest and July is hottest. It rains on about 155 days a year, so bring a rain jacket. Power is 220 volts, and your plugs may need an adapter.\n\nDon't drink tap water. Boil it or buy bottled water.",
+      "a": "A rain jacket and a plug adapter. January is coldest and July is hottest, and power is 220 volts. Don't drink tap water unless it's boiled.",
       "sources": [
         {
           "title": "ZJU everyday life tips (Chinese)",
@@ -178,7 +171,7 @@
       "id": "register",
       "topic": "arrive",
       "q": "What do I bring to registration?",
-      "a": "Your passport, admission notice and two 2-inch photos. In spring 2026, Hangzhou students registered at the International College on Zijingang, nearest South Gate 1. Your admission letter has your date.",
+      "a": "Your passport, admission notice and two 2-inch photos. Your admission letter has the date. In spring 2026 it was at the International College on Zijingang, near South Gate 1.",
       "sources": [
         {
           "title": "ZJU guidebook for exchange students, 2026",
@@ -197,7 +190,7 @@
       "words": [
         "registration"
       ],
-      "a": "Yes, within 24 hours of arriving. In a ZJU dorm, take your passport to the front desk and they do it. If you live off campus, register with the local police yourself.",
+      "a": "Yes, within 24 hours of arriving. In a ZJU dorm, take your passport to the front desk and they do it. Off campus, go to the local police station yourself.",
       "sources": [
         {
           "title": "ZJU guidebook for exchange students, 2026",
@@ -210,46 +203,45 @@
       ]
     },
     {
-      "id": "permit",
-      "topic": "arrive",
-      "q": "Do I need a residence permit?",
-      "a": "With an X1 visa, yes. Apply to the Hangzhou police exit and entry office within 30 days of entering China.\n\nWith an X2 visa, usually no. To stay longer, apply at least 7 days before your permitted stay ends.",
-      "sources": [
-        {
-          "title": "ZJU guidebook for exchange students, 2026",
-          "url": "https://iczu.zju.edu.cn/iczuen/2026/0303/c90357a3137038/page.htm"
-        },
-        {
-          "title": "ZJU visa and residence permit guide",
-          "url": "https://iczu.zju.edu.cn/iczuen/wisawandwwesidencewwermit/list.htm"
-        }
-      ]
-    },
-    {
       "id": "leave",
       "topic": "arrive",
       "q": "Can I visit another country and come back?",
-      "a": "Check how many entries your visa allows before you book. If it's used up, leaving China means you need a new visa. A residence permit allows you to leave and return while it is valid.",
+      "a": "Usually not on the same visa. An X2 normally allows one entry, and the number is printed on yours. To come back, sort out a new visa or permit before you leave.\n\nA past student says to allow about three weeks: up to a week for a medical check, then about two weeks while the office has your passport.",
       "sources": [
         {
           "title": "ZJU visa and residence permit guide",
           "url": "https://iczu.zju.edu.cn/iczuen/wisawandwwesidencewwermit/list.htm"
+        },
+        {
+          "title": "Hangzhou government: X2 student visa, 2021",
+          "url": "https://www.ehangzhou.gov.cn/2021-01/06/c_274594.htm"
         }
+      ],
+      "words": [
+        "entry",
+        "entries",
+        "re-enter",
+        "return",
+        "travel",
+        "trip",
+        "residence permit",
+        "leave",
+        "china"
       ]
     },
     {
       "id": "medical",
       "topic": "arrive",
       "q": "Do I need a medical check?",
-      "a": "For stays over six months, yes, to get a residence permit. ZJU's guidebook for exchange students asks new students in general to do it, so check with ZJU's International College if your stay is shorter.",
+      "a": "No, not with an X2 visa. You may need one if you apply for a new visa or permit so you can leave China and come back.",
       "sources": [
         {
-          "title": "ZJU new student FAQ 11",
-          "url": "https://iczu.zju.edu.cn/admissionsen/2026/0713/c93271a3188757/page.htm"
+          "title": "Shanghai government: registration guide for international students, August 2026",
+          "url": "https://english.shanghai.gov.cn/en-Individuals-HigherEducation-Gettingreadyforuniversity/20260813/0167e11c8cc44fb1b5505c9f50d1bd8c.html"
         },
         {
-          "title": "ZJU guidebook for exchange students, 2026",
-          "url": "https://iczu.zju.edu.cn/iczuen/2026/0303/c90357a3137038/page.htm"
+          "title": "ZJU visa and residence permit guide",
+          "url": "https://iczu.zju.edu.cn/iczuen/wisawandwwesidencewwermit/list.htm"
         }
       ]
     },
@@ -263,7 +255,7 @@
         "number",
         "data"
       ],
-      "a": "In the dorm lobbies during registration, or at any mobile shop. Do this first, because ZJU DingTalk and bank cards need a Chinese number.",
+      "a": "In the dorm lobby when you register, or at any mobile shop. Do it first, because ZJU DingTalk and bank cards need a Chinese number.",
       "sources": [
         {
           "title": "ZJU guidebook for exchange students, 2026",
@@ -275,12 +267,16 @@
       "id": "bank",
       "topic": "arrive",
       "q": "Do I need a Chinese bank card?",
-      "a": "It's optional, and makes paying by phone easier. ZJU suggests Bank of China for undergraduates and ICBC for graduate students.",
+      "a": "No, it's optional. Past students suggest ICBC. They say Bank of China cancels your card once you leave China or your visa expires.",
       "sources": [
         {
           "title": "ZJU guidebook for exchange students, 2026",
           "url": "https://iczu.zju.edu.cn/iczuen/2026/0303/c90357a3137038/page.htm"
         }
+      ],
+      "words": [
+        "icbc",
+        "bank of china"
       ]
     },
     {
@@ -300,7 +296,7 @@
         "wechat",
         "atm"
       ],
-      "a": "Mostly by phone. You can link a foreign Visa or Mastercard to Alipay or WeChat Pay, so set one up before you fly. Bank machines give yuan in cash, which is a good backup.\n\nOn campus, use your campus card. Some campus services need Alipay.",
+      "a": "Use WeChat Pay or Alipay almost everywhere. Link your Visa or Mastercard before you fly, and keep a little cash as a backup.",
       "sources": [
         {
           "title": "Chinese government: payment guide for visitors, April 2024",
@@ -331,7 +327,7 @@
         "12345",
         "hotline"
       ],
-      "a": "Police 110, fire 119, ambulance 120. ZJU says 110 answers in 12 languages.\n\nFor questions that aren't urgent, Zhejiang's 12345 line has English speakers on working days, 8:30 to 17:30.",
+      "a": "Police 110, fire 119, ambulance 120. For questions that aren't urgent, 12345 has English speakers on working days, 8:30 to 17:30.",
       "sources": [
         {
           "title": "ZJU important phone numbers (Chinese)",
@@ -394,10 +390,19 @@
       "topic": "travel",
       "q": "Can I take the ZJU bus between campuses?",
       "words": [
-        "shuttle"
+        "shuttle",
+        "yuquan",
+        "staff",
+        "graduate",
+        "free",
+        "fare"
       ],
-      "a": "Sometimes. Most are staff buses. You may board at the bus's last stop on each campus with your student card, only if seats are left. Nobody may stand, so have another way to get to class.\n\nSee the Buses tab for times.",
+      "a": "Yes, all of them, and they're free. Students say that includes the staff and graduate buses.\n\nMost NUS exchange students are at Yuquan 玉泉. See the Buses tab for times.",
       "sources": [
+        {
+          "title": "ZJU shuttle service",
+          "url": "https://www.zju.edu.cn/english/_t874/20084/list.htm"
+        },
         {
           "title": "ZJU bus timetable and rules, 17 November 2026 (PDF)",
           "url": "http://www.life.zju.edu.cn/_web/_apps/lightapp/busQuery/mobile/bcskjb1110.pdf"
@@ -408,7 +413,7 @@
       "id": "haining",
       "topic": "travel",
       "q": "Can I take classes at both Haining and Hangzhou?",
-      "a": "Plan on one or the other. Haining is a separate campus in another city, and ZJU says only that students based in Hangzhou can take courses across Hangzhou's colleges. The Haining shuttle has to be booked.",
+      "a": "Choose one. Haining 海宁 is a separate campus in another city, and its shuttle has to be booked.",
       "sources": [
         {
           "title": "ZJU exchange fact sheet, spring and summer 2027 (PDF)",
@@ -424,7 +429,7 @@
       "id": "zhoushan",
       "topic": "travel",
       "q": "Where is the Zhoushan campus?",
-      "a": "In Zhoushan, a port city on islands outside Hangzhou. The Ocean College is there. Plan on classes in one city or the other. We found no official bus times between them, so ask your exchange coordinator how students travel.",
+      "a": "In Zhoushan 舟山, a port city on islands outside Hangzhou. Choose one city for your classes. We found no official bus between them.",
       "sources": [
         {
           "title": "ZJU Ocean College, introduction",
@@ -453,7 +458,7 @@
         "transport",
         "bus"
       ],
-      "a": "Metro, public bus and shared bikes. Alipay works for metro, buses and booking a car. You can also order a taxi by phone on 96520.",
+      "a": "Metro, public bus and shared bikes. Alipay works for the metro, buses and booking a car.",
       "sources": [
         {
           "title": "ZJU guidebook for exchange students, 2026",
@@ -472,9 +477,12 @@
       "words": [
         "dates",
         "term",
-        "week"
+        "week",
+        "holiday",
+        "holidays",
+        "months"
       ],
-      "a": "The spring and summer semester covers the months February to June 2027. Register on 19 February, unless your admission letter gives another date. Holidays start on 27 June.\n\nSpring half: classes from 22 February, exams on 17–18 and 24–25 April. Summer half: classes from 19 April, exams from 15 to 26 June.\n\nDays off: 5 April, 1–2 May and 9 June. ZJU announces make-up classes later.\n\nThe autumn and winter semester before it runs from 14 September 2026 to 15 January 2027. Haining has its own calendar.",
+      "a": "The 春夏 (spring and summer) semester covers February to June 2027. Register on 19 February, unless your admission letter gives another date. Classes start on 22 February for 春 and 19 April for 夏.\n\nExams are on 17–18 and 24–25 April, then 15 to 26 June. Haining has its own calendar.",
       "sources": [
         {
           "title": "ZJU 2026–27 school calendar (Chinese)",
@@ -486,7 +494,7 @@
       "id": "enrol",
       "topic": "study",
       "q": "When do I choose my ZJU courses?",
-      "a": "In the first week of the semester, on ZJU's own site, after you register on campus. The final course list appears only then, so keep a backup plan.\n\nAdding a course in Crossing does not enrol you.",
+      "a": "In the first week after you register, before classes start. It can run into the first weeks of class. Choose on ZJU's own site and keep a backup schedule, because this app doesn't enrol you.",
       "sources": [
         {
           "title": "ZJU exchange fact sheet, spring and summer 2027 (PDF)",
@@ -501,7 +509,7 @@
       "words": [
         "language"
       ],
-      "a": "Some. Most ZJU programmes are taught in Chinese, with several English-taught courses. For Chinese-taught courses ZJU generally asks for HSK 5 with more than 180 points.",
+      "a": "Some, but most are in Chinese. For those, ZJU generally asks for HSK 5 with more than 180 points.",
       "sources": [
         {
           "title": "ZJU exchange fact sheet, spring and summer 2027 (PDF)",
@@ -512,8 +520,8 @@
     {
       "id": "load",
       "topic": "study",
-      "q": "How many ZJU credits must I take?",
-      "a": "ZJU sets no minimum for exchange students. One ZJU credit is 16 teaching hours. Check your NUS faculty's minimum separately.",
+      "q": "Is there a minimum number of ZJU credits?",
+      "a": "No minimum. Your NUS faculty may have its own, so check there.",
       "sources": [
         {
           "title": "ZJU exchange fact sheet, spring and summer 2027 (PDF)",
@@ -522,88 +530,22 @@
       ]
     },
     {
-      "id": "wifi",
-      "topic": "live",
-      "q": "How do I get on the campus Wi-Fi?",
-      "words": [
-        "internet"
-      ],
-      "a": "Activate your network account at myvpn.zju.edu.cn, then join ZJUWLAN and sign in with your student number. The basic plan was 10 yuan a month in 2026, after a free trial.",
-      "sources": [
-        {
-          "title": "ZJU guidebook for exchange students, 2026",
-          "url": "https://iczu.zju.edu.cn/iczuen/2026/0303/c90357a3137038/page.htm"
-        }
-      ]
-    },
-    {
-      "id": "card",
-      "topic": "live",
-      "q": "What is the campus card for?",
-      "words": [
-        "library",
-        "canteen",
-        "student id",
-        "lost"
-      ],
-      "a": "Dorm and library entry, canteens and campus shops. Top it up in ZJU DingTalk or Alipay. There's also a digital card in ZJU DingTalk. A replacement card costs 20 yuan.",
-      "sources": [
-        {
-          "title": "ZJU guidebook for exchange students, 2026",
-          "url": "https://iczu.zju.edu.cn/iczuen/2026/0303/c90357a3137038/page.htm"
-        }
-      ]
-    },
-    {
-      "id": "food",
-      "topic": "live",
-      "q": "Where can I get food on campus?",
-      "words": [
-        "eat",
-        "restaurant",
-        "canteens"
-      ],
-      "a": "Every Hangzhou campus has canteens. Lunch is usually 11:00–13:00 and dinner 16:30–18:30, and some places stay open later. Pay with your campus card.\n\nSome canteens close or move during holidays, so check the notice before a break.",
-      "sources": [
-        {
-          "title": "ZJU catering service: canteens (Chinese)",
-          "url": "https://zulg.zju.edu.cn/guide/food.htm"
-        },
-        {
-          "title": "ZJU dining halls (English, 2023)",
-          "url": "https://www.zju.edu.cn/english/DiningHalls/list.htm"
-        },
-        {
-          "title": "ZJU guidebook for exchange students, 2026",
-          "url": "https://iczu.zju.edu.cn/iczuen/2026/0303/c90357a3137038/page.htm"
-        }
-      ]
-    },
-    {
       "id": "halal",
       "topic": "live",
-      "q": "Is there halal food, or food without pork?",
+      "q": "Is there halal or vegetarian food?",
       "words": [
-        "muslim"
+        "muslim",
+        "vegan",
+        "pork",
+        "food",
+        "canteen"
       ],
-      "a": "Yes. Look for the Minzu Canteen (民族餐厅), which ZJU lists as serving halal food. On Zijingang it's on the 2nd floor of the main canteen building. On Yuquan it's next to Yishantang (怡膳堂), near Dormitory 12.\n\nZJU's 2023 English list also shows one on Xixi, but its current page doesn't. We found none listed on Huajiachi or Zhijiang. We couldn't find halal certificates, so ask at the canteen if you need one.\n\nTo say you don't eat pork: 我不吃猪肉 (wǒ bù chī zhūròu).",
+      "a": "Yes for halal: the Minzu Canteen (民族餐厅) on Zijingang and Yuquan. No pork is 我不吃猪肉 (wǒ bù chī zhūròu). Vegetarian is 我吃素 (wǒ chī sù), but ask about meat and lard.",
       "sources": [
         {
           "title": "ZJU dining halls (English, 2023)",
           "url": "https://www.zju.edu.cn/english/DiningHalls/list.htm"
         },
-        {
-          "title": "ZJU catering service: canteens (Chinese)",
-          "url": "https://zulg.zju.edu.cn/guide/food.htm"
-        }
-      ]
-    },
-    {
-      "id": "vegetarian",
-      "topic": "live",
-      "q": "Is there vegetarian food?",
-      "a": "We couldn't confirm a vegetarian canteen or counter that is open now. Some canteens are self-service, so you can choose dishes one by one. Ask first, because a vegetable dish can contain meat or lard.\n\nTo say you're vegetarian: 我吃素 (wǒ chī sù).",
-      "sources": [
         {
           "title": "ZJU catering service: canteens (Chinese)",
           "url": "https://zulg.zju.edu.cn/guide/food.htm"
@@ -623,7 +565,7 @@
         "pharmacy",
         "medical"
       ],
-      "a": "The campus hospital for everyday care, or a public hospital in the city with your passport. Call 120 for an ambulance.",
+      "a": "The campus hospital for everyday care, or a public hospital with your passport. Call 120 for an ambulance.",
       "sources": [
         {
           "title": "ZJU guidebook for exchange students, 2026",
@@ -635,7 +577,7 @@
       "id": "transcript",
       "topic": "live",
       "q": "When do I get my ZJU transcript?",
-      "a": "ZJU emails it to your NUS coordinator at the start of the next semester. If you graduate right after exchange, ask NUS early whether that is soon enough.",
+      "a": "ZJU emails it to your NUS coordinator at the start of the next semester. If you graduate right after exchange, tell NUS early.",
       "sources": [
         {
           "title": "ZJU exchange fact sheet, spring and summer 2027 (PDF)",
@@ -658,7 +600,7 @@
         "religion",
         "religious"
       ],
-      "a": "We found no ZJU page that lists a prayer room on any campus. Ask the International College before you arrive.\n\nHangzhou Mosque (杭州清真寺), 301 Yunhe East Road, is the closest to Huajiachi, about 2.5 km. Phoenix Mosque (凤凰寺), 227 Zhongshan Middle Road, is the closest to the others: Xixi 4 km, Yuquan 5 km, Zhijiang 7.5 km, Zijingang 11 km. Distances are straight lines on a map. We found no confirmed mosque near Haining campus.\n\nAn unofficial source says Friday prayers moved from Phoenix Mosque to Hangzhou Mosque. We couldn't confirm that or the times, so ask before you go. Group worship has to be at a registered place, so don't organise your own.",
+      "a": "The nearest mosque to Yuquan, Zijingang, Xixi and Zhijiang is Phoenix Mosque (凤凰寺), 227 Zhongshan Middle Road. For Huajiachi it's Hangzhou Mosque (杭州清真寺), 301 Yunhe East Road.\n\nAsk before you go on a Friday, because we couldn't confirm which one holds Friday prayers. We found no prayer room listed on campus.",
       "sources": [
         {
           "title": "Hangzhou religious affairs bureau: Hangzhou Mosque (Chinese)",
@@ -687,7 +629,7 @@
         "religion",
         "religious"
       ],
-      "a": "Hangzhou's religious affairs bureau lists Chongyi Church (崇一堂), a Protestant church on Xintang Road, and Hangzhou Catholic Church (杭州天主堂) at 415 Zhongshan North Road.\n\nWe couldn't confirm service times or English services, so contact the church first. Group worship has to be at a registered place.",
+      "a": "Yes. Chongyi Church (崇一堂) on Xintang Road is Protestant, and Hangzhou Catholic Church (杭州天主堂) is at 415 Zhongshan North Road. We couldn't confirm services in English, so ask first.",
       "sources": [
         {
           "title": "Hangzhou religious affairs bureau: Chongyi Church (Chinese)",
@@ -719,7 +661,7 @@
         "online",
         "website"
       ],
-      "a": "Not all of them. Google, Facebook, YouTube and X are blocked in China, and others sometimes are. Before you leave, save what you need offline and give NUS and your family another way to reach you, such as WeChat.",
+      "a": "Many won't. Google, Facebook, YouTube and X are blocked in China. Save what you need before you leave, and give your family another way to reach you, such as WeChat.",
       "sources": [
         {
           "title": "UK government travel advice: China",
@@ -746,7 +688,7 @@
         "homesick",
         "suicide"
       ],
-      "a": "ZJU's counselling centre is for enrolled ZJU students. It's in the Yinquan student centre on Zijingang and Yongqian Activity Centre on Yuquan. Book a first talk on its site. We couldn't confirm sessions in English, so ask when you book.\n\nThe national support line, 12356, is open 24 hours. If someone is in danger, call 120 or 110.",
+      "a": "ZJU's counselling centre, on Zijingang and Yuquan. Book on its site and ask for English, which we couldn't confirm. The national support line, 12356, is open 24 hours. In danger, call 120 or 110.",
       "sources": [
         {
           "title": "ZJU counselling centre: booking (Chinese)",
@@ -798,7 +740,7 @@
         "basketball",
         "running"
       ],
-      "a": "Zijingang has two gyms and a pool, and Yuquan has a gym in the Shaw Sports Complex. ZJU's list is from 2023, so check opening hours when you arrive.",
+      "a": "Zijingang has two gyms and a pool, and Yuquan has a gym. Check opening hours when you arrive.",
       "sources": [
         {
           "title": "ZJU fitness rooms, 2023",
@@ -813,8 +755,8 @@
     {
       "id": "mapping",
       "topic": "nus",
-      "q": "How do I get a mapping approved?",
-      "a": "Submit it in EduRec with the ZJU syllabus, teaching hours and assessment. The NUS department that teaches the course you want to map to decides, even if it isn't in your faculty. Your own faculty handles the credit transfer afterwards.\n\nEach faculty adds its own rules. Search for yours here, such as Science, FASS, CDE, Business, Law or Computing.",
+      "q": "Which NUS mapping rules apply to me?",
+      "a": "Your faculty's. Submit each mapping in EduRec with the ZJU syllabus, hours and assessment. The NUS department that teaches the course decides. Search for your faculty here, such as Science or CDE.",
       "sources": [
         {
           "title": "NUS Science: course mapping instructions, November 2025 (PDF)",
@@ -828,13 +770,18 @@
           "title": "NUS Computing: course mappings",
           "url": "https://www.comp.nus.edu.sg/programmes/ug/beyond/global/course-mappings/"
         }
+      ],
+      "words": [
+        "approved",
+        "approval",
+        "edurec"
       ]
     },
     {
       "id": "mapping-elective",
       "topic": "nus",
       "q": "Can a ZJU course count if no NUS module matches it?",
-      "a": "Often, yes. NUS departments have placeholder codes, called dummy courses, for this. Science says they usually count as unrestricted electives (UEs). Computing may give one for a UE or a programme elective.\n\nIn EduRec, ask for the dummy course of the NUS department closest to the subject. Music gives none, and Business says every course needs a real NUS code. We read the Business page only through a search engine. Other faculties may differ, so ask your exchange coordinator which electives your degree has room for.",
+      "a": "Often, yes. Ask in EduRec for the dummy course of the closest NUS department. It usually counts as an unrestricted elective.\n\nComputing rejects dummy course requests, but may give you an elective itself. Music gives none, and Business wants a real NUS code.",
       "sources": [
         {
           "title": "NUS Science: course mapping instructions, November 2025 (PDF)",
@@ -854,7 +801,7 @@
       "id": "mapping-science",
       "topic": "nus",
       "q": "How does mapping work for CHS Science students?",
-      "a": "Expect to need at least 70% similar content, similar hours and a pass in the NUS prerequisite. Results take about 2 to 3 weeks. Most CHS common courses are hard or impossible to map, so plan to take those at NUS.\n\nAsk the exchange coordinator of the department that teaches the NUS course. Science lists them on its exchange page.",
+      "a": "You need about 70% similar content, similar hours and the NUS prerequisite. Results take 2 to 3 weeks. Take CHS common courses at NUS, because most can't be mapped.",
       "sources": [
         {
           "title": "NUS Science: course mapping instructions, November 2025 (PDF)",
@@ -874,7 +821,7 @@
       "id": "mapping-fass",
       "topic": "nus",
       "q": "How does mapping work for CHS Arts and Social Sciences (FASS) students?",
-      "a": "The department decides by content. If ZJU's course fits a subject but matches no NUS course, it can map to a general code for that subject. Only some CHS courses can be mapped, and online-only courses can't.\n\nAsk the FASS study abroad team about unit transfer, not your major department.",
+      "a": "The department decides by content. A course that matches no NUS course may still map to a general code. Online-only courses can't be mapped. Ask the FASS study abroad team.",
       "sources": [
         {
           "title": "NUS FASS: mapping and unit transfer policies, December 2025 (PDF)",
@@ -890,7 +837,7 @@
       "id": "mapping-cde",
       "topic": "nus",
       "q": "How does mapping work for Design and Engineering (CDE) students?",
-      "a": "Check the pre-approved list in EduRec first, then submit one ZJU course for each NUS course. You can have up to 20 requests. Results are final, and accreditation rules can block some courses.\n\nAsk your department's exchange coordinator about your study plan. If a request is still waiting after 2 months, write to CDE's exchange office. Its address is in the guide.",
+      "a": "Check the pre-approved list in EduRec first, then submit one ZJU course for each NUS course. You can have up to 20 requests, and results are final.",
       "sources": [
         {
           "title": "NUS CDE: course mapping guide, January 2026 (PDF)",
@@ -906,7 +853,7 @@
       "id": "mapping-business",
       "topic": "nus",
       "q": "How does mapping work for Business students?",
-      "a": "Check the pre-approved list in EduRec first. If your course isn't there, send its outline to the Business exchange coordinators, then submit it in EduRec. The FAQ gives 2 to 4 weeks for a result and accepts requests only at set times, so check those early.\n\nAsk the exchange coordinators named in the FAQ. We could read this page only through a search engine, so open it and confirm before you rely on it.",
+      "a": "Check the pre-approved list in EduRec first. If your course isn't there, send its outline to the Business exchange coordinators. Requests open only at set times, so check the FAQ early.",
       "sources": [
         {
           "title": "NUS Business: exchange FAQ",
@@ -918,7 +865,7 @@
       "id": "mapping-law",
       "topic": "nus",
       "q": "How does mapping work for Law students?",
-      "a": "Get every course approved in EduRec before the exchange semester starts. Compulsory law courses can't be taken on exchange, and there is a limit on non-law courses.\n\nAsk the Law faculty's global programmes office. We could read this page only through a search engine, so open it and confirm before you rely on it.",
+      "a": "Get every course approved in EduRec before the semester starts. Compulsory law courses can't be taken on exchange, and non-law courses are limited.",
       "sources": [
         {
           "title": "NUS Law: exchange procedures",
@@ -930,7 +877,7 @@
       "id": "mapping-computing",
       "topic": "nus",
       "q": "How does mapping work for Computing students?",
-      "a": "Computing asks for at least 70% overlap, the NUS prerequisites and one ZJU course for each NUS course. Allow at least 4 weeks. Decisions are final.\n\nAsk the School of Computing through its mapping page.",
+      "a": "You need at least 70% overlap, the NUS prerequisites and one ZJU course for each NUS course. Allow at least 4 weeks. Dummy course requests are rejected.",
       "sources": [
         {
           "title": "NUS Computing: course mappings",
@@ -942,7 +889,7 @@
       "id": "mapping-nusc",
       "topic": "nus",
       "q": "How does mapping work for NUS College students?",
-      "a": "You can replace up to two Making Connections courses in a semester abroad. Finish these requests at least two months before you leave. For your major, follow your home faculty's rules too.\n\nAsk NUS College about its own courses, and your home faculty about unit limits.",
+      "a": "You can replace up to two Making Connections courses. Finish those requests at least two months before you leave. For your major, follow your home faculty's rules.",
       "sources": [
         {
           "title": "NUS College: exchange academic matters, November 2025 (PDF)",
@@ -954,7 +901,7 @@
       "id": "mapping-other",
       "topic": "nus",
       "q": "How does mapping work for Medicine, Nursing, Dentistry, Pharmacy or Music students?",
-      "a": "We found no public page with mapping rules for these. Nursing has an exchange page, but we found no mapping rules on it.\n\nAsk your faculty's undergraduate office who its exchange coordinator is, and which electives your degree has room for. NUS's exchange page calls that person your first contact. We could read both pages only through a search engine.",
+      "a": "We found no public mapping rules for these. Ask your faculty's undergraduate office who its exchange coordinator is.",
       "sources": [
         {
           "title": "NUS Nursing: exchange page",
@@ -969,8 +916,8 @@
     {
       "id": "early",
       "topic": "nus",
-      "q": "Can I wait until I arrive to get mappings approved?",
-      "a": "Computing says to get approval before you commit to travel. After you leave, it takes new requests only when a course clashes or isn't offered. Get spare mappings approved too.\n\nA mapping approved for someone else before doesn't carry over to you.",
+      "q": "Can I leave my mappings until I arrive?",
+      "a": "Don't. Computing wants approval before you commit to travel. Get spare mappings approved too, because a friend's approval doesn't carry over to you.",
       "sources": [
         {
           "title": "NUS Computing: course mappings",
@@ -986,7 +933,7 @@
         "grades",
         "gpa"
       ],
-      "a": "Not at Computing, where every course you transfer must be graded. FASS doesn't accept online-only courses, and NUS College doesn't transfer pass/fail ones. Ask your faculty if it isn't listed here.",
+      "a": "Usually not. Computing needs a grade, FASS refuses online-only courses and NUS College refuses pass/fail ones. Ask your faculty if it isn't listed here.",
       "sources": [
         {
           "title": "NUS Computing: course mappings",
@@ -1010,7 +957,7 @@
       "id": "transfer",
       "topic": "nus",
       "q": "How do I transfer credits afterwards?",
-      "a": "Send a Credit Transfer Request in EduRec, with your official ZJU transcript. Computing students upload the transcript through the School of Computing portal.",
+      "a": "Send a Credit Transfer Request in EduRec with your official ZJU transcript. Computing students upload it through the School of Computing portal.",
       "sources": [
         {
           "title": "NUS Computing: credit transfer",

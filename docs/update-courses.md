@@ -1,6 +1,6 @@
 # Updating the course data
 
-`collect.mjs` collects every undergraduate course the ZJU portal lists for the term that is open for course selection: classes, times, rooms, exams, places, summaries and syllabuses. It asks the server directly, so there is no clicking through pages and no AI cost.
+`scripts/collect.mjs` collects every undergraduate course the ZJU portal lists for the term that is open for course selection: classes, times, rooms, exams, places, summaries and syllabuses. It asks the server directly, so there is no clicking through pages and no AI cost.
 
 Run it once when a new term opens. Run it again with `--fresh` when classes or times have changed.
 
@@ -15,27 +15,27 @@ Run it once when a new term opens. Run it again with `--fresh` when classes or t
 1. Try a small sample. A Chrome window opens. Sign in to ZJU there. The script notices and carries on.
 
    ```
-   node collect.mjs --limit 20
+   node scripts/collect.mjs --limit 20
    ```
 
 2. Open `course-data/catalogue.json` and compare two or three courses with the portal: teacher, time, room, exam and English summary.
 3. Collect everything. Courses from the sample are kept.
 
    ```
-   node collect.mjs
+   node scripts/collect.mjs
    ```
 
 4. Load the result into the planner, then reload the page.
 
    ```
-   node to-app.mjs
+   node scripts/to-app.mjs
    ```
 
    This writes `local.json` in that semester's folder, such as `web/semesters/2026-2027-2/`. It stays on your computer. The file it replaces is kept as `course-data/2026-2027-2.previous.json`. See [Adding or updating a semester](semesters.md). It also lists class times the planner cannot place. Those classes keep their original text.
 
 During a collection, leave the window open and do not sign in to ZJU anywhere else. ZJU appears to allow one session per account. If you get signed out, run the same command again. It resumes where it stopped.
 
-To collect the same term again from the start, use `node collect.mjs --fresh`. The earlier files are kept with `.previous` at the end of their names. A new term never needs this, because each term has its own files.
+To collect the same term again from the start, use `node scripts/collect.mjs --fresh`. The earlier files are kept with `.previous` at the end of their names. A new term never needs this, because each term has its own files.
 
 ## What you get
 
@@ -54,7 +54,7 @@ Graduate courses and resits are not included. The list is what one account can s
 
 The first full run was on 27 December 2026 for 2026–27 spring/summer. It saved all 2,363 listed courses with 4,772 classes and skipped none. One course had no classes, and 20 had no summary on ZJU's page. The run was interrupted once by a computer crash and resumed from the saved courses.
 
-Some syllabuses list a teacher's phone number, email or staff number, or the password of a shared account. `to-app.mjs` removes these from the planner's copy, but the files in `course-data/` still have them. Never share that folder. To publish a term for everyone, see [Adding or updating a semester](semesters.md#add-the-courses).
+Some syllabuses list a teacher's phone number, email or staff number, or the password of a shared account. `scripts/to-app.mjs` removes these from the planner's copy, but the files in `course-data/` still have them. Never share that folder. To publish a term for everyone, see [Adding or updating a semester](semesters.md#add-the-courses).
 
 ## Safety rules
 
@@ -67,7 +67,7 @@ Please keep these when you change the script.
 
 ## When the portal changes
 
-Run `node --test collect.test.mjs` first. If it passes, the portal has probably changed. The portal's own script shows which requests its pages make and can be read without signing in:
+Run `node --test tests/collect.test.mjs` first. If it passes, the portal has probably changed. The portal's own script shows which requests its pages make and can be read without signing in:
 
 `https://zdbk.zju.edu.cn/jwglxt/js/comp/jwglxt/xkgl/xsxk/zzxkghb.js`
 
@@ -81,4 +81,4 @@ Run `node --test collect.test.mjs` first. If it passes, the portal has probably 
 
 How the list gets past the search limit: the portal's search never returns more than 50 courses, but its category tabs have no limit. The script reads the tabs, then searches by code prefix and splits every group that reaches 50. One extra "none of these" search per group catches codes it did not know about. In the first run the tabs missed 29 courses and the searches found them.
 
-After a fix, add a small made-up example of the new format to `collect.test.mjs`, try `--limit 20`, and update this page.
+After a fix, add a small made-up example of the new format to `tests/collect.test.mjs`, try `--limit 20`, and update this page.

@@ -1,0 +1,363 @@
+/* The window about an NUS module, from web/modinfo.mjs, and the graph of its
+   prerequisites, from web/prereqs.mjs. */
+dialog#mod {
+  width: min(1160px, 96vw);
+  margin-inline: auto;
+  padding-top: 0;
+}
+#mod .modHead {
+  position: sticky;
+  top: 0;
+  z-index: 2;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 20px 0 10px;
+  background: var(--pop);
+}
+#mod .modHead h2 {
+  flex: 1 1 0;
+  min-width: 0;
+  font-size: 23px;
+  line-height: 1.3;
+}
+#confirm,
+.modChosen {
+  flex: none;
+  min-height: 46px;
+  padding: 10px 26px;
+  font-size: 17px;
+  font-weight: 700;
+  border-radius: 10px;
+}
+.modChosen {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  color: var(--good-ink, #0f5f49);
+  background: var(--good-bg, #dff5ec);
+}
+#modClose {
+  flex: none;
+  width: 46px;
+  height: 46px;
+  padding: 0;
+  font-size: 20px;
+  line-height: 1;
+}
+#mod h3 {
+  margin: 28px 0 6px;
+}
+.modLine {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin-top: 24px;
+}
+#mod .modLine h3 {
+  margin: 0;
+}
+#modStatus {
+  white-space: nowrap;
+}
+#modNeeds {
+  margin-top: 6px;
+}
+#modNeeds > details {
+  margin-top: 10px;
+}
+#mod > p,
+#modNeeds > p {
+  max-width: 80ch;
+  font-size: 15px;
+}
+
+/* Top to bottom. A wide window puts the main branches side by side, further down. */
+.pqTree {
+  position: relative;
+  container-type: inline-size;
+  padding: 16px 0 8px;
+}
+.pqWires {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+}
+.pqWires path {
+  fill: none;
+  stroke: var(--wire, #a9b8d0);
+  stroke-width: 1.5;
+}
+.pqWires .pqMet {
+  stroke: var(--good-line, #5fb594);
+  stroke-width: 2;
+}
+.pqNode,
+.pqAcross {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 12px;
+}
+.pqAcross > :not(.pqRoot),
+.pqList,
+.pqMore {
+  align-self: stretch;
+  min-width: 0;
+}
+.pqAcross > :not(.pqRoot),
+.pqList,
+.pqMore {
+  padding-left: 28px;
+}
+.pqList {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 12px;
+}
+.pqRoot,
+.pqMod {
+  position: relative;
+  z-index: 1;
+  border-radius: 9px;
+}
+.pqRoot {
+  max-width: 220px;
+  padding: 10px 14px;
+  color: white;
+  background: var(--main);
+}
+.pqRoot small {
+  color: inherit;
+}
+.pqRoot.pqMet {
+  background: var(--good-fill, #1b7355);
+}
+:is(.pqRoot, .pqMod) :is(b, small, em) {
+  display: block;
+  line-height: 1.35;
+}
+.pqMod em {
+  font-size: 12px;
+  font-style: normal;
+  font-weight: 600;
+  color: var(--warn-ink, #7a4a00);
+}
+.pqJoint {
+  position: relative;
+  z-index: 1;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 3px 11px 3px 6px;
+  border-radius: 99px;
+  font-size: 13px;
+  font-weight: 600;
+  white-space: nowrap;
+  color: var(--info-ink, #1c478f);
+  background: var(--info-bg, #dbe8ff);
+}
+.pqMod {
+  display: flex;
+  max-width: 300px;
+  border: 1px solid var(--edge-2, #a9b8d0);
+  background: var(--inner);
+}
+.pqMod label {
+  flex: 1;
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  min-width: 0;
+  min-height: 46px;
+  padding: 6px 10px;
+  cursor: pointer;
+}
+.pqMod label > span:last-child {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.pqMod:not(.pqMet):has(label:hover) {
+  background: var(--blue-soft);
+}
+.pqMod input {
+  position: absolute;
+  opacity: 0;
+  pointer-events: none;
+}
+.pqMod:has(input:focus-visible) {
+  outline: 3px solid #7ea6f5;
+  outline-offset: 1px;
+}
+.pqMod button {
+  flex: none;
+  width: 36px;
+  padding: 0;
+  border: 0;
+  border-left: 1px solid var(--rule);
+  border-radius: 0 8px 8px 0;
+  background: none;
+}
+.pqMod button:hover {
+  background: var(--blue-soft);
+}
+.pqMod button .icon {
+  transform: rotate(-90deg);
+}
+.pqMod button[aria-expanded="true"] .icon {
+  transform: none;
+}
+.pqMod.pqAny {
+  padding: 8px 12px;
+  border-style: dashed;
+}
+/* A ring that a tick fills, so its room is always there. */
+.pqMark {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 18px;
+  height: 18px;
+  border: 1.5px solid currentColor;
+  border-radius: 50%;
+}
+.pqMark .icon {
+  display: none;
+  width: 12px;
+  height: 12px;
+  margin: 0;
+  stroke-width: 3.5;
+}
+.pqMet > .pqMark,
+.pqMet > label .pqMark {
+  color: white;
+  border-color: var(--good-fill, #1b7355);
+  background: var(--good-fill, #1b7355);
+}
+.pqMet > .pqMark .icon,
+.pqMet > label .pqMark .icon {
+  display: block;
+}
+:is(.pqMod, .pqJoint).pqMet {
+  color: var(--good-ink, #0f5f49);
+  background: var(--good-bg, #dff5ec);
+}
+.pqMod.pqMet {
+  border-color: var(--good-line, #93d1b5);
+}
+.pqMod.pqMet small {
+  color: inherit;
+}
+/* Another choice already does the job, so this one steps back. */
+:is(.pqMod, .pqJoint).pqSpare {
+  color: var(--muted);
+  background: none;
+}
+.pqMod.pqSpare {
+  border-color: var(--rule);
+}
+.pqTray {
+  position: relative;
+  z-index: 1;
+  display: grid;
+  /* Boxes after an opened one move up beside it, so the pressed one stays. */
+  grid-auto-flow: dense;
+  grid-template-columns: repeat(auto-fill, minmax(min(132px, 100%), 1fr));
+  gap: 8px;
+}
+.pqTray small {
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  overflow: hidden;
+}
+.pqTray .pqMore {
+  grid-column: 1/-1;
+}
+.pqMore {
+  padding-block: 12px;
+}
+@container (min-width: 700px) {
+  .pqAcross,
+  .pqAcross .pqNode:not(.pqMore .pqNode) {
+    flex-direction: row;
+    align-items: center;
+    gap: 32px;
+  }
+  /* web/prereqs.mjs works out --at, the place in the middle of the branch. */
+  .pqAcross.settled,
+  .pqAcross.settled .pqNode:not(.pqMore .pqNode) {
+    align-items: flex-start;
+  }
+  .pqAcross.settled {
+    margin-left: var(--mid);
+  }
+  .settled :is(.pqRoot, .pqJoint, .pqList):not(.pqMore *) {
+    margin-top: var(--at);
+  }
+  .pqAcross > :not(.pqRoot),
+  .pqList:not(.pqMore .pqList) {
+    flex: 1;
+    align-self: auto;
+    padding-left: 0;
+  }
+  .pqRoot {
+    flex: none;
+    width: 150px;
+  }
+  .pqJoint {
+    flex: none;
+  }
+  .pqTray {
+    grid-template-columns: repeat(auto-fill, minmax(156px, 1fr));
+  }
+}
+@media (max-width: 767px) {
+  dialog#mod {
+    width: 100%;
+    margin: 0;
+    padding: 0 16px 16px;
+  }
+  #mod .modHead {
+    flex-wrap: wrap;
+    padding: 14px 0 10px;
+  }
+  #mod .modHead h2 {
+    font-size: 20px;
+  }
+  #modClose {
+    width: 44px;
+    height: 44px;
+  }
+  .pqMod button {
+    width: 44px;
+  }
+  /* Under the title, as wide as the window. */
+  #confirm,
+  .modChosen {
+    order: 1;
+    flex: 1 0 100%;
+  }
+}
+#modClose .i-back {
+  display: none;
+}
+/* Over another window on a phone, an arrow at the start leads back to it. */
+@media (max-width: 767px) {
+  #mod.level .modHead {
+    justify-content: flex-start;
+  }
+  #mod.level #modClose {
+    order: -1;
+  }
+  #mod.level #modClose .i-close {
+    display: none;
+  }
+  #mod.level #modClose .i-back {
+    display: inline;
+  }
+}

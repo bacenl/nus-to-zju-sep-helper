@@ -1,0 +1,177 @@
+/* The quick tour: a dark page, one lit part in its own colours, and a blue box
+   beside it, so the guide never looks like the page. */
+dialog#tour {
+  position: fixed;
+  inset: 0;
+  width: 100%;
+  max-width: none;
+  height: 100%;
+  max-height: none;
+  margin: 0;
+  padding: 0;
+  overflow: hidden;
+  background: none;
+  border-radius: 0;
+  box-shadow: none;
+}
+#tour::backdrop {
+  background: none;
+}
+#tourLight,
+#tourLight:hover {
+  position: fixed;
+  padding: 0;
+  background: none;
+  border: 0;
+  cursor: pointer;
+  border-radius: 12px;
+  /* The shadow is the dark. An outline shows where the light is without shadows. */
+  box-shadow:
+    0 0 0 3px #ffffffd9,
+    0 0 0 200vmax var(--tour-dark, #101b30b3);
+  outline: 2px solid transparent;
+}
+/* The dark comes slowly, and then the box. Both leave together. The times match
+   pace() in tour.mjs. */
+#tourLight {
+  transition: opacity 0.5s ease-in-out;
+}
+#tourCard {
+  transition: opacity 0.25s ease-out 0.45s;
+}
+#tour.out :is(#tourLight, #tourCard) {
+  opacity: 0;
+  transition: opacity 0.3s ease-in-out;
+}
+@media (prefers-reduced-motion: reduce) {
+  #tourLight,
+  #tourCard,
+  #tour.out :is(#tourLight, #tourCard) {
+    transition: opacity 0.15s;
+  }
+}
+#tourCard {
+  position: fixed;
+  width: min(320px, calc(100vw - 24px));
+  padding: 16px;
+  /* Its buttons stay white, in dark mode too. */
+  --blue-soft: #edf3ff;
+  color: white;
+  background: var(--main);
+  border-radius: 12px;
+  box-shadow: 0 12px 40px #0f1c4180;
+}
+#tourPoint {
+  position: absolute;
+  width: 14px;
+  height: 14px;
+  background: inherit;
+  border-radius: 2px;
+  transform: rotate(45deg);
+}
+#tourCard :focus-visible {
+  outline-color: white;
+  outline-offset: 2px;
+}
+#tourCard button {
+  color: white;
+  background: none;
+  border-color: #ffffff99;
+}
+#tourCard button:hover {
+  background: #ffffff26;
+}
+#tourCard .primary,
+#tourChoice button {
+  color: var(--main);
+  background: white;
+  border-color: white;
+}
+#tourCard .primary:hover,
+#tourChoice button:hover {
+  background: var(--blue-soft);
+}
+#tourCard:focus {
+  outline: none;
+}
+#tourChoice {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+  margin-top: 14px;
+}
+#tourChoice button {
+  min-height: 44px;
+}
+#tourSay {
+  color: inherit;
+  font-size: 15px;
+  font-weight: 600;
+}
+#tourSuch {
+  display: grid;
+  gap: 4px;
+  margin: 10px 0 0;
+  padding: 0;
+  list-style: none;
+}
+#tourSuch:empty {
+  display: none;
+}
+#tourNote {
+  margin: 10px 0 0;
+  color: inherit;
+  font-size: 13px;
+}
+#tourNote a {
+  color: inherit;
+}
+#tourNav {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-top: 14px;
+}
+#tourNav small {
+  margin-right: auto;
+  color: inherit;
+}
+#tourNav button {
+  min-height: 36px;
+}
+#tourNav .text {
+  padding-inline: 8px;
+}
+@media (max-width: 767px) {
+  #tourNav button {
+    min-width: 44px;
+    min-height: 44px;
+  }
+}
+@media (prefers-reduced-motion: no-preference) {
+  /* The part to press breathes a little. */
+  #tourLight.press::after {
+    content: "";
+    position: absolute;
+    inset: -8px;
+    border: 3px solid white;
+    border-radius: 18px;
+    animation: tourPress 2.4s ease-in-out infinite;
+  }
+  @keyframes tourPress {
+    50% {
+      opacity: 0;
+    }
+  }
+}
+@media print {
+  dialog#tour {
+    display: none;
+  }
+}
+/* On a phone held sideways the search bar would cover the lit class. */
+@media (max-height: 500px) {
+  :root:has(#tour[open]) :is(#finderBar, aside > #quick) {
+    position: static;
+  }
+}

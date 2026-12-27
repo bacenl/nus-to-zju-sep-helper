@@ -73,19 +73,28 @@ export function backupsFor(
   return found;
 }
 export function openBackups(app) {
-  const { show, esc, course, found, chosen, when, choose } = app;
+  const { show, esc, html, icon, course, chosen, start, find, choose } = app;
   show(`<div id="backups"><h2>Backup for ${esc(course.title)}</h2>
-  <p>If this class is full, these still fit the rest of your week.</p>
-  <ul>${
-    found
-      .map((x, i) => {
-        const on =
-          chosen?.code === x.course.code && chosen.section === x.section;
-        const s = app.sectionsOf(x.course)[x.section];
-        return `<li><div><b>${esc(x.course.title)}</b><span lang="zh">${esc(x.course.zh)}</span><small>${esc([x.why, app.spoken(s), when(s), s.teacher].filter(Boolean).join(" · "))}</small></div><button data-backup="${i}" aria-pressed="${on}">${on ? "✓ Backup" : "Use as backup"}</button></li>`;
-      })
-      .join("") || "<li>Nothing similar fits around the rest of this plan.</li>"
-  }</ul></div>`);
+  <input type="search" aria-label="Search for a backup" placeholder="Search by title, code or NUS module" value="${esc(start)}"><div class="backupList"></div></div>`);
+  const box = document.querySelector("#backups input");
+  let found = [];
+  // Only classes that fit the rest of the week are listed.
+  const draw = () => {
+    found = find(box.value.trim());
+    html(
+      ".backupList",
+      found
+        .map((x, i) => {
+          const c = x.course,
+            s = app.sectionsOf(c)[x.section],
+            on = chosen?.code === c.code && chosen.section === x.section;
+          return `<div class="course"><div><b>${esc(c.title)}</b> <span lang="zh">${esc(c.zh)}</span></div><button class="tool pickIt" data-backup="${i}" aria-pressed="${on}" aria-label="Use ${esc(c.title)} as backup" title="Use as backup">${icon("check")}</button><div class="backupTimes">${app.lines(s)}<small>${app.facts(s)}<span>${esc([s.teacher, x.why].filter(Boolean).join(" · "))}</span></small></div></div>`;
+        })
+        .join("") || "<p>Nothing here fits around the rest of this schedule.</p>",
+    );
+  };
+  box.oninput = draw;
+  draw();
   document.querySelector("#backups").onclick = (e) => {
     const b = e.target.closest("[data-backup]");
     if (b) choose(b.ariaPressed === "true" ? null : found[+b.dataset.backup]);

@@ -73,14 +73,9 @@
       ]
     }
   },
-  "riders": {
-    "student": "For students. Bring your student card.",
-    "spare": "Staff bus. You can board only at its last stop on each campus, and only if seats are left.",
-    "grad": "Graduate students only.",
-    "staff": "Not for exchange students."
-  },
   "notes": [
-    "Staff ride first. On a staff bus, students without a booking code may board only at the last stop on each campus, with a student card, if seats are left. At Zijingang that is the student boarding point (学生开放点) at Fengyu Playground.",
+    "Yes, on all of them, including the staff and graduate buses, and they're free. This is from students' experience.",
+    "At Zijingang, the student boarding point (学生开放点) is at Fengyu Playground. Bring your student card.",
     "Nobody may stand, so a full bus leaves without you. Have a metro or taxi plan for anything important.",
     "Buses marked class days run only when there are classes. Holidays and winter and summer breaks have their own timetables.",
     "Extra class runs of buses 7 and 8 are posted about two days before and are not listed here.",
@@ -160,7 +155,7 @@
     {"bus":"教师9号","days":"weekday","rider":"spare","stops":[["yuquan","17:10"],["zijingang",null]]},
     {"bus":"教师9号","days":"weekday","rider":"spare","stops":[["yuquan","17:37"],["zijingang",null]]},
     {"bus":"教师9号","days":"weekday","rider":"spare","stops":[["yuquan","18:00"],["zijingang",null]]},
-    {"bus":"教师10号","days":"daily","rider":"staff","stops":[["zijingang","22:10"],["yuquan","22:35"],["xixi",null],["hubin",null],["huajiachi","23:05"]],"note":"Staff first. Graduate students living at Huajiachi may use spare seats. ZJU says no other students."},
+    {"bus":"教师10号","days":"daily","rider":"staff","stops":[["zijingang","22:10"],["yuquan","22:35"],["xixi",null],["hubin",null],["huajiachi","23:05"]]},
     {"bus":"教师11号","days":"weekday","rider":"spare","stops":[["huajiachi","07:10"],["yuquan","07:50"],["zijingang","08:30"]]},
     {"bus":"教师11号","days":"weekday","rider":"spare","stops":[["zijingang","09:45"],["huajiachi","10:45"]]},
     {"bus":"教师11号","days":"weekday","rider":"spare","stops":[["huajiachi","12:00"],["zijingang","13:00"]]},

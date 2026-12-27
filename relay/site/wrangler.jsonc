@@ -1,0 +1,27 @@
+{
+  "name": "nus-zju-ask",
+  "pages_build_output_dir": "public",
+  "compatibility_date": "2026-12-01",
+  "durable_objects": {
+    "bindings": [
+      {
+        "name": "LIMITS",
+        "class_name": "Limits",
+        "script_name": "nus-zju-limits",
+      },
+    ],
+  },
+  // DEEPSEEK_KEY is a secret, entered by hand. It never goes in this file.
+  "vars": {
+    // Anything but "on" switches the chat off.
+    "CHAT": "on",
+    "PAGES": "https://bacenl.github.io",
+    "MODEL": "deepseek-flash",
+    "EFFORT": "low",
+    "DAY_LIMIT": "0.5",
+    "MONTH_LIMIT": "2.5",
+    "REQUESTS_PER_STUDENT": "150",
+    "REQUESTS_PER_MINUTE": "20",
+    "MAX_OUTPUT_TOKENS": "6000",
+  },
+}

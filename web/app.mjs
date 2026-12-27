@@ -1,19 +1,52 @@
-import { saving } from "./storage.mjs";
-import { limit, projection, range, roughly, roughTotal } from "./credits.mjs";
-import { openBuilder } from "./builder.mjs";
+import { readSaved, savedNames, saving } from "./storage.mjs";
+import { agreed } from "./first.mjs";
+import {
+  doneBefore,
+  lastWorkedOn,
+  tidyProfile,
+  tidyShades,
+  tidyState,
+} from "./keep.mjs";
+import { askToKeep, keeping } from "./keeppanel.mjs";
+import { allUnits, projection, toUnits } from "./credits.mjs";
+import { openCook } from "./builder.mjs";
+import { cook, lastPeriod } from "./schedule.mjs";
 import { backupsFor, openBackups } from "./backup.mjs";
 import { describe, relink } from "./refresh.mjs";
 import { leadsFor } from "./leads.mjs";
+import { closestFinder } from "./closest.mjs";
+import { matcher } from "./match.mjs";
 import { busFor, tripText, trips } from "./travel.mjs";
-import { openPack } from "./mapping.mjs";
-import { onboarding, summary } from "./onboard.mjs";
-import { degreeCodes, mappingAnswer, nearDepartments } from "./degrees.mjs";
+import {
+  syllabusDocx,
+  syllabusEmail,
+  syllabusHtml,
+  syllabusLines,
+} from "./syllabus.mjs";
+import { allMappings, openHelper, passedFor, passedText } from "./edurec.mjs";
+import { wantedStrip } from "./wanted.mjs";
+import { sharing } from "./sharepanel.mjs";
+import { privacy } from "./privacy.mjs";
+import { drawIcons, icon, icons } from "./icons.mjs";
+import { lookOf, makePaint, recolour } from "./paint.mjs";
+import {
+  degreeOptions,
+  onboarding,
+  places as homes,
+  years,
+} from "./onboard.mjs";
+import {
+  degreeCodes,
+  faculties,
+  mappingAnswer,
+  nearDepartments,
+} from "./degrees.mjs";
+import { quickTour } from "./tour.mjs";
 import { pdfText, Unreadable } from "./pdf.mjs";
 import {
   partOf,
   normalize,
   readRule,
-  begins,
   assess,
   linkVersions,
   ready,
@@ -22,23 +55,28 @@ import {
   plainLanguage,
   closest,
 } from "./requirements.mjs";
+import { modWindow } from "./modinfo.mjs";
 import {
   days,
   terms,
   starts,
   clock,
-  dayRows,
+  timeText,
   usefulness,
+  campusLabels,
   campusNames,
+  campusZh,
+  shadeCampus,
+  roomsAt,
   campusOf,
   cityOf,
-  softHyphens,
   classMatches,
   clash,
   completed,
   matches,
   fitting,
   readCodes,
+  readTranscript,
   findModules,
   correct,
   vocabulary,
@@ -46,8 +84,11 @@ import {
   parseTime,
   termOf,
   holds,
+  withCampusZh,
 } from "./core.mjs";
-import { calendarHtml, openSemester, semester } from "./semesters.mjs";
+import { week, zjuPeriods } from "./week.mjs";
+import { makeSwitcher, optionsFor } from "./switcher.mjs";
+import { openSemester, semester } from "./semesters.mjs";
 import {
   subjectWords,
   audience,
@@ -58,18 +99,26 @@ import {
   englishPart,
   forYear,
 } from "./zju.mjs";
-const $ = (s) => document.querySelector(s);
-// The button in a list that does what this one did before a redraw.
-function twin(was, list) {
+// The open windows, the last on top. What is looked up is looked for there first.
+const stack = [];
+const $ = (s) =>
+  stack.at(-1)?.el.querySelector(s) || document.querySelector(s);
+// The buttons in a list that do the same as this one.
+function alike(was, list) {
   const same = Object.entries(was.dataset).map(([k, v]) => {
     const name = k.replace(/[A-Z]/g, (x) => "-" + x.toLowerCase());
     return `[data-${name}="${CSS.escape(v)}"]`;
   });
-  return (
-    (was.id && list.find((x) => x.id === was.id)) ||
-    (same.length && list.find((x) => x.matches(same.join("")))) ||
-    null
-  );
+  const byId = was.id && list.find((x) => x.id === was.id);
+  if (byId) return [byId];
+  return same.length ? list.filter((x) => x.matches(same.join(""))) : [];
+}
+// Its place among them, noted before a redraw. A course has one block for each class
+// in the week, and they are all alike.
+const nth = (was, list) => alike(was, list).indexOf(was);
+function twin(was, list, n) {
+  const all = alike(was, list);
+  return all[n] || all[0];
 }
 const controls = (box) => [
   ...box.querySelectorAll("button,input,select,summary,a[href]"),
@@ -77,14 +126,16 @@ const controls = (box) => [
 // Redraw part of the page. Whoever works by keyboard stays on the button they
 // pressed, or on the one that took its place.
 function html(where, content) {
-  const box = $(where),
+  const box = where.nodeType ? where : $(where),
     was = document.activeElement,
-    at = was === box ? -1 : controls(box).indexOf(was);
-  box.innerHTML = content;
+    old = was === box ? [] : controls(box),
+    at = old.indexOf(was),
+    n = at < 0 ? 0 : nth(was, old);
+  box.innerHTML = icons(content);
   if (at < 0) return;
   const now = controls(box);
   const next =
-    twin(was, now) ||
+    twin(was, now, n) ||
     now[where === "#matches" ? 0 : Math.min(at, now.length - 1)] ||
     $("#moreBtn");
   next.focus({ preventScroll: true });
@@ -95,32 +146,66 @@ const esc = (s) =>
     .replaceAll("<", "&lt;")
     .replaceAll(">", "&gt;")
     .replaceAll('"', "&quot;");
-const json = async (name) => (await fetch(name + ".json")).json();
+// Files that exist but could not be downloaded. A file that isn't there gives null.
+const unreachable = new Set();
+async function json(name) {
+  for (const wait of [800, 0]) {
+    try {
+      const res = await fetch(name + ".json");
+      if (res.ok) return await res.json();
+      if (res.status < 500 && res.status !== 429) return null;
+    } catch (e) {
+      // The student's own list can be damaged. The shared one still works.
+      if (e instanceof SyntaxError && name.endsWith("local")) return null;
+    }
+    if (wait) await new Promise((done) => setTimeout(done, wait));
+  }
+  unreachable.add(name);
+  return null;
+}
 const saved = new Map();
 const read = (name) => {
   if (!saved.has(name))
-    saved.set(
-      name,
-      json(name).catch(() => null),
-    );
+    saved.set(name, json(name));
   return saved.get(name);
 };
+// The modules to map keep their room while everything loads.
+html(
+  "#wantList",
+  "<li></li>".repeat(completed(localStorage.getItem("targets") || "").length),
+);
 // Start every download at once. Each is awaited where it is needed.
 for (const name of ["pilot", "semesters/index", "config", "nus", "trees"])
   read(name);
 const pilot = await read("pilot");
 const semesters = (await read("semesters/index")) || [];
+// Someone who never chose a semester stays on the one they worked on when the list
+// gets a newer one. Otherwise their schedules would seem to be gone.
+if (!localStorage.getItem("semester")) {
+  const id = lastWorkedOn(savedNames(), (name) => localStorage.getItem(name));
+  if (id) localStorage.setItem("semester", id);
+}
 const opened = await openSemester(
   semesters,
   localStorage.getItem("semester"),
   read,
 );
-const { repo } = (await read("config")) || {};
+const { repo, chat: pageChat } = (await read("config")) || {};
 // A semester nobody has collected yet opens with no courses.
 const data = opened.data || { ...semester(opened.id), courses: [] };
 const nus = (await read("nus")) || { courses: [] };
 const trees = (await read("trees")) || {};
-const bus = await json("bus").catch(() => null);
+const bus = await json("bus");
+// Without the course list the page would open another semester or none at all, and
+// saved schedules would look as if their courses were gone. So stop before that.
+if ([...unreachable].some((x) => !["config", "trees", "bus"].includes(x))) {
+  html(
+    "#results",
+    '<div class="empty" role="alert"><h3>Couldn\'t load the courses</h3><p>Check your internet connection. Everything you saved is still here.</p><button id="again" class="primary">Try again</button></div>',
+  );
+  $("#again").onclick = () => location.reload();
+  throw Error("Couldn't download " + [...unreachable].join(", "));
+}
 const byCode = new Map(
   nus.courses.map((m) => {
     m.rule =
@@ -164,52 +249,50 @@ export const outlinesLoaded = (async () => {
   if (filters.outline) list();
 })();
 const key =
+  // The app's old name. Changing it would lose every saved plan.
   "crossing-" +
   data.year +
   data.semester +
   (data === pilot ? "-pilot" : "-local");
-let state = JSON.parse(
-  localStorage.getItem(key) || '{"picked":{},"notes":{},"maps":{},"times":{}}',
-);
-state.outlines ??= {};
-state.short ??= [];
-// Courses to ask NUS to count as an elective. A chosen module takes their place.
-state.electives ??= [];
-state.locked ??= [];
-state.backups ??= {};
-state.plans ??= [state.picked];
-state.active ??= 0;
-state.names ??= [];
-state.plans.forEach((_, i) => (state.names[i] ||= "Plan " + (i + 1)));
-state.picked = state.plans[state.active];
-state.legacy ??= {};
-for (const [key, arr] of Object.entries(state.maps)) {
-  if (arr.length > 1) {
-    state.legacy[key] = arr;
-    state.maps[key] = [];
+let state = readSaved(key, tidyState);
+// A semester that is over leaves the list. Mappings a student kept there move to
+// the one that opens instead. NUS modules are shared by every semester already.
+{
+  const was = localStorage.getItem("semester"),
+    past = was && was !== opened.id && semester(was);
+  if (past) {
+    const old = readSaved(
+      `crossing-${past.year}${past.semester}-local`,
+      tidyState,
+    );
+    for (const name of ["maps", "progress", "passed"])
+      state[name] = { ...old[name], ...state[name] };
+    const have = new Set(state.mappings.map((x) => JSON.stringify(x)));
+    state.mappings.push(
+      ...old.mappings.filter((x) => !have.has(JSON.stringify(x))),
+    );
+    localStorage.setItem(key, JSON.stringify(state));
+    localStorage.setItem("semester", opened.id);
   }
 }
+let strip;
 let goals = completed(localStorage.getItem("targets") || ""),
   scope = "all";
-function storedProfile() {
-  const saved = JSON.parse(localStorage.getItem("nusProfile") || "{}");
-  saved.current ??= [];
-  // Older versions also kept modules for after the exchange.
-  delete saved.planned;
-  saved.must ??= [];
-  saved.about ??= {};
-  return saved;
-}
+const storedProfile = () => readSaved("nusProfile", tidyProfile);
 let profile = storedProfile();
-state.units ??= {};
-// Courses on screen together never share a colour while there are colours left.
-const hues = new Map(
-  Object.entries(JSON.parse(localStorage.getItem("colours") || "{}"))
-    .map(([code, n]) => [courses.find((c) => c.code === code), n])
-    .filter(([c]) => c),
+// Mods being taken used to have a list of their own. They count as done before exchange.
+function storedDone() {
+  const all = doneBefore(localStorage.getItem("completed"), profile);
+  delete profile.current;
+  return all;
+}
+// Each campus has its own colour, and each course there its own shade. Courses on
+// screen together never share a shade while there are shades left.
+const shadeCount = (campus) =>
+  campus === "zijingang" || campus === "yuquan" ? 8 : 6;
+const shades = new Map(
+  Object.entries(tidyShades(localStorage.getItem("shades"))),
 );
-const priority = (code) =>
-  profile.must.includes(code) ? "Must have" : "Nice to have";
 function orderedTargets() {
   return [...goals].sort(
     (a, b) => +profile.must.includes(b) - +profile.must.includes(a),
@@ -242,7 +325,7 @@ const suits = (c, m) => !/^L[CL]\d/.test(m.code) || forLaw(c);
 // Modules from subjects the student already takes come first.
 const mine = () =>
   new Set(
-    [...done, ...profile.current, ...goals, ...degreeCodes(profile.about)].map(
+    [...done, ...goals, ...degreeCodes(profile.about)].map(
       (x) => x.match(/^[A-Z]+/)[0],
     ),
   );
@@ -285,7 +368,6 @@ function oneEach(list) {
     const named = [
       ...done,
       ...goals,
-      ...profile.current,
       ...Object.values(state.maps).flat(),
     ].includes(m.code);
     if (!kept.has(key) || named) kept.set(key, m);
@@ -319,7 +401,15 @@ function searchFor(q) {
     ? undergraduate.slice(0, 30)
     : oneEach(findModules(nus.courses, q));
 }
-let closestTo;
+let closestTo, likeness, closeCourses;
+// The NUS descriptions come after the first courses are on screen. An older
+// nus.json holds them itself.
+(async () => {
+  const { year, about } = (await read("nusabout")) || {};
+  if (year !== nus.year) return;
+  for (const m of nus.courses) m.description ??= about[m.code];
+  closestTo = likeness = closeCourses = undefined;
+})();
 // Weaker leads for the mapping window, when a title has no full match.
 function leads(c) {
   closestTo ||= closest(nus.courses.filter(mappable));
@@ -397,6 +487,48 @@ function bestMatch(c) {
   const wanted = all.find((m) => goals.includes(m.code));
   return { wanted, m: wanted || suggested(c)[0] || all[0] };
 }
+// How likely a match is: "strong" or "possible".
+const strength = (c, m) =>
+  (likeness ??= matcher(nus.courses.filter(mappable), outline)).strength(c, m);
+const PREREQUISITES = {
+  "Codes met": "met",
+  "No prerequisites listed": "none",
+  "Missing prerequisites": "missing",
+  "Already completed": "completed",
+};
+// The mapping the course card shows, as data for the chat. Null means none was
+// found. plain leaves out everything the student saved. module asks about one
+// NUS module instead of the best one.
+function match(c, { plain = false, module } = {}) {
+  if (plain) {
+    candidates(c);
+    const m =
+      byCode.get(module) || suggestions.get(c.code).find((x) => suits(c, x));
+    if (!m) return null;
+    const { code, title, units } = m;
+    return { code, title, units, how: strength(c, m) };
+  }
+  const chosen = state.maps[c.code]?.[0],
+    code = module || chosen,
+    m = code ? byCode.get(code) || { code } : bestMatch(c).m;
+  if (!m) return null;
+  return {
+    code: m.code,
+    title: m.title || "",
+    units: m.units,
+    how:
+      m.code === chosen
+        ? "chosen"
+        : byCode.has(m.code)
+          ? strength(c, m)
+          : "possible",
+    wanted: goals.includes(m.code),
+    prerequisites:
+      !done.length && (m.rule || m.prerequisite)
+        ? "check"
+        : PREREQUISITES[assess(m, done)] || "check",
+  };
+}
 // A short coloured label. Colour never carries the meaning alone.
 const badge = (kind, text, title = "") =>
   `<span class="badge ${kind}"${title ? ` title="${esc(title)}"` : ""}>${esc(text)}</span>`;
@@ -412,35 +544,49 @@ function fitBadge(m) {
   return badge(
     kind,
     ({ good: "✓ ", bad: "✕ " }[kind] || "") +
-      (status === "Already completed" ? "You passed this" : status),
+      (status === "Already completed" ? "Already done" : status),
   );
 }
-function mappingRow(c) {
+// The NUS module a course is like. Nothing shows when there is none, and the
+// EduRec helper says that NUS decides.
+// The chat passes the match it answered with, so its card says the same.
+function mappingRow(c, always, said) {
   const code = state.maps[c.code]?.[0];
-  const row = (label, m, badges, kind = "") =>
-    `<button class="association ${kind}" data-assoc="${c.i}"><span>${label}</span><strong>${esc(m.code)}${m.title ? " · " + esc(m.title) : ""}</strong>${badges}</button>`;
-  if (code) {
-    const m = byCode.get(code);
-    return row(
-      "Your match",
-      m || { code },
-      badge("warn", "Not approved yet") + (m && done.length ? fitBadge(m) : ""),
-      "mapped",
-    );
-  }
-  const { wanted, m } = bestMatch(c);
-  return m
-    ? row(
-        "Possible match, not approved",
-        m,
-        (wanted ? badge("want", "★ You want this") : "") + fitBadge(m),
-      )
-    : `<button class="association none" data-assoc="${c.i}">+ Find an NUS match</button>`;
+  const { wanted, m: best } = bestMatch(c);
+  const m = code
+    ? byCode.get(code) || { code }
+    : said === undefined
+      ? best
+      : said && (byCode.get(said.code) || said);
+  if (!m)
+    return always
+      ? `<button class="association" data-assoc="${c.i}" title="No NUS module has a similar title. Press to look for one yourself"><span>Mapping:</span>No mapping found</button>`
+      : "";
+  const status = done.length && byCode.has(m.code) ? assess(m, done) : "";
+  return `<button class="association ${code ? "mapped" : ""}" data-assoc="${c.i}" title="${code ? "The NUS module you chose" : "A similar title. You have not chosen it"}"><span>${code ? "✓ " : ""}Mapping:</span><strong>${esc(m.code)}${m.title ? " · " + esc(m.title) : ""}</strong>${!code && said?.how === "possible" ? badge("warn", "Possible", "Only the titles are alike") : !code && said?.how === "close" ? badge("want", "Suggestion", "It teaches something similar. Nobody has approved it") : ""}${!code && wanted === m ? `<span class="badge want">${icon("want")}Want to map</span>` : ""}${status === "Missing prerequisites" ? badge("bad", "✕ Prerequisites") : ""}</button>`;
+}
+// An NUS module as a card. It looks the same in the course window and in the plan.
+function modCard(m, { open, act, note = "" }) {
+  const must = profile.must.includes(m.code);
+  const flag = (name, label) =>
+    `<span class="flag" title="${label}">${icon(name)}<span class="unseen">${label}</span></span>`;
+  return `<div class="modCard" data-mod="${esc(m.code)}"><button class="link" ${open}><b>${esc(m.code)}</b> ${esc(m.title || "")}</button><small>${goals.includes(m.code) ? flag("want", "You want to map this") : ""}${must ? flag("starred", "Must have") : ""}${byCode.has(m.code) ? fitBadge(m) : ""}${note}</small>${act}</div>`;
+}
+const unmapBtn = (c, code) =>
+  `<button class="tool" data-unmap="${c.i}" aria-label="Take out ${esc(code)}" title="Take out">×</button>`;
+// The mapping of a course in the plan. Pressing it opens the full choice.
+function mappingSlot(c) {
+  const code = state.maps[c.code]?.[0],
+    { m } = bestMatch(c),
+    open = `data-assoc="${c.i}"`;
+  return code
+    ? modCard(byCode.get(code) || { code }, { open, act: unmapBtn(c, code) })
+    : `<button class="modCard empty" ${open}><b>Pick a mapping${icon("search")}</b>${m ? `<small>${esc(m.code)} may fit</small>` : ""}</button>`;
 }
 // Who ZJU says a class is for, when that may leave the student out.
 const otherYear = (s) => !forYear(s.audience, profile.about.year);
 function audienceTag(s) {
-  const note = !demo && audience(s.audience);
+  const note = audience(s.audience);
   if (note && otherYear(s))
     return badge(
       "warn",
@@ -455,20 +601,16 @@ function audienceTag(s) {
       )
     : "";
 }
-// Courses in the plan that share a time with the class Add would pick.
-function clashNote(c, free) {
-  if (demo || selected(c)) return "";
-  const s = section(c, free);
-  const hit = courses.filter((x) => selected(x) && clash(section(x), s));
+// Courses in the plan that share a time with this class.
+function clashNote(c, s, leaving = c) {
+  const others = courses.filter((x) => x !== c && x !== leaving && selected(x));
+  const hit = others.filter((x) => clash(section(x), s));
   if (hit.length)
-    return badge(
-      "bad",
-      "✕ Clashes with " + hit.map((x) => x.title).join(", "),
-    );
+    return badge("bad", "✕ Clashes with " + hit.map((x) => x.title).join(", "));
   const trip = stranded(
     c,
     s,
-    courses.filter(selected).map((x) => ({ course: x, section: section(x) })),
+    others.map((x) => ({ course: x, section: section(x) })),
   );
   return trip
     ? badge(
@@ -477,45 +619,129 @@ function clashNote(c, free) {
       )
     : "";
 }
-function card(c) {
+// One class the student can press to put in the plan, with when and who.
+// spareOf is the course this one would stand in for, when choosing for a backup.
+function classRow(c, i, spareOf) {
+  const s = section(c, i),
+    on = !spareOf && selected(c) && picked()[c.code] === i,
+    [icon, does] = spareOf
+      ? ["+", "Use this class as the backup"]
+      : on
+        ? ["✓", "In your schedule. Press to remove"]
+        : selected(c)
+          ? ["⇄", "Switch to this class"]
+          : ["+", "Add this class"];
+  return `<button class="classRow ${on ? "on" : ""}" ${spareOf ? `data-sparetime="${spareOf.i}"` : `data-take="${c.i}"`} data-class="${i}" aria-pressed="${on}" title="${does}"><span class="does"><span aria-hidden="true">${icon}</span><span class="unseen">${does}</span></span>${aboutClass(c, s, spareOf)}</button>`;
+}
+function aboutClass(c, s, spareOf) {
+  const about = [
+    s.own && "Time you added",
+    s.teacher && s.teacher.split(/[;；]/).join(", "),
+  ].filter(Boolean);
+  return `${whenLines(s)}<small>${factsOf(s)}<span class="who">${esc(about.join(" · "))}</span></small>${clashNote(c, s, spareOf)}${audienceTag(s)}`;
+}
+// The other classes of a course in the plan, or of its backup.
+const otherTimes = (c, now, spareOf) =>
+  classOrder(c).filter(
+    (i) => i !== now && !(spareOf === c && i === picked()[c.code]),
+  );
+function changeTime(c, now, spareOf) {
+  const { length } = otherTimes(c, now, spareOf);
+  return length
+    ? `<button class="change" data-change="${(spareOf || c).i}" ${spareOf ? "data-spare" : ""} aria-haspopup="dialog" title="${length} other class ${length === 1 ? "time" : "times"}">Change time (${length})</button>`
+    : "";
+}
+// A window like the one for backups, so nothing on the page moves.
+function openTimes(course, forSpare) {
+  const spare = forSpare && state.backups[course.code],
+    c = spare ? zjuCode.get(spare.code) : course,
+    now = spare ? spare.section : picked()[c.code],
+    spareOf = spare ? course : undefined,
+    rest = otherTimes(c, now, spareOf);
+  show(`<div id="times"><h2>Change time</h2><p><b>${esc(c.title)}</b>${c.zh === c.title ? "" : ` <span lang="zh">${esc(c.zh)}</span>`}</p>
+  <h3>${spare ? "Backup now" : "Your class now"}</h3><div class="classRow on"><span class="does" aria-hidden="true">✓</span>${aboutClass(c, section(c, now), spareOf)}</div>
+  <h3>${rest.length} other ${rest.length === 1 ? "time" : "times"}</h3><div class="timeList">${rest.map((i) => classRow(c, i, spareOf)).join("")}</div></div>`);
+}
+// Courses whose classes are all shown in the list.
+const unfolded = new Set();
+function classRows(c, first) {
+  if (!sectionsOf(c).length) return classRow(c, picked()[c.code] ?? 0);
+  // The chat puts the class it means first, and shows fewer.
+  const chat = first != null,
+    order = classOrder(c);
+  if (chat) order.unshift(...order.splice(order.indexOf(first), 1));
+  // Three fit without a button. Beyond that, two and a button take the same room.
+  const all = unfolded.has(c.code) || order.length < (chat ? 2 : 4);
+  const some = order.slice(0, chat ? 1 : 2);
+  // Folding never hides the class in the plan.
+  if (selected(c) && !some.includes(picked()[c.code]))
+    some[some.length > 1 ? 1 : some.length] = picked()[c.code];
+  return (
+    (all ? order : some).map((i) => classRow(c, i)).join("") +
+    (order.length < (chat ? 2 : 4) || (!all && some.length === order.length)
+      ? ""
+      : `<button class="showMore" data-unfold="${c.i}" aria-expanded="${all}">${all ? "Show fewer classes" : `Show ${order.length - some.length} more ${order.length - some.length === 1 ? "class" : "classes"}`}${icon("down")}</button>`)
+  );
+}
+// A course's name, which opens more about it. The i says so and always follows the
+// last word, also when the name takes two lines.
+// The i comes after the whole name, the Chinese one included.
+const nameOf = (c) => {
+  const both = c.zh !== c.title;
+  const words = (both ? c.zh : c.title).split(" "),
+    last = words.pop();
+  const end = `${esc(words.join(" "))} <span class="last">${esc(last)}${icon("info")}</span>`;
+  return `<button class="link name" data-open="${c.i}" title="Outline, mapping and class times"><span>${both ? esc(c.title) : end}</span>${both ? ` <span lang="zh">${end}</span>` : ""}</button>`;
+};
+// Saving is for later. A must-have stays in every schedule we suggest. They are apart,
+// and neither one ever sets the other.
+function saveButton(c) {
   const saved = state.short.includes(c.code);
-  // Show the class that Add would pick.
-  const s = section(c, selected(c) ? undefined : classFor(c));
-  const more = c.sections.length - 1;
+  return `<button class="save" data-save="${c.i}" aria-pressed="${saved}" title="${saved ? "Saved. Press to remove" : "Save for later"}" aria-label="Save ${esc(c.title)} for later">${icon(saved ? "saved" : "save")}</button>`;
+}
+function mustButton(c) {
+  const held = state.locked.includes(c.code);
+  return `<button class="must" data-hold="${esc(c.code)}" aria-pressed="${held}" aria-label="${esc(c.title)} is a must-have" title="Must have. Every schedule we suggest keeps it">${held ? "★" : "☆"}</button>`;
+}
+// The rest is only for the chat: the class it means, why it suits and places left.
+function card(c, { first, note, left, mapping } = {}) {
   const place = departments[c.department] || c.department;
-  return `<div class="course finderRow ${selected(c) ? "chosen" : ""}"><button class="link" data-open="${c.i}"><span>${esc(c.title)}</span>${c.zh !== c.title ? `<span lang="zh">${esc(c.zh)}</span>` : ""}</button>
- <div class="actions"><button class="star" data-star="${c.i}" aria-pressed="${saved}" title="${saved ? "Remove from saved" : "Save for later"}" aria-label="${saved ? "Unsave" : "Save"} ${esc(c.title)}">${saved ? "★" : "☆"}</button>${toggle(c)}</div>
- <p class="times" title="${esc(when(s))}">${esc(shortWhen(s))}${more > 0 ? ` · <button class="text" data-times="${c.i}">${more} more ${more > 1 ? "classes" : "class"}</button>` : ""}</p>
- <small class="meta"><b>${esc(c.code)}</b> · ${c.credit} ZJU credits, <span title="A rough guess. NUS decides.">about ${range(roughly(c.credit))} NUS units</span>${place ? " · " + esc(place) : ""}</small>
- <div class="badges">${clashNote(c, selected(c) ? undefined : classFor(c))}${audienceTag(s)}${s.meetings.length ? "" : badge("warn", "No time listed", "We can't check this course for clashes.")}${languageTag(c)}${s.term?.length === 1 ? badge("", termName(s.term) + " half only") : ""}${c.requires ? badge("warn", "Has ZJU prerequisites") : ""}</div>
- ${mappingRow(c)}</div>`;
+  return `<div class="course finderRow ${selected(c) ? "chosen" : ""}" data-row="${c.i}">${nameOf(c)}
+ <div class="actions">${saveButton(c)}</div>
+ <small class="meta"><b>${esc(c.code)}</b> · ${c.credit} credits${place ? " · " + esc(place) : ""}</small>
+ ${note ? `<p class="note">${esc(note)}</p>` : ""}${c.requires || left < 6 ? `<div class="badges">${c.requires ? badge("warn", "Has ZJU prerequisites") : ""}${left === 0 ? badge("bad", "✕ Full when last checked") : left < 6 ? badge("warn", left + (left === 1 ? " place left" : " places left")) : ""}</div>` : ""}
+ <div class="classes">${classRows(c, first)}</div>
+ ${mappingRow(c, first != null, mapping)}</div>`;
+}
+// The same card for the chat. It follows the plan, so a class pressed anywhere
+// shows as picked and new clashes are marked. It always says what it maps to.
+const live = new Map();
+export function courseCard(c, first = 0, { note = "", left, mapping } = {}) {
+  const box = document.createElement("div");
+  const draw = () =>
+    html(box, card(c, { first, note, left: left ?? undefined, mapping }));
+  live.set(box, draw);
+  draw();
+  return box;
+}
+function redrawLive() {
+  for (const [box, draw] of live)
+    if (box.isConnected) draw();
+    else live.delete(box);
+}
+// What a course maps to, in words.
+export function mappingText(c, said) {
+  const chosen = state.maps[c.code]?.[0];
+  if (chosen || !said)
+    return chosen ? "Mapping: " + chosen : "No mapping found";
+  return `Mapping: ${said.code}${{ possible: " (possible)", close: " (suggestion)" }[said.how] || ""}`;
 }
 const outline = (c) => state.outlines[c.code] || c.outline || "";
-let done = completed(localStorage.getItem("completed") || ""),
-  term = data.semester[0],
-  demo = false;
-const sampleTimes = [
-  [0, 6],
-  [1, 2],
-  [3, 6],
-  [2, 9],
-  [1, 3],
-  [4, 2],
-  [0, 1],
-  [3, 10],
-];
-let example = Object.fromEntries(courses.slice(0, 4).map((c) => [c.code, 0]));
-const picked = () => (demo ? example : state.picked);
+let done = storedDone(),
+  term = data.semester[0];
+const picked = () => state.picked;
 const selected = (c) => Object.hasOwn(picked(), c.code);
 function section(c, index = picked()[c.code] ?? 0) {
-  if (demo) {
-    const [day, start] = sampleTimes[c.i % sampleTimes.length];
-    return {
-      term: data.semester,
-      meetings: [{ day, start, end: start + 2 }],
-      room: "Example only",
-    };
-  }
   return sectionsOf(c)[index] || { term: data.semester, meetings: [] };
 }
 // Students know when they fly, not ZJU's names for its terms.
@@ -528,42 +754,64 @@ const monthsOf = (x) => {
       : "";
 };
 const semesterDates = monthsOf(data);
+// Terms are always shown in Chinese. The English is for hover and screen readers.
 const termName = (t) => [...t].map((k) => terms[k]).join(" + ");
 // Most students live in Hangzhou, so that is the guess until they say.
 const away = (s) =>
   !!campusOf(s) && cityOf(campusOf(s)) !== cityOf(profile.about.campus);
 const campus = (s) =>
   campusOf(s)
-    ? ` · ${campusNames[campusOf(s)]} campus${away(s) ? ", in another city" : ""}`
+    ? ` · ${campusLabels[campusOf(s)]} campus${away(s) ? ", in another city" : ""}`
     : "";
 const when = (s) =>
   s.meetings
     .map(
       (m) =>
-        `${termOf(m, s) === s.term ? "" : termName(m.term) + " "}${days[m.day]} ${clock(m)} (period ${span(m)}${m.weeks ? ", " + m.weeks + " weeks only" : ""})`,
+        `${termOf(m, s) === s.term ? "" : m.term + " "}${days[m.day]} ${timeText(m)}`,
     )
-    .join(", ") ||
+    .join("; ") ||
   (s.raw && s.raw + " · can't check clashes") ||
   "No time listed, can't check clashes";
-// The same without period numbers and repeated words, for cards.
-const shortWhen = (s) =>
+// The same with one line for each meeting: day, clock, period and place. What all of
+// them share, such as the half and the language, comes once below in factsOf().
+const whenLines = (s) =>
   s.meetings
-    .map(
-      (m) =>
-        `${termOf(m, s) === s.term ? "" : termName(m.term) + " "}${days[m.day]} ${clock(m)}${m.weeks ? ` ${m.weeks} weeks` : ""}`,
-    )
-    .concat(campusOf(s) ? campusNames[campusOf(s)] : [])
-    .concat(campusOf(s) && away(s) ? "in another city" : [])
-    .join(" · ") ||
-  s.raw ||
-  "No time listed";
-const span = (m) => (m.start === m.end ? m.start : m.start + "–" + m.end);
-const toggle = (c) => {
-  const on = selected(c),
-    name = esc(demo ? "example" : planName());
-  return `<button class="toggle ${on ? "added" : ""}" data-toggle="${c.i}" aria-label="${on ? "Remove" : "Add"} ${esc(c.title)} ${on ? "from" : "to"} ${name}">${on ? "✓ Added" : "+ Add"}</button>`;
-};
-const planName = (i = state.active) => state.names[i] || "Plan " + (i + 1);
+    .map((m, i) => {
+      // One day is named once, however many times the class meets on it.
+      const again = s.meetings[i - 1]?.day === m.day;
+      const only = [
+        m.weeks &&
+          `<span title="${m.weeks} weeks"><span lang="zh" aria-hidden="true">${m.weeks === "odd" ? "单周" : "双周"}</span><span class="unseen">${m.weeks} weeks</span></span>`,
+        termOf(m, s) === s.term ? "" : m.term,
+      ].filter(Boolean);
+      const rooms = roomsAt(s, m).join("; "),
+        at = campusOf({ room: rooms || s.room }),
+        zh = campusZh(at);
+      const place = zh
+        ? `<span class="pin" lang="zh" title="${esc([campusLabels[at] + " campus", rooms].filter(Boolean).join(" · "))}">${icon("place")}${zh}<span class="room"> ${esc(
+            rooms
+              .split("; ")
+              .map((x) => x.replace(zh, ""))
+              .join("; "),
+          )}</span></span>`
+        : rooms
+          ? `<span class="pin" lang="zh">${icon("place")}${esc(rooms)}</span>`
+          : "";
+      return `<span class="meet"><b class="${again ? "again" : ""}">${days[m.day]}</b><strong>${clock(m)}</strong>${zjuPeriods(m)}${place}${only.map((x) => `<em>${x}</em>`).join("")}</span>`;
+    })
+    .join("") ||
+  `<span class="meet none">${s.raw ? esc(s.raw) : "No time listed"}${badge("warn", "? Can't check clashes")}</span>`;
+// ZJU repeats the room for every meeting, so each is said once.
+const roomOf = (s) =>
+  [...new Set((s.room || "").split(/[;；]\s*/).filter(Boolean))].join("; ");
+// A class away from the student's city, or one with no listed time, still says where.
+const whereText = (s) =>
+  campusOf(s)
+    ? `<span class="pin" title="${campusLabels[campusOf(s)]} campus">${icon("place")}<span lang="zh">${campusZh(campusOf(s))}</span>${away(s) ? " · another city" : ""}</span>`
+    : "";
+const factsOf = (s) =>
+  `${away(s) || !s.meetings.length ? whereText(s) : ""}<span class="half" lang="zh" title="${termName(s.term)}">${icon("term")}${s.term}<span class="unseen" lang="en"> ${termName(s.term)}</span></span>${spoken(s)}`;
+const planName = (i = state.active) => state.names[i] || "Schedule " + (i + 1);
 // A time the student typed in fills any class that ZJU lists without one. When
 // ZJU lists times, it becomes one more class to choose, so ZJU's own stay as they are.
 const listsTimes = (c) => c.sections.some((s) => s.meetings.length);
@@ -593,29 +841,34 @@ const sectionsOf = (c) => {
 };
 // The class to offer first: one that fits the plan, then the filters in use, then
 // the campus the student lives on.
-function classFor(c) {
+function classScores(c) {
   const open = openClasses(c);
   const home = profile.about.campus;
-  const scores = sectionsOf(c).map(
+  return sectionsOf(c).map(
     (s, i) =>
       // A class meant for other students comes last, even when it fits.
       (({ closed: -8, ask: -1.5 })[audience(s.audience)?.level] || 0) +
       (open.includes(i) ? 4 : 0) +
       // A class they can't follow is worse than a clash, which is easy to see.
       (classMatches(s, filters) ? 5 : 0) +
-      (littleChinese() && !unmarked([s]) ? 5 : 0) +
+      (unmarked([s]) ? 0 : 1) +
       (home && campusOf(s) === home ? 1 : 0) -
       (away(s) ? 8 : 0),
   );
-  return Math.max(0, scores.indexOf(Math.max(...scores)));
 }
+function classOrder(c) {
+  const scores = classScores(c);
+  return [...scores.keys()].sort((a, b) => scores[b] - scores[a] || a - b);
+}
+const classFor = (c) => classOrder(c)[0] ?? 0;
 // Classes of this course that do not clash with the rest of the current plan.
 const zjuCode = new Map(courses.map((c) => [c.code, c]));
-// A newer course list may have moved the classes this student saved.
-{
+// A newer course list may have moved the classes this student saved. An empty list
+// says nothing about them.
+if (courses.length) {
   const news = relink(state, zjuCode);
   state.news = [
-    ...(state.news || []).filter((x) => !news.some((n) => n.code === x.code)),
+    ...state.news.filter((x) => !news.some((n) => n.code === x.code)),
     ...news,
   ];
   if (news.length) {
@@ -627,7 +880,7 @@ const zjuCode = new Map(courses.map((c) => [c.code, c]));
 const noHaining = () =>
   courses.some((c) => c.sections.some((s) => /海宁/.test(s.room || "")))
     ? ""
-    : 'This list has no Haining classes. Haining is another city, so ask your exchange coordinator for its course list. <button class="text" data-guide-ask="haining">Haining or Hangzhou?</button>';
+    : 'This list has no Haining 海宁 classes. Haining is another city, so ask your exchange coordinator for its course list. <button class="text" data-guide-ask="haining">Haining or Hangzhou?</button>';
 // What a student living outside Hangzhou should know about this list.
 function outside() {
   if (profile.about.campus === "haining") return noHaining();
@@ -635,7 +888,7 @@ function outside() {
     c.sections.some((s) => campusOf(s) === "zhoushan"),
   ).length;
   return profile.about.campus === "zhoushan"
-    ? `Only ${n} courses here have classes at Zhoushan. The rest are in other cities. <button class="text" data-campus="zhoushan">See the ${n} at Zhoushan</button>`
+    ? `Only ${n} courses here have classes at Zhoushan 舟山. The rest are in other cities. <button class="text" data-campus="zhoushan">See the ${n} at Zhoushan</button>`
     : "";
 }
 // Does a course have a class on the campus the student lives on?
@@ -676,36 +929,61 @@ function openClasses(c, plan = state.picked) {
   ).filter((i) => !stranded(c, all[i], picks));
 }
 function save() {
+  if (real) return render();
   state.marks = describe(state, zjuCode);
-  try {
-    localStorage.setItem(key, JSON.stringify(state));
-    localStorage.setItem("completed", done.join(" "));
-    localStorage.setItem("targets", goals.join(" "));
-    localStorage.setItem("nusProfile", JSON.stringify(profile));
-  } catch {
-    saving.works = false;
-  }
+  localStorage.setItem(key, JSON.stringify(state));
+  localStorage.setItem("completed", done.join(" "));
+  localStorage.setItem("targets", goals.join(" "));
+  localStorage.setItem("nusProfile", JSON.stringify(profile));
+  seen = stored();
   render();
+  if (Object.keys(state.picked).length) askToKeep();
 }
+const shared = [key, "completed", "targets", "nusProfile"];
+const stored = () => shared.map((name) => localStorage.getItem(name)).join("\n");
+let seen = stored();
 // Another tab saved. Take its changes in, or this tab's next save would undo them.
 // This tab stays on the plan it shows, so two tabs can compare two plans.
 window.addEventListener("storage", (e) => {
-  if (![key, "completed", "targets", "nusProfile"].includes(e.key)) return;
-  const stored = JSON.parse(localStorage.getItem(key) || "null");
-  if (!stored) return;
-  const here = stored.names.indexOf(planName());
-  state = stored;
-  if (here >= 0) state.active = here;
-  state.picked = state.plans[state.active];
-  done = completed(localStorage.getItem("completed") || "");
+  if (shared.includes(e.key)) catchUp();
+});
+// A tab the browser had put to sleep hears nothing, so it looks when it is back.
+for (const [where, name] of [
+  [window, "pageshow"],
+  [document, "visibilitychange"],
+])
+  where.addEventListener(name, () => {
+    if (!document.hidden && stored() !== seen) catchUp();
+  });
+function catchUp() {
+  if (real) real.changed = true;
+  else takeStored();
+}
+function takeStored() {
+  seen = stored();
+  try {
+    // Nothing yet when the other tab has another semester open.
+    const text = localStorage.getItem(key);
+    if (text) {
+      const next = tidyState(JSON.parse(text)),
+        here = next.names.indexOf(planName());
+      state = next;
+      if (here >= 0) state.active = here;
+      state.picked = state.plans[state.active];
+    }
+  } catch {
+    // What this tab holds is better than something damaged.
+  }
   goals = completed(localStorage.getItem("targets") || "");
   profile = storedProfile();
+  done = storedDone();
   // An undo from before that change would wipe it out.
   $("#toast")?.remove();
   render();
-});
+}
 // Runs a change that takes something away, then offers to put it back.
 function undoable(message, change) {
+  paint.close();
   const before = JSON.stringify([state, done, goals, profile]);
   change();
   toast(message, () => {
@@ -717,13 +995,22 @@ function undoable(message, change) {
     if ($("#moduleList")) editProfile(openList, openFrame);
   });
 }
+// The student's own work while the quick tour or a rehearsal borrows the page,
+// otherwise nothing.
+let real = null;
 let toastTimer;
 // Say once that adding is not enrolling, wherever the first course is added.
 function tellPlanOnly() {
-  if (demo || localStorage.getItem("toldPlanOnly")) return;
+  // The note at the bottom of a computer screen already says it.
+  if (
+    real ||
+    localStorage.getItem("toldPlanOnly") ||
+    $("#planOnly").checkVisibility()
+  )
+    return;
   localStorage.setItem("toldPlanOnly", "1");
   toast(
-    `Added to ${planName()}. This is only a plan. You still enrol on ZJU's own site.`,
+    `Added to ${planName()}. It's only a draft. You still enrol on ZJU's own site.`,
   );
 }
 function toast(message, undo) {
@@ -744,7 +1031,7 @@ function toast(message, undo) {
   // Behind an open window nothing can be pressed, so show it inside.
   (modal.open ? modal : document.body).append(box);
   clearTimeout(toastTimer);
-  toastTimer = setTimeout(() => box.remove(), undo ? 15000 : 12000);
+  toastTimer = setTimeout(() => box.remove(), undo ? 15000 : 7000);
 }
 // Every finder filter. The AI chat can call search() with the same names.
 const noFilters = {
@@ -763,7 +1050,13 @@ const noFilters = {
   wanted: false,
 };
 // A reload in the same tab keeps the search and filters.
-const looked = JSON.parse(sessionStorage.getItem("looked") || "{}");
+const looked = (() => {
+  try {
+    return JSON.parse(sessionStorage.getItem("looked")) || {};
+  } catch {
+    return {};
+  }
+})();
 let filters = { ...noFilters, ...looked.filters },
   shown = 40;
 // ZJU courses to compare with an NUS module, in the student's own field first.
@@ -817,7 +1110,10 @@ function search({ text = "", scope = "all", ...f } = {}) {
     if (f.fits && !openClasses(c).length) return false;
     if (f.wanted && !wantedMatch(c)) return false;
     return (
-      scope !== "ready" || state.maps[c.code]?.length || suggested(c).length
+      scope !== "ready" ||
+      state.maps[c.code]?.length ||
+      suggested(c).length ||
+      wantedMatch(c)
     );
   });
   // Modules the student asked for come first among possible matches, then titles
@@ -857,7 +1153,7 @@ function search({ text = "", scope = "all", ...f } = {}) {
         (module && zjuFor(module).includes(c)
           ? 40 - 4 * zjuFor(module).indexOf(c)
           : 0) +
-        usefulness(c, sectionsOf(c), profile.about.chinese === "class") +
+        usefulness(c, sectionsOf(c), false) +
         (home && sectionsOf(c).some((s) => campusOf(s) === home) ? 1.5 : 0) +
         // The student's own subject, then general courses anyone can follow.
         (close(c) ? 3 : c.type === "通识" ? 1 : 0) -
@@ -886,7 +1182,10 @@ const kind = (value) =>
     .join(" · ");
 // ZJU says 全外文, wholly in a foreign language. Outside language departments that
 // is normally English, but ZJU does not say which, so we say so on hover.
-const languages = { 全外文: "Mostly in English", 双语: "Bilingual" };
+const languages = {
+  全外文: "全外文 · Foreign language",
+  双语: "双语 · Bilingual",
+};
 const languageNote = {
   全外文:
     "ZJU marks a class as taught in a foreign language. This is usually English. Check with the department.",
@@ -897,30 +1196,12 @@ const unmarked = (sections) =>
   !sections.some((s) =>
     Object.keys(languages).some((k) => s.teachingMode?.includes(k)),
   );
-// The teaching language of one class in words, or nothing worth saying.
-const spoken = (s) =>
-  languages[Object.keys(languages).find((k) => s.teachingMode?.includes(k))] ||
-  "Probably in Chinese";
-const littleChinese = () => ["none", "basic"].includes(profile.about.chinese);
-function languageTag(c) {
-  const v = Object.keys(languages).find((k) =>
-    c.sections.some((s) => s.teachingMode?.includes(k)),
-  );
-  // ZJU leaves most classes unmarked, which students read as an oversight here.
-  if (!v)
-    return !demo && c.sections.length
-      ? badge(
-          "",
-          "Probably in Chinese",
-          "ZJU marks classes taught in English or bilingually. This one has no mark, so expect Chinese and check with the department.",
-        )
-      : "";
-  const all = c.sections.every((s) => s.teachingMode?.includes(v));
-  return badge(
-    v === "双语" ? "info" : "good",
-    `${all ? "" : "Some classes "}${v === "全外文" && c.department?.includes("外国语") ? "in a foreign language" : all ? languages[v] : languages[v].toLowerCase().replace("english", "English")}`,
-    languageNote[v],
-  );
+// ZJU's own mark for the teaching language. A class without one shows nothing.
+function spoken(s) {
+  const v = Object.keys(languages).find((k) => s.teachingMode?.includes(k));
+  return v
+    ? `<span class="badge ${v === "双语" ? "info" : "good"}" lang="zh" title="${esc(languageNote[v])}">${v}</span>`
+    : "";
 }
 const choices = {
   department: [
@@ -950,22 +1231,22 @@ const choices = {
       ({ "0-2": "Under 2", "2-3": "2 to 2.5", "3-99": "3 or more" })[v] +
       " ZJU credits",
   ],
-  term: ["Any term", (v) => (v.length > 1 ? "All of " : "Only ") + termName(v)],
-  campus: ["Any campus", (v) => campusNames[v] + " campus"],
+  term: ["Any term", (v) => (v.length > 1 ? "All of " : "Only ") + v],
+  campus: ["Any campus", (v) => campusLabels[v] + " campus"],
   type: ["Any course type", kind],
   language: [
     "Any language",
-    (v) => (v === "either" ? "English or bilingual" : languages[v]),
+    (v) => (v === "either" ? "全外文 or 双语" : languages[v]),
   ],
 };
 const switches = {
-  fits: "Fits my timetable",
+  fits: "Fits my schedule",
   free: "No ZJU prerequisites",
   timed: "Has class times",
   outline: "Has a course outline",
   wanted: "Matches a module I want",
 };
-// One press each, beside the search box. The rest are behind the Filters button.
+// One press each, beside the search box. The rest are behind More filters.
 const quick = {
   fits: [true, () => switches.fits],
   language: ["either", () => choices.language[1]("either")],
@@ -1023,15 +1304,15 @@ function buildFilters() {
   };
   html(
     "#quickFilters",
-    `<button id="moreBtn" aria-expanded="${!$("#filterBox").hidden}" aria-controls="filterBox"></button>${Object.entries(
-      quick,
-    )
+    `<div class="quicks">${Object.entries(quick)
       .filter(([k, [v]]) => k === "fits" || options[k].includes(v))
       .map(
         ([k, [, label]]) =>
           `<button data-quick="${k}" aria-pressed="false">${esc(label())}</button>`,
       )
-      .join("")}`,
+      .join(
+        "",
+      )}</div><button id="moreBtn" aria-expanded="${!$("#filterBox").hidden}" aria-controls="filterBox"></button>`,
   );
   html(
     "#filterBox",
@@ -1039,7 +1320,7 @@ function buildFilters() {
     ${options.department.length > 1 ? '<label>Department<input id="deptSearch" type="search" placeholder="Type to find a department" autocomplete="off"></label><div id="deptList" role="group" aria-label="Departments"></div>' : ""}
     <div class="filterGrid">${["language", "campus", "day", "time", "credits", "term", "type"].map(select).join("")}</div>
     <div class="chips">${["free", "timed", "outline", "wanted"].map((k) => `<button data-switch="${k}" aria-pressed="false">${switches[k]}</button>`).join("")}</div>
-    <div class="filterEnd"><button id="showResults" class="primary"></button></div>`,
+    <div class="filterEnd"><button id="showResults" class="primary" data-shut></button></div>`,
   );
   $("#moreBtn").onclick = () => openFilters($("#filterBox").hidden);
   $("#showResults").onclick = () => openFilters(false);
@@ -1183,7 +1464,7 @@ function fromSentence(text) {
       ? `<button data-meant>Show ${best.n.toLocaleString("en")} for ${esc(label.join(" · "))}</button>`
       : "") +
     (days_
-      ? `<p>To keep ${days_} free, pick courses you like, then press <b>Build plans for me</b>.</p>`
+      ? `<p>To keep ${days_} free, pick courses you like, then press <b>Cook schedules</b>.</p>`
       : "")
   );
 }
@@ -1202,7 +1483,7 @@ function nothing(text, filtered) {
   if (scope === "short" && text && state.short.length)
     return `<div class="empty"><p>No saved course matches “${esc(text.trim())}”.</p><button data-wipe>Clear the search</button></div>`;
   if (scope === "ready" && text && elsewhere)
-    return `<div class="empty"><p>No “${esc(text.trim())}” course matches an NUS module you can take now.</p><button data-scope="all">See ${elsewhere.toLocaleString("en")} in All courses</button></div>`;
+    return `<div class="empty"><p>No “${esc(text.trim())}” course matches an NUS module you want or can take now.</p><button data-scope="all">See ${elsewhere.toLocaleString("en")} in All courses</button></div>`;
   let sentence = fromSentence(text);
   // Nothing in it names a course, so offer some that suit anyone.
   if (words.length > 3 && !meant && search({ department: "general" }).length)
@@ -1244,19 +1525,26 @@ function nothing(text, filtered) {
           : "<p>Try a shorter word, or an NUS module code.</p>"
   }${
     scope === "ready" && !text
-      ? `<p>A course with no NUS match may still <button class="text" data-guide-ask="mapping-elective">count as an elective</button>. <button class="text" data-guide-ask="${mappingAnswer(profile.about)}">See the rules for you</button></p>`
+      ? `<p>A course with no mapping may still <button class="text" data-guide-ask="mapping-elective">count as an elective</button>. <button class="text" data-guide-ask="${mappingAnswer(profile.about)}">See the rules for you</button></p>`
       : ""
   }</div>`;
 }
 function list() {
+  redrawLive();
   const text = $("#search").value;
-  sessionStorage.setItem("looked", JSON.stringify({ filters, text }));
+  if (!real)
+    sessionStorage.setItem("looked", JSON.stringify({ filters, text }));
   document
     .querySelectorAll("[data-scope]")
     .forEach((b) => b.setAttribute("aria-pressed", scope === b.dataset.scope));
-  $('[data-scope="short"]').textContent = state.short.length
-    ? "Saved (" + state.short.length + ")"
-    : "Saved";
+  html(
+    '[data-scope="short"]',
+    icon("save") +
+      (state.short.length ? `Saved (${state.short.length})` : "Saved"),
+  );
+  // The course window follows a press of its own bookmark or star.
+  for (const keeps of document.querySelectorAll("dialog .keeps"))
+    html(keeps.lastElementChild, keepsOf(courses[keeps.dataset.of]));
   document
     .querySelectorAll("[data-switch]")
     .forEach((b) => b.setAttribute("aria-pressed", filters[b.dataset.switch]));
@@ -1291,8 +1579,10 @@ function list() {
   }
   // The one-press filters show on their own buttons, so chips are for the rest.
   const chips = active.filter((k) => filters[k] !== quick[k]?.[0]);
-  $("#moreBtn").textContent =
-    "Filters" + (chips.length ? ` (${chips.length})` : "");
+  html(
+    "#moreBtn",
+    `More filters${chips.length ? ` (${chips.length})` : ""} ${icon("filter")}`,
+  );
   $("#showResults").textContent = items.length
     ? `Show ${items.length.toLocaleString("en")} ${items.length === 1 ? "course" : "courses"}`
     : "No courses match";
@@ -1317,31 +1607,30 @@ function list() {
       Object.hasOwn(state.picked, c.code) &&
       !sectionsOf(c)[state.picked[c.code]]?.meetings.length,
   ).length;
-  html(
-    "#hint",
+  const hint = (
     (scope === "ready"
       ? done.length
-        ? "ZJU courses with a title like an NUS module you can take. NUS makes the final decision."
+        ? "ZJU courses with a title like an NUS module you want or can take."
         : 'These match by title only. <button class="text" data-profile="done">Add your NUS modules</button> to check prerequisites.'
       : scope === "short" && !state.short.length
-        ? "Press ☆ on a course to save it for later. Saving does not add it to a plan."
+        ? `Press ${icon("save")} on a course to save it for later. Saving does not add it to a schedule.`
         : "") +
-      (filters.wanted && !goals.length
-        ? ' <button class="text" data-profile="goals">Add the modules you want to map</button> first.'
-        : "") +
-      (byCode.has(text.trim().toUpperCase()) && items.length
-        ? ` Courses closest to ${esc(byCode.get(text.trim().toUpperCase()).title)}. Compare the outlines before you choose one.`
-        : "") +
-      (untimed
-        ? ` ${untimed.toLocaleString("en")} ${untimed > 1 ? "courses have" : "course has"} no listed time and ${untimed > 1 ? "are" : "is"} hidden.`
-        : "") +
-      (filters.fits && unchecked
-        ? ` ${unchecked} in your plan ${unchecked > 1 ? "have" : "has"} no time, so we can't check for clashes with ${unchecked > 1 ? "them" : "it"}.`
-        : "") +
-      (filters.language
-        ? " ZJU often leaves the language blank. Ask the department to be sure."
-        : ""),
-  );
+    (filters.wanted && !goals.length
+      ? ' <button class="text" data-profile="goals">Add the modules you want to map</button> first.'
+      : "") +
+    (byCode.has(text.trim().toUpperCase()) && items.length
+      ? ` Courses closest to ${esc(byCode.get(text.trim().toUpperCase()).title)}. Compare the outlines before you choose one.`
+      : "") +
+    (untimed
+      ? ` ${untimed.toLocaleString("en")} ${untimed > 1 ? "courses have" : "course has"} no listed time and ${untimed > 1 ? "are" : "is"} hidden.`
+      : "") +
+    (filters.fits && unchecked
+      ? ` ${unchecked} in your schedule ${unchecked > 1 ? "have" : "has"} no time, so we can't check for clashes with ${unchecked > 1 ? "them" : "it"}.`
+      : "") +
+    (filters.language
+      ? " ZJU often leaves the language blank. Ask the department to be sure."
+      : "")
+  ).trim();
   html(
     "#active",
     chips
@@ -1359,12 +1648,11 @@ function list() {
       : /hai\s?ning|海宁/i.test(text)
         ? noHaining()
         : outside();
-  $("#partial").hidden = data !== pilot && !missing;
-  html(
-    "#partial",
-    missing ||
-      `This is a small sample of ${courses.length} ZJU courses, so most departments are missing.`,
-  );
+  const partial =
+    data !== pilot && !missing
+      ? ""
+      : missing ||
+        `This is a small sample of ${courses.length} ZJU courses, so most departments are missing.`;
   $("#count").textContent =
     items.length.toLocaleString("en") +
     (items.length === 1 ? " course" : " courses");
@@ -1378,60 +1666,121 @@ function list() {
     items.length <= shown
       ? search({ text, scope }).length - items.length
       : 0;
+  // Only cards near the screen are drawn, and a new card has a guessed height until
+  // then. Keeping the old heights keeps the student's place in the list. A card that
+  // now says something else is drawn at once, so its new height is known.
+  const old = new Map(
+    [...document.querySelectorAll("#results [data-row]")].map((row) => [
+      row.dataset.row,
+      { height: row.getBoundingClientRect().height, text: row.textContent },
+    ]),
+  );
   html(
     "#results",
-    (meantText
-      ? `<p class="hiddenMatches respelled">Nothing says “${esc(text.trim())}”. These match <b>${esc(meantText)}</b>.</p>`
-      : everywhere.length
-        ? `<p class="hiddenMatches respelled">Nothing ${esc(choices.department[1]("near").replace("Close", "close"))} matches “${esc(text.trim())}”. These are from all departments.</p>`
-        : "") +
+    // Notes scroll with the courses, so a search never moves the page.
+    (partial ? `<p id="partial">${partial}</p>` : "") +
+      (hint ? `<p id="hint">${hint}</p>` : "") +
+      (meantText
+        ? `<p class="hiddenMatches respelled">Nothing says “${esc(text.trim())}”. These match <b>${esc(meantText)}</b>.</p>`
+        : everywhere.length
+          ? `<p class="hiddenMatches respelled">Nothing ${esc(choices.department[1]("near").replace("Close", "close"))} matches “${esc(text.trim())}”. These are from all departments.</p>`
+          : "") +
       items.slice(0, shown).map(card).join("") +
       (filteredOut > 0
         ? `<p class="hiddenMatches">Your filters hide ${filteredOut.toLocaleString("en")} more for “${esc(text.trim())}”. <button class="text" data-clear="all">Show them</button></p>`
         : "") +
       (items.length > shown
-        ? `<button id="more">Show more (${(items.length - shown).toLocaleString("en")} left)</button>`
-        : "") || empty,
+        ? `<button id="more" class="showMore">Show more courses (${(items.length - shown).toLocaleString("en")} left)${icon("down")}</button>`
+        : "") +
+      // The line above already says how to save the first course.
+      (scope === "short" && !state.short.length ? "" : empty),
   );
+  for (const row of document.querySelectorAll("#results [data-row]"))
+    if (old.has(row.dataset.row)) {
+      const { height, text } = old.get(row.dataset.row);
+      if (text !== row.textContent) row.style.contentVisibility = "visible";
+      // Without the card's own padding and border, 14 px and 1 px on each side.
+      else row.style.containIntrinsicHeight = `auto ${height - 30}px`;
+    }
   if (!courses.length)
     html(
       "#results",
       `<div class="empty"><h3>No ZJU courses for ${esc(semester(opened.id).name)} yet</h3><p>Nobody has added them. One student with a ZJU login can collect them for everyone. The steps are in ${repo ? `<a href="https://github.com/${esc(repo)}/blob/main/docs/semesters.md" target="_blank" rel="noopener">the semester guide</a>` : "<b>docs/semesters.md</b>, which comes with the app"}.</p><p>Until then you can add your NUS modules, or choose another semester at the top.</p></div>`,
     );
   if ($("#more"))
-    $("#more").onclick = () => {
+    $("#more").onclick = (e) => {
+      // The browser keeps a focused button in place, which would skip the new cards.
+      e.currentTarget.blur();
+      const first = shown;
       shown += 40;
       list();
+      document
+        .querySelectorAll("#results [data-row]")
+        [first]?.querySelector("button")
+        .focus({ preventScroll: true });
     };
 }
-function render() {
+const troubles = {
+  copy: "Some of your saved work was damaged, so this is the last good copy. Check that nothing is missing.",
+  empty:
+    "Some of your saved work was damaged and couldn't be opened. If you have a backup, open it in My profile.",
+};
+// What was just pressed in the course list. Adding a class can put a clash on cards
+// above it, which must not push it away from the student's finger.
+let pressed;
+document.addEventListener(
+  "click",
+  (e) => {
+    const list = $("#results"),
+      row = e.target.closest("#results [data-row]");
+    pressed = row && {
+      row: row.dataset.row,
+      class: e.target.closest(".classRow")?.dataset.class,
+    };
+    // Undo is pressed outside the list, so what the student sees first stays.
+    if (!row && e.target.closest("#toast")) {
+      const from = Math.max(0, list.getBoundingClientRect().top);
+      const first = [...list.querySelectorAll("[data-row]")].find(
+        (x) => x.getBoundingClientRect().bottom > from,
+      );
+      pressed = first && { row: first.dataset.row };
+    }
+    setTimeout(() => (pressed = null));
+  },
+  true,
+);
+function whereIs(it) {
+  const card = it && $(`#results [data-row="${it.row}"]`);
+  const at = card?.querySelector(`.classRow[data-class="${it.class}"]`) || card;
+  return at?.checkVisibility() ? at.getBoundingClientRect().top : null;
+}
+const render = () => inPlace(draw);
+function inPlace(change) {
+  const it = pressed,
+    before = whereIs(it);
+  change();
+  const moved = before === null ? 0 : (whereIs(it) ?? before) - before;
+  if (moved) (small.matches ? window : $("#results")).scrollBy(0, moved);
+}
+function draw() {
   list();
   html(
     "#plan",
     state.plans
       .map(
         (plan, i) =>
-          `<button data-plan="${i}" aria-pressed="${i === state.active}" ${demo ? "disabled" : ""}>${esc(planName(i))} <small>(${Object.keys(plan).length})</small></button>`,
+          `<span class="tab"><button data-plan="${i}" aria-pressed="${i === state.active}" title="${esc(planName(i))}"><span>${esc(planName(i))}</span> <small>(${Object.keys(plan).length})</small></button><button class="gear" data-gear="${i}" aria-haspopup="true" aria-controls="planMenu" aria-label="Settings for ${esc(planName(i))}" title="Rename, copy, share or delete">${icon("gear")}</button></span>`,
       )
       .join(""),
   );
-  // With many plans the row slides, so keep the open one in sight.
-  const tab = $('#plan [aria-pressed="true"]');
-  $("#plan").scrollLeft = tab.offsetLeft - $("#plan").offsetLeft - 12;
-  $("#build").disabled = demo || !courses.length;
-  for (const id of ["#copy", "#share", "#newPlan", "#editPlan"])
-    $(id).disabled = demo;
-  $("#dropPlan").disabled = demo || state.plans.length < 2;
-  $("#dropPlan").title = state.plans.length < 2 ? "This is your only plan" : "";
-  $("#dropPlan span").textContent = "Delete " + planName();
-  $("#historyBtn").textContent =
-    "My NUS modules" + (done.length ? " (" + done.length + ")" : "");
+  $("#build").disabled = !courses.length;
+  $("#dropPlan").disabled = state.plans.length < 2;
+  $("#dropPlan").title =
+    state.plans.length < 2 ? "This is your only schedule" : "";
+  $("#year").textContent = semesterDates || data.year;
   const all = courses.filter(selected),
     active = all.filter((c) => section(c).term.includes(term)),
     unknown = all.filter((c) => !section(c).meetings.length);
-  $("#year").textContent = semesterDates
-    ? `${semesterDates} · ${termName(data.semester)}`
-    : data.year + "   /   " + termName(data.semester);
   // Once a plan differs between the halves, say how many classes each one has.
   const inTerm = (t) => all.filter((c) => section(c).term.includes(t)).length;
   const halves = [...data.semester].map(inTerm);
@@ -1442,14 +1791,11 @@ function render() {
     [...data.semester]
       .map(
         (t) =>
-          `<button data-term="${t}" aria-pressed="${term === t}">${terms[t]}${count(t)}</button>`,
+          `<button data-term="${t}" title="${terms[t]}" aria-pressed="${term === t}"><span lang="zh">${t}</span><span class="unseen"> ${terms[t]}</span>${count(t)}</button>`,
       )
       .join(""),
   );
-  $('#views [data-view="week"]').textContent = "My plan (" + all.length + ")";
-  // The example helps before the first course. After that it is only in the way.
-  $("#sample").hidden = !courses.length || (!demo && all.length > 0);
-  $("#sample").textContent = demo ? "Back to my plan" : "See an example";
+  $('#views [data-view="week"]').textContent = "Schedule (" + all.length + ")";
   $("#stats").textContent =
     all.length +
     (all.length === 1 ? " course   ·   " : " courses   ·   ") +
@@ -1457,21 +1803,20 @@ function render() {
     " ZJU credits" +
     (unknown.length ? "   ·   " + unknown.length + " without a time" : "");
   renderOverview(all);
-  for (const c of hues.keys())
-    if (!all.includes(c) && !state.plans.some((p) => Object.hasOwn(p, c.code)))
-      hues.delete(c);
+  (strip ||= makeStrip()).draw();
+  for (const key of shades.keys())
+    if (!state.plans.some((p) => Object.hasOwn(p, key.split(" ")[0])))
+      shades.delete(key);
   $("main section").classList.toggle("noPicks", !all.length);
+  $("#showHelp").hidden = !hideHelp || all.length > 0;
   // Serious ones always show. The rest fold away once there are several.
   const minor = [];
   let warnings = saving.works
     ? []
     : [
-        "This browser isn't saving your work. Keep this tab open, and press Edit plan, then Share, to keep a copy of your plan.",
+        "This browser isn't saving your work. Keep this tab open, and press Save a backup in My profile to keep a copy.",
       ];
-  if (demo)
-    warnings.push(
-      "This is an example with made-up times. Your own plan is unchanged.",
-    );
+  if (saving.trouble) warnings.push(troubles[saving.trouble]);
   // Both halves are checked, so a clash in the hidden one is not missed.
   const during = (c, t) => ({
     term: section(c).term.includes(t) ? t : "",
@@ -1486,35 +1831,28 @@ function render() {
       );
       if (when.length)
         warnings.push(
-          `${c.title} and ${b.title} clash in ${when.map((t) => terms[t]).join(" and ")}.`,
+          `${c.title}${isHidden(c) ? " (hidden)" : ""} and ${b.title}${isHidden(b) ? " (hidden)" : ""} clash in ${when.join(" and ")}.`,
         );
     }
-  if (!demo && unknown.length)
+  if (unknown.length)
     warnings.push(
       `ZJU lists no time for ${unknown.map((c) => c.title).join(", ")}. We can't check ${unknown.length > 1 ? "them" : "it"} for clashes.`,
     );
-  if (!demo)
-    for (const c of all) {
-      const note = audience(section(c).audience);
-      if (note?.level === "closed")
-        warnings.push(
-          `ZJU may not let you take ${c.title}. The class is marked “${note.text}”.`,
-        );
-      else if (note && otherYear(section(c)))
-        minor.push(
-          `${c.title} is marked “${note.text}”, and you're in ${profile.about.year}. Ask the department before you count on it.`,
-        );
-    }
+  for (const c of all) {
+    const note = audience(section(c).audience);
+    if (note?.level === "closed")
+      warnings.push(
+        `ZJU may not let you take ${c.title}. The class is marked “${note.text}”.`,
+      );
+    else if (note && otherYear(section(c)))
+      minor.push(
+        `${c.title} is marked “${note.text}”, and you're in ${profile.about.year}. Ask the department before you count on it.`,
+      );
+  }
   const far = all.filter((c) => away(section(c)));
-  if (!demo && far.length)
+  if (far.length)
     warnings.push(
-      `In another city: ${far.map((c) => `${c.title} (${cityOf(campusOf(section(c)))})`).join(", ")}. ${campusNames[profile.about.campus] ? `You said you will live in ${cityOf(profile.about.campus)}.` : "Most ZJU campuses are in Hangzhou."}`,
-    );
-  const chinese = all.filter((c) => unmarked([section(c)]));
-  if (!demo && littleChinese() && chinese.length)
-    minor.push(
-      // Every row below carries its own label, so a long list is only counted.
-      `${chinese.length > 2 ? `${chinese.length === all.length ? "All" : ""} ${chinese.length} of your courses are probably taught in Chinese`.trim() : `Probably taught in Chinese: ${chinese.map((c) => c.title).join(", ")}`}. Ask the department before you count on ${chinese.length > 1 ? "them" : "it"}.`,
+      `In another city: ${far.map((c) => `${c.title} (${withCampusZh(cityOf(campusOf(section(c))))})`).join(", ")}. ${campusNames[profile.about.campus] ? `You said you will live in ${withCampusZh(cityOf(profile.about.campus))}.` : "Most ZJU campuses are in Hangzhou."}`,
     );
   const picks = all.map((c) => ({ course: c, section: section(c) }));
   const seen = new Set();
@@ -1530,7 +1868,7 @@ function render() {
       )
       .join("") +
       (minor.length > 1
-        ? `<details><summary>${minor.length} more things to check</summary>${minor.map((w) => `<p>${esc(w)}</p>`).join("")}</details>`
+        ? `<details><summary>${minor.length} things to check</summary>${minor.map((w) => `<p>${esc(w)}</p>`).join("")}</details>`
         : minor.map((w) => `<p>${esc(w)}</p>`).join("")) +
       travel
         .map(
@@ -1539,93 +1877,32 @@ function render() {
         )
         .join(""),
   );
-  // Odd and even weeks of one class share a block when they overlap.
-  const blocks = [];
-  for (const c of active)
-    for (const m of section(c).meetings) {
-      if (!termOf(m, section(c)).includes(term)) continue;
-      const same = blocks.find(
-        (x) =>
-          x.c === c && x.day === m.day && x.start <= m.end && m.start <= x.end,
-      );
-      if (same) {
-        same.times.push(m);
-        same.start = Math.min(same.start, m.start);
-        same.end = Math.max(same.end, m.end);
-      } else
-        blocks.push({ day: m.day, start: m.start, end: m.end, times: [m], c });
-    }
-  const width = blocks.some((m) => m.day > 4) ? 7 : 5;
-  // Row 1 holds the day names. Period n is on row 2n, breaks are in between.
-  let grid =
-    '<small class="at">Period</small>' +
-    days
-      .slice(0, width)
-      .map((d) => "<strong>" + d + "</strong>")
-      .join("");
-  for (const row of dayRows)
-    grid += row.period
-      ? `<small class="at"><b>${row.period}</b>${row.time}</small>` +
-        "<i></i>".repeat(width)
-      : `<div class="gap ${row.name.toLowerCase()}">${row.name && `<b>${row.name}</b> ${row.time}`}</div>`;
-  let events = "";
-  blocks.forEach((m) => {
-    const group = blocks.filter((x) => x.day === m.day),
-      lanes = [];
-    for (let x of group.sort((a, b) => a.start - b.start)) {
-      let lane = lanes.findIndex((end) => end < x.start);
-      x.lane = lane < 0 ? lanes.length : lane;
-      lanes[x.lane] = x.end;
-    }
-    const { c } = m;
-    const long = m.end - m.start + 1;
-    const room = [...new Set((section(c).room || "").split(/[;；]\s*/))].join(
-      "; ",
-    );
-    const clashing = all.some(
-      (x) => x !== c && clash({ term, meetings: m.times }, during(x, term)),
-    );
-    // One shape per class, with a line across it at every break.
-    const cells =
-      Array.from(
-        { length: long - 1 },
-        (_, n) => `<i style="grid-row:${2 * n + 2}"></i>`,
-      ).join("") +
-      `<span style="--lines:${long + (long > 2)}"><b>${clashing ? "⚠ " : ""}${esc(softHyphens(c.title))}</b>${m.times
-        .map(
-          (t) =>
-            `<small class="wide">${clock(t)}${t.weeks ? ` ${t.weeks} weeks` : ""}</small>${t.weeks ? `<small class="narrow">${t.weeks} weeks</small>` : ""}`,
-        )
-        .join("")}${long < 2 || (long < 3 && m.times.some((t) => t.weeks)) ? "" : `<small class="wide room">${esc(room)}</small>`}</span>`;
-    events += `<button data-open="${c.i}" title="${esc([c.code, c.title, clock(m), room].filter(Boolean).join(" · "))}" class="block c${hue(c)} ${clashing ? "clashing" : ""} ${lanes.length > 1 ? "slim" : ""}" style="grid-column:${m.day + 2};grid-row:${2 * m.start}/span ${2 * long - 1};width:calc(${100 / lanes.length}% - 6px);margin-left:calc(${(m.lane * 100) / lanes.length}% + 3px)">${cells}</button>`;
-  });
-  $("#grid").style.setProperty("--n", width);
-  html(
-    "#grid",
-    "<div class=base>" +
-      grid +
-      "</div>" +
-      events +
-      (!blocks.length
-        ? '<div class="blank"><strong>' +
-          (all.length ? "Nothing to show this term" : "Your week goes here") +
-          "</strong><p>" +
-          (unknown.length
-            ? "ZJU lists no time for your selected courses. Press Add a time above."
-            : all.length
-              ? "Your classes are in the other term."
-              : "Courses you add appear at their class times.") +
-          "</p></div>"
-        : ""),
+  // A small key to the campus colours in this schedule.
+  const areas = new Set(
+    all.flatMap((c) =>
+      (section(c).room || "").split(/[;；]/).map((x) => shadeCampus(x)),
+    ),
   );
+  areas.delete("noplace");
+  html(
+    "#campusKey",
+    [...areas]
+      .map(
+        (x) =>
+          `<span title="${campusLabels[x]}"><i class="shade ${x}0"></i>${campusZh(x)}</span>`,
+      )
+      .join(""),
+  );
+  recolour(state.colours);
+  drawWeek();
   const changed = {
-    gone: "is no longer in ZJU's list, so it left your plan",
+    gone: "is no longer in ZJU's list, so it left your schedule",
     time: "has a new time",
     class: "lost the class you picked, so we put in another",
   };
   html(
     "#news",
-    !demo && state.news.length
+    state.news.length
       ? `<b>ZJU changed some of your courses</b><ul>${state.news
           .map(
             (x) =>
@@ -1639,39 +1916,28 @@ function render() {
     all
       .map((c) => {
         const s = section(c),
-          code = state.maps[c.code]?.[0],
-          m = bestMatch(c).m,
-          held = state.locked.includes(c.code);
-        return `<div class="pick c${hue(c)}"><button class="remove" data-toggle="${c.i}" aria-label="Remove ${esc(c.title)} from ${esc(planName())}">Remove</button><button class="link" data-open="${c.i}">${esc(c.title)}</button>
-        <small title="${esc(when(s))}">${s.meetings.length ? `${esc(shortWhen(s))} · ${esc(termName(s.term))}` : `No time listed, can't check clashes · <button class="text" data-times="${c.i}">Add a time</button>`} · ${esc(c.code)}</small>
-        ${
-          demo
-            ? ""
-            : `<div class="pickRow">${c.sections.length ? badge("", spoken(s)) : ""}${audienceTag(s)}<button class="lock" data-hold="${esc(c.code)}" aria-pressed="${held}" title="Keep this course in every plan we build">${held ? "🔒 Must have" : "Must have?"}</button><button data-assoc="${c.i}">${code ? `For ${esc(code)}, not approved yet` : m ? "Possible match " + esc(m.code) : "Find an NUS match"}</button>${backupLine(c, all)}</div>`
-        }</div>`;
+          change = changeTime(c, picked()[c.code]),
+          spareOn = backupLine(c, all);
+        const off = isHidden(c);
+        return `<div class="pick ${off ? "away" : ""} ${hue(c, shadeCampus(s.room))}"><div class="pickHead">${mustButton(c)}${nameOf(c)}</div>
+        <div class="tools"><button class="tool" data-hide="${esc(c.code)}" aria-pressed="${off}" aria-label="Hide ${esc(c.title)} from the calendar" title="${off ? "Hidden. Press to show it on the calendar" : "Hide from the calendar. It stays in your schedule"}">${icon(off ? "unseen" : "eye")}</button><button class="tool" data-toggle="${c.i}" aria-label="Remove ${esc(c.title)} from ${esc(planName())}" title="Remove this course">${icon("trash")}</button></div>
+        <div class="pickMain">${whenLines(s)}<small>${s.meetings.length ? "" : `<button class="text" data-times="${c.i}">Add a time</button>`}${factsOf(s)}<span>${esc(c.code)}</span>${audienceTag(s)}</small><div class="pickDo">${change}${spareOn ? "" : `<button data-backups="${c.i}" title="Another class to take if this one is full">+ Backup</button>`}<button data-paint="${esc(c.code)}" aria-expanded="false" aria-controls="paint" aria-label="Change the colour of ${esc(c.title)}">${icon("paint")} Colour</button></div></div>
+        <div class="pickMap"><h3>Mapping selection</h3>${mappingSlot(c)}</div>
+        ${spareOn}</div>`;
       })
       .join(""),
   );
   html(
     "#steps",
-    all.length
-      ? ""
-      : localStorage.getItem("hideSteps")
-        ? `<p class="steps short">No courses yet. Press <b>+ Add</b> on one you like. ${setup.waiting() ? '<button data-setup="1" class="text">Finish setting up</button> ' : ""}<button class="text" data-steps="show">How this works</button></p>`
-        : `<div class="steps"><button class="remove" data-steps="hide" aria-label="Hide these steps">×</button>${setup.waiting() ? '<p><button data-setup="1" class="primary">Finish setting up</button></p>' : ""}<ol><li class="${done.length ? "ticked" : ""}"><button data-profile="done">Add your NUS modules</button></li><li><button data-view="courses">Find courses</button> and press <b>+ Add</b></li><li>Check clashes and NUS units here</li></ol></div>`,
+    (setup.waiting()
+      ? '<p><button data-setup="1" class="primary">Finish setting up</button></p>'
+      : "") + (hideHelp || all.length ? "" : instructions()),
   );
   // A refresh keeps each course's colour, so the week still looks familiar.
-  if (!demo)
-    try {
-      localStorage.setItem(
-        "colours",
-        JSON.stringify(
-          Object.fromEntries([...hues].map(([c, n]) => [c.code, n])),
-        ),
-      );
-    } catch {
-      // Colours can start over when storage is full.
-    }
+  if (!real) {
+    localStorage.setItem("shades", JSON.stringify(Object.fromEntries(shades)));
+    keep.remind();
+  }
   $("#source").textContent = !courses.length
     ? ""
     : "ZJU • " +
@@ -1685,8 +1951,84 @@ function render() {
         ? " NUS modules are from " + nus.year + ", a different year."
         : "");
 }
+const isHidden = (c) => state.hidden.includes(c.code);
+// Only the calendar, so pressing a class on it is quick.
+function drawWeek() {
+  const all = courses.filter(selected),
+    shown = all.filter((c) => !isHidden(c)),
+    parts = shown.map((c) => ({ c, s: section(c) }));
+  const changing = shown.find((c) => c.code === switcher.code());
+  const drawn = week(
+    changing ? [...parts, ...optionsOf(changing)] : parts,
+    term,
+    { hue, change: true, switching: changing?.code },
+  );
+  const split = parts.some(({ s }) =>
+    s.meetings.some((m) => m.weeks && termOf(m, s).includes(term)),
+  );
+  // The row of day names keeps its height while a time is being changed.
+  $("#grid").classList.toggle("halves", split);
+  $("#grid").classList.toggle("tight", drawn.halves && !split);
+  $("#grid").style.setProperty("--days", drawn.columns);
+  $("#grid").style.minWidth = drawn.width && `max(100%, ${drawn.width})`;
+  const active = all.filter((c) => section(c).meetings.length),
+    unseen = active.filter(isHidden);
+  const [head, text] = active.length < all.length
+    ? ["No time listed", "Add a time to your course below."]
+    : unseen.length
+      ? ["Hidden", "Press the eye on a course below to show it."]
+      : ["Nothing in this half", "Your classes are in the other half."];
+  html(
+    "#grid",
+    drawn.html +
+      (drawn.empty && all.length
+        ? `<div class="blank"><strong>${head}</strong><p>${text}</p></div>`
+        : ""),
+  );
+  switcher.refresh(!!changing);
+}
+const optionsOf = (c, half = term) =>
+  optionsFor({
+    sections: sectionsOf(c),
+    now: picked()[c.code],
+    term: half,
+    others: courses
+      .filter((x) => x !== c && selected(x))
+      .map((x) => ({ c: x, s: section(x) })),
+    clash,
+  }).map((x) => ({ ...x, c }));
+const switcher = makeSwitcher({
+  grid: $("#grid"),
+  bar: $("#switching"),
+  draw: drawWeek,
+  take: (code, i) => take(zjuCode.get(code), i),
+  say(code) {
+    const c = zjuCode.get(code),
+      here = optionsOf(c).length,
+      rest = otherTimes(c, picked()[code]).length;
+    // Times only in the other half are one press away.
+    const over = [...data.semester]
+      .filter((t) => t !== term)
+      .map((t) => [
+        t,
+        optionsOf(c, t).filter((x) => !optionsOf(c).some((y) => y.option === x.option)).length,
+      ])
+      .filter(([, n]) => n);
+    return `<b role="status">${here ? "Pick a new time" : rest ? "No other time in this half" : "No other times"}</b>${over.map(([t, n]) => `<button data-term="${t}" title="${n} more in ${terms[t]}"><span lang="zh">${t}</span> +${n}</button>`).join("")}${rest ? `<button data-change="${c.i}" aria-haspopup="dialog">List</button>` : ""}<button data-leave aria-label="Keep the time you have">${icon("close")}</button>`;
+  },
+});
+// How to use the page, until the student closes it or adds a course.
+let hideHelp = !!localStorage.getItem("hideHelp");
+// The ZJU guide says the same under "When do I choose my ZJU courses?".
+$("#planOnly").hidden = !!localStorage.getItem("hidePlanOnly");
+const instructions = () =>
+  `<div class="steps"><button class="remove" data-help="hide" aria-label="Close the instructions">×</button><h3>Instructions</h3><ol>
+<li class="${done.length ? "ticked" : ""}"><button data-profile="done">Add your mods done before exchange</button> Import your transcript or add them by hand</li>
+<li class="${goals.length ? "ticked" : ""}"><button data-wants>Pick the mods you want to map</button> Star ★ the must-haves</li>
+<li><button data-view="courses">Find courses</button> Press a class to put it in your week</li>
+<li>Check clashes and NUS units here</li></ol></div>`;
 const setup = onboarding({
-  dates: semesterDates || termName(data.semester),
+  dates: semesterDates || data.semester,
   semester: opened.id,
   semesters: [...new Set([opened.id, ...semesters])].sort().map((id) => ({
     id,
@@ -1703,8 +2045,9 @@ const setup = onboarding({
     buildFilters();
     list();
   },
-  close: () => modal.close(),
+  close: () => closeTop(),
   modules: editProfile,
+  openBackup: (back) => keep.open(back),
   count: (id) => lists[id].get().length,
   courses: () => {
     const found = nearDepartments(profile.about).size
@@ -1719,9 +2062,6 @@ const setup = onboarding({
       near: found.length,
       // The guide opens after setup, so its button is left out here.
       warning: outside().replace(/ <button.*/, ""),
-      english: littleChinese()
-        ? found.filter((c) => !unmarked(sectionsOf(c))).length
-        : null,
       best: best.slice(0, 3).map((c) => ({
         title: c.title,
         note: [
@@ -1751,17 +2091,37 @@ export const planner = () => ({
   names: state.names,
   active: state.active,
   short: state.short,
+  locked: state.locked,
+  pins: pinsNow(),
   maps: state.maps,
   profile,
   // The answers to the first-time questions.
   about: profile.about,
   outline,
   possible,
+  match,
+  strength,
+  leads: zjuFor,
+  // The student's own record of what NUS has approved, from the EduRec helper.
+  approved: (nusCode, code) =>
+    Object.entries(state.progress).some(([key, { stage }]) => {
+      const [from, to = ""] = key.split(">");
+      return (
+        stage === "approved" &&
+        from.split("+").includes(code) &&
+        to.split("+").includes(nusCode)
+      );
+    }),
+  close: (m) => (closeCourses ??= closestFinder(courses, outline))(m),
+  near: closeTo(profile.about),
   search,
   openClasses,
+  sectionsOf,
+  readShare: (text) => share.look(text),
   sectionOf: (c, i) =>
     sectionsOf(c)[i] || { term: data.semester, meetings: [] },
   when,
+  hue,
 });
 // Changes suggested by the chat, applied only after the student presses a button.
 export function applyChange({
@@ -1773,11 +2133,10 @@ export function applyChange({
   completed: taken = [],
   targets = [],
   mapping,
+  held = [],
 }) {
   const join = (a, b) => [...new Set([...a, ...b])];
-  demo = false;
   done = join(done, taken);
-  profile.current = profile.current.filter((x) => !taken.includes(x));
   goals = join(goals, targets);
   state.short = join(state.short, shortlist);
   if (mapping) {
@@ -1785,6 +2144,7 @@ export function applyChange({
     delete state.legacy[mapping.zju];
   }
   Object.assign(state.picked, add);
+  unhide(Object.keys(add));
   for (const code of remove) delete state.picked[code];
   // Turn to the season that shows what was just added.
   const [first] = Object.keys(plan || add);
@@ -1795,10 +2155,21 @@ export function applyChange({
     );
     if (!seasons.includes(term)) term = seasons[0];
   }
-  if (plan) addPlan(plan, name);
+  if (plan) {
+    state.held = [
+      ...(state.held || []).filter((code) => !Object.hasOwn(plan, code)),
+      ...held,
+    ];
+    unhide(Object.keys(plan));
+    addPlan(plan, name);
+  }
   else save();
 }
-const modal = $("dialog");
+// Windows. What opens from inside a window gets a <dialog> of its own on top, so nothing
+// ever turns into something else in place. Closing shows the one below, as it was.
+const base = $("dialog");
+// The one on top, or the first while nothing is open.
+let modal = base;
 // English first, then ZJU's full text unchanged with our English beside its headings.
 function outlineHtml(text) {
   const english = englishPart(text);
@@ -1815,26 +2186,98 @@ function outlineHtml(text) {
   );
 }
 let openedAt = 0;
-let opener;
-function openWindow() {
-  if (modal.open) return;
+let opener, openerAt;
+let printing = false;
+// What Cook schedules offers the page while it is open.
+let cooker;
+function openWindow(name, content, shut) {
   openedAt = Date.now();
-  opener = document.activeElement;
-  modal.showModal();
-  if ($("#toast")) modal.append($("#toast"));
+  const el = stack.length ? document.createElement("dialog") : base;
+  if (stack.length) {
+    el.className = "level";
+    el.setAttribute("aria-label", "Details");
+    el.style.setProperty("--level", stack.length);
+    el.innerHTML = `<button class="shut" aria-label="Close">${icon("close")}${icon("back")}</button><article></article>`;
+    modal.after(el);
+    listen(el);
+  } else {
+    opener = document.activeElement;
+    openerAt = nth(opener, controls(document.body));
+    // The menu it was chosen from is closed by now, so the keyboard goes back to its button.
+    if ($("#planMenu").contains(opener))
+      opener = $(`[data-gear="${state.active}"]`);
+  }
+  stack.push({ el, name, shut });
+  html(el.querySelector("article"), content);
+  el.showModal();
+  onTop();
 }
-modal.addEventListener("close", () => {
-  if (modal.open) return;
-  if ($("#toast")) document.body.append($("#toast"));
-  setup.closed();
+// The feedback button, the last message and the id of the close button go with the top.
+function onTop() {
+  modal = stack.at(-1)?.el || base;
+  for (const x of document.querySelectorAll("dialog > .shut")) x.removeAttribute("id");
+  modal.querySelector(":scope > .shut").id = "close";
+  if ($("#toast")) (stack.length ? modal : document.body).append(document.querySelector("#toast"));
+  dispatchEvent(new Event("windows"));
+}
+// A window closed, by code, Escape or the browser. Any above it go too.
+function dropped(el) {
+  const at = stack.findIndex((x) => x.el === el);
+  if (at < 0) return;
+  const gone = stack.splice(at).reverse();
+  for (const x of gone) if (x.el.open) x.el.close();
+  onTop();
+  for (const x of gone) {
+    if (x.el !== base) x.el.remove();
+    x.shut?.();
+  }
+  // A mapping or a star may have changed in the window above.
+  if (stack.at(-1)?.name !== "cook") return;
+  const was = document.activeElement,
+    n = nth(was, controls(modal));
+  cooker.refresh();
+  if (!was.isConnected)
+    (twin(was, controls(modal), n) || $("#close")).focus({ preventScroll: true });
+}
+const closeTop = () => {
+  const el = modal;
+  el.close();
+  dropped(el);
+};
+const closeAll = () => {
+  base.close();
+  dropped(base);
+};
+function listen(el) {
+  el.querySelector(":scope > .shut").onclick = closeTop;
+  el.addEventListener("close", (e) => {
+    if (e.target === el && !el.open && !printing) dropped(el);
+  });
+  // Beside the window. The second half of a double-click is stopped further down.
+  el.addEventListener("click", (e) => {
+    if (e.target !== el) return;
+    const { left, right, top, bottom } = el.getBoundingClientRect();
+    if (e.clientX < left || e.clientX > right || e.clientY < top || e.clientY > bottom)
+      closeTop();
+  });
+}
+listen(base);
+base.addEventListener("close", () => {
+  if (base.open || printing) return;
+  const over = setup.closed();
+  if (real?.rehearsal) return putBack();
+  // After the first-time questions, once this window is out of the way.
+  if (over) setTimeout(tour.first);
   render();
   // The button that opened the window may have been redrawn or switched off.
   const now = document.activeElement;
-  if (now !== document.body && !modal.contains(now) && !now.disabled) return;
+  if (now !== document.body && !base.contains(now) && !now.disabled) return;
   const usable = controls(document.body).filter(
-    (x) => !modal.contains(x) && !x.disabled,
+    (x) => !base.contains(x) && !x.disabled && x.getClientRects().length,
   );
-  const next = (opener && twin(opener, usable)) || $('[data-scope="all"]');
+  const next =
+    (opener && twin(opener, usable, openerAt)) ||
+    $('[data-scope="all"]');
   next.focus({ preventScroll: true });
 });
 // The second half of a double-click must not undo the first.
@@ -1842,7 +2285,7 @@ document.addEventListener(
   "click",
   (e) => {
     const once =
-      "[data-answer],[data-go],[data-degree],[data-toggle],[data-swap],[data-star],[data-hold],[data-lock],[data-idea],[data-instead],[data-drop],[data-pickmod],[data-must],#newPlan,#copy,#deletePlan,#toast button";
+      "[data-answer],[data-go],[data-degree],[data-toggle],[data-take],[data-sparetime],[data-change],[data-swap],[data-save],[data-hold],[data-cook=star],[data-cook=add],[data-cook=drop],[data-cook=save],[data-drop],[data-pickmod],[data-must],#newPlan,#copy,#deletePlan,#toast button";
     // Nor press whatever the window it opened has put under the cursor.
     const justOpened =
       e.target.closest("dialog") && Date.now() - openedAt < 500;
@@ -1853,9 +2296,22 @@ document.addEventListener(
   },
   true,
 );
-function show(content) {
-  html("article", content);
-  openWindow();
+// Opens a window. `name` says what it shows: the same name again draws that window anew,
+// and another name opens on top. For one of many, name which: "course:CS2021F". `shut`
+// runs when it closes.
+function show(content, name, shut) {
+  if (!name) {
+    const first = document.createElement("template");
+    first.innerHTML = content;
+    const { id, className, tagName } = first.content.firstElementChild;
+    name = id || className || tagName;
+  }
+  const at = stack.findIndex((x) => x.name === name);
+  if (at < 0 || (at < stack.length - 1 && name.includes(":")))
+    return openWindow(name, content, shut);
+  // Back to one further down, such as the questions a backup was opened from.
+  while (stack.length - 1 > at) closeTop();
+  html(modal.querySelector("article"), content);
   modal.scrollTop = 0;
 }
 // Opens the browser's print window, where the student saves a PDF.
@@ -1863,75 +2319,167 @@ function print(title, content) {
   const name = document.title;
   document.title = title;
   html("#printout", content);
-  modal.close();
+  // Every window steps aside for the page to print, and comes back as it was.
+  const open = stack.map(({ el }) => [el, el.scrollTop]);
+  printing = true;
+  for (const [el] of open.toReversed()) el.close();
   window.addEventListener(
     "afterprint",
     () => {
       document.title = name;
       $("#printout").replaceChildren();
-      openWindow();
+      for (const [el, top] of open) {
+        el.showModal();
+        el.scrollTop = top;
+      }
+      printing = false;
     },
     { once: true },
   );
   window.print();
 }
-const isElective = (c) =>
-  !state.maps[c.code]?.length && state.electives.includes(c.code);
-const mappingPack = (all) =>
-  openPack({
-    elective(c) {
-      state.electives = isElective(c)
-        ? state.electives.filter((code) => code !== c.code)
-        : [...new Set([...state.electives, c.code])];
-      save();
-      mappingPack(all);
-    },
-    use(c, code) {
-      state.maps[c.code] = [code];
-      delete state.legacy[c.code];
-      save();
-      mappingPack(all);
-    },
-    rules: mappingAnswer(profile.about),
-    show,
-    hue,
-    esc,
-    outline,
-    outlineHtml,
-    print,
-    when,
-    department: (c) =>
-      [departments[c.department], c.department].filter(Boolean).join(" "),
-    semester: (s) => data.year + " " + termName(s.term),
-    // The PDF is for NUS, so it quotes ZJU's own mark.
-    language: (s) =>
-      ({ 全外文: "Foreign language (全外文)", 双语: "Bilingual (双语)" })[
-        Object.keys(languages).find((k) => s.teachingMode?.includes(k))
-      ] || "",
-    items: packItems(all).map(({ c, s, backup }) => ({
-      c,
-      s,
-      backup,
-      possible: bestMatch(c).m,
-      module: isElective(c)
-        ? { elective: true }
-        : state.maps[c.code]?.[0] && {
-            code: state.maps[c.code][0],
-            ready: ready(assess(byCode.get(state.maps[c.code][0]), done)),
-            title: byCode.get(state.maps[c.code][0])?.title,
-          },
-    })),
+// The course's own details in ZJU's syllabus layout, to print or as a Word file.
+const syllabus = (c) =>
+  syllabusLines(c, outline(c), data.date, {
+    pasted: Boolean(state.outlines[c.code]),
   });
-// The plan's courses, then their backups, which NUS has to approve too.
-function packItems(all) {
-  const items = all.map((c) => ({ c, s: section(c) }));
-  for (const c of all) {
-    const spare = state.backups[c.code],
-      x = spare && zjuCode.get(spare.code),
-      s = x && sectionsOf(x)[spare.section];
-    if (s && !items.some((i) => i.c === x)) items.push({ c: x, s, backup: c });
-  }
-  return items;
+const outlinePdf = (c) => print(c.code + c.zh, syllabusHtml(syllabus(c)));
+function outlineWord(c) {
+  const link = document.createElement("a");
+  link.href = URL.createObjectURL(
+    new Blob([syllabusDocx(syllabus(c))], {
+      type: "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
+    }),
+  );
+  // Characters a file name cannot have.
+  link.download = (c.code + c.zh).replace(/[\\/:*?"<>|]/g, " ") + ".docx";
+  link.click();
+  setTimeout(() => URL.revokeObjectURL(link.href), 60000);
+}
+// What the student will have done towards a module, as a sentence for EduRec.
+function prerequisites(m) {
+  const status = byCode.has(m.code) ? assess(m, done) : "Review required";
+  const passed = passedFor(m.rule, done).map(
+    (code) => byCode.get(code) || { code },
+  );
+  return {
+    text: passedText(passed, m.code),
+    note: !done.length
+      ? "Add your mods done before exchange in My profile to fill this in."
+      : {
+          "Missing prerequisites": `You're missing some of ${m.code}'s prerequisites.`,
+          "Review required": `Check ${m.code}'s prerequisites yourself.`,
+          "Check preclusion": `A mod on your done list may rule out ${m.code}.`,
+          "Already completed": `${m.code} is already on your done list.`,
+        }[status],
+  };
+}
+// Every course in a plan, kept as a backup or saved. The open plan comes first.
+const ownCourses = () => {
+  const listed = (codes) =>
+    codes.map((code) => zjuCode.get(code)).filter(Boolean);
+  const order = [...new Set([state.active, ...state.plans.keys()])];
+  return [
+    ...order.map((i) => [planName(i), listed(Object.keys(state.plans[i]))]),
+    ["Backups", listed(Object.values(state.backups).map((b) => b.code))],
+    ["Saved", listed(state.short)],
+  ];
+};
+// Mappings already chosen for any of those.
+const matchedPairs = () =>
+  [...new Set(ownCourses().flatMap(([, list]) => list))]
+    .filter((c) => state.maps[c.code]?.length)
+    .map((c) => ({ zju: [c.code], nus: [state.maps[c.code][0]] }));
+// The classes a course's details come from: the one in a plan or kept as a
+// backup, or every class when the student has not chosen one.
+function classesFor(c) {
+  const plan = [picked(), ...state.plans].find((p) => Object.hasOwn(p, c.code));
+  const spare = Object.values(state.backups).find((b) => b.code === c.code);
+  const chosen = sectionsOf(c)[plan ? plan[c.code] : spare?.section];
+  return chosen ? [chosen] : sectionsOf(c);
+}
+async function edurecHelper() {
+  const components = (await read(`semesters/${opened.id}/components`)) || {};
+  // Who sends out ZJU's own syllabuses. web/config.json is the one place to change it.
+  const { syllabusFrom } = (await read("config")) || {};
+  openHelper({
+    $,
+    esc,
+    show,
+    outline,
+    components,
+    prerequisites,
+    pdf: outlinePdf,
+    word: outlineWord,
+    syllabusFrom,
+    email: (c) => syllabusEmail(syllabusFrom, c),
+    rules: mappingAnswer(profile.about),
+    loading: () => waiting,
+    loaded: outlinesLoaded,
+    counts: { zju: courses.length, nus: nus.courses.length },
+    course: (code) => zjuCode.get(code),
+    module: (code) => byCode.get(code) || { code },
+    classes: classesFor,
+    ownCourses,
+    findCourses(q) {
+      const found = search({ text: q });
+      if (found.length) return found;
+      const fixed = correct(
+        q.toLowerCase().split(/\s+/),
+        vocabulary(courses.map((c) => c.title)),
+      );
+      return fixed ? search({ text: fixed.join(" ") }) : [];
+    },
+    coursesLike: (code) =>
+      byCode.has(code) ? zjuFor(byCode.get(code)).slice(0, 5) : [],
+    wantedMods: () =>
+      orderedTargets().map((code) => byCode.get(code) || { code }),
+    findMods: (q) => findModules(nus.courses, q),
+    modsLike: (code) => candidates(zjuCode.get(code)).slice(0, 5),
+    matched: matchedPairs,
+    added: () => state.mappings,
+    setAdded(list) {
+      state.mappings = list;
+      save();
+    },
+    status: (key) => state.progress[key],
+    setStatus(key, value) {
+      if (value) state.progress[key] = value;
+      else delete state.progress[key];
+      save();
+    },
+    note: (code) => state.passed[code],
+    setNote(code, text) {
+      state.passed[code] = text;
+      save();
+    },
+    other: (c, classes) => {
+      const taught = [...new Set(classes.map((s) => s.term).filter(Boolean))];
+      const spoken = [
+        ...new Set(
+          classes.map((s) =>
+            Object.keys(languages).find((k) => s.teachingMode?.includes(k)),
+          ),
+        ),
+      ];
+      return [
+        c.zh !== c.title && `Chinese title: ${c.zh}.`,
+        c.department &&
+          `Offered by ${[departments[c.department], c.department].filter(Boolean).join(" ")}.`,
+        taught.length &&
+          `Taught in ${taught.map((t) => `${termName(t)} (${t})`).join(" or ")}, ${data.year}.`,
+        // Classes of one course can differ, so say it only when they agree.
+        spoken.length === 1 &&
+          {
+            全外文: "Taught in a foreign language (全外文).",
+            双语: "Taught bilingually (双语).",
+          }[spoken[0]],
+        "One ZJU class hour is 45 minutes.",
+      ]
+        .filter(Boolean)
+        .join(" ");
+    },
+  });
 }
 // For a class ZJU lists without a time, or one whose time has changed.
 function timeForm(c) {
@@ -1942,51 +2490,58 @@ function timeForm(c) {
     : listed
       ? "Add the new time. It becomes another class to choose, and ZJU's times stay as they are."
       : "ZJU lists no time, so we can't check for clashes. Add one if you know it.";
-  const form = `<form id="manual"><h3>${title}</h3><select aria-label="Day">${days.map((d, i) => '<option value="' + i + '">' + d + "</option>").join("")}</select><select aria-label="Term">${[...new Set([data.semester, ...data.semester])].map((t) => '<option value="' + t + '">' + termName(t) + "</option>").join("")}</select> <select aria-label="Starts">${starts.map((t, i) => `<option value="${i + 1}">${t} (period ${i + 1})</option>`).join("")}</select> to <select aria-label="Ends">${starts.map((t, i) => `<option value="${i + 1}" ${i === 2 ? "selected" : ""}>${clock({ start: i + 1, end: i + 1 }).split("–")[1]} (period ${i + 1})</option>`).join("")}</select> <button>Add time</button></form>${added ? '<button id="reset">Clear times I added</button>' : ""}`;
+  const form = `<form id="manual"><h3>${title}</h3><select aria-label="Day">${days.map((d, i) => '<option value="' + i + '">' + d + "</option>").join("")}</select><select aria-label="Term">${[...new Set([data.semester, ...data.semester])].map((t) => '<option value="' + t + '">' + t + "</option>").join("")}</select> <select aria-label="Starts">${starts.map((t, i) => `<option value="${i + 1}">${t} (period ${i + 1})</option>`).join("")}</select> to <select aria-label="Ends">${starts.map((t, i) => `<option value="${i + 1}" ${i === 2 ? "selected" : ""}>${clock({ start: i + 1, end: i + 1 }).split("–")[1]} (period ${i + 1})</option>`).join("")}</select> <button>Add time</button></form>${added ? '<button id="reset">Clear times I added</button>' : ""}`;
   return listed
     ? `<details id="ownTime" ${added ? "open" : ""}><summary>Has the time changed?</summary>${form}</details>`
     : form;
 }
-function details(c, tab = 0) {
+const panes = {
+  outline: "Course outline",
+  mapping: "Mapping",
+  times: "Class times",
+};
+// In the course window: save it, and mark it as a must-have once it is in a schedule.
+const keepsOf = (c) =>
+  saveButton(c) +
+  (selected(c) || state.locked.includes(c.code) ? mustButton(c) : "");
+function details(c, tab = "outline") {
   const s = section(c);
-  const toggleBtn = `<button class="${selected(c) ? "" : "primary"}" data-toggle="${c.i}">${selected(c) ? "Remove from" : "Add to"} ${esc(demo ? "example" : planName())}</button>`;
-  show(`<div class="intro"><b>${esc(c.code)} · ${c.credit} ZJU credits</b><h2>${esc(c.title)}</h2><p><span lang="zh">${esc(c.zh)}</span>${c.department ? " · " + esc(departments[c.department] || c.department) : ""}${c.old ? " · Old code " + esc(c.old) : ""}${c.requires ? " · Has ZJU prerequisites" : ""}</p>${toggleBtn}</div>
- <nav>${["Course outline", "Class times", "NUS mapping"].map((x, i) => '<button data-tab="' + i + '" aria-pressed="' + (i === 0) + '">' + x + "</button>").join("")}</nav>
- <div class="pane">
- <div class="line"><h3>Course outline</h3><button id="pdf">Export outline PDF</button></div>
+  const toggleBtn = `<button class="${selected(c) ? "" : "primary"}" data-toggle="${c.i}">${selected(c) ? "Remove from" : "Add to"} ${esc(planName())}</button>`;
+  show(`<div class="intro"><b>${esc(c.code)} · ${c.credit} ZJU credits</b><h2>${esc(c.title)}</h2><p><span lang="zh">${esc(c.zh)}</span>${c.department ? " · " + esc(departments[c.department] || c.department) : ""}${c.old ? " · Old code " + esc(c.old) : ""}${c.requires ? " · Has ZJU prerequisites" : ""}</p><div class="keeps" data-of="${c.i}">${toggleBtn}<span>${keepsOf(c)}</span></div></div>
+ <nav>${Object.entries(panes)
+   .map(([k, x]) => `<button data-tab="${k}">${x}</button>`)
+   .join("")}</nav>
+ <div class="pane" data-pane="outline">
+ <div class="line"><h3>Course outline</h3><span class="exports"><button id="word">${icon("file")}Export as Word</button><button id="pdf">Export as PDF</button></span></div>
  <div class="outline"></div>
  <details id="import"><summary>Import ZJU course text</summary><p>Click ${esc(c.zh)} on ZJU and paste the full course details here. Include the title, English summary and assessment breakdown.</p><textarea id="paste" aria-label="ZJU course text"></textarea><button id="apply">Save outline</button><button id="discard">Remove pasted copy</button><p role="status" id="feedback"></p></details>
  <details><summary>Private notes</summary><textarea id="notes" placeholder="Excluded from PDF" aria-label="Private notes">${esc(state.notes[c.code])}</textarea></details></div>
- <div class="pane" hidden>
- <p>${demo ? "Example only · " : ""}${esc(when(s))} · ${esc(termName(s.term))} · ${esc(s.teacher)} ${esc(s.room)} ${audienceTag(s)}</p>
+ <div class="mapping pane" data-pane="mapping">
+ <div id="slot"></div><input id="query" type="search" placeholder="Search NUS modules" aria-label="Search NUS modules"><div id="matches" data-mods></div>
+ <p class="line"><button class="text" data-guide-ask="${mappingAnswer(profile.about)}">How mapping works</button><button class="text" data-guide-ask="mapping-elective">Count it as an elective</button></p></div>
+ <div class="pane" data-pane="times">
+ <p>${selected(c) ? (roomOf(s) ? `<span class="pin">${icon("place")}${esc(roomOf(s))}</span>` : "") : "Press a class to put it in your schedule."}</p>
  ${s.exam ? "Exam · " + esc(s.exam.replace("待定", "not announced yet")) : ""}
  ${
-   demo
-     ? ""
-     : c.sections.length
-       ? sectionsOf(c)
-           .map(
-             (x, i) =>
-               `<button data-section="${i}" aria-pressed="${picked()[c.code] === i}">${picked()[c.code] === i ? "Selected" : "Choose"} · ${esc([x.own && "Time you added", x.teacher, when(x), termName(x.term), spoken(x)].filter(Boolean).join(" · "))}${audienceTag(x)}</button>`,
-           )
-           .join("")
-       : ""
- }${demo ? "" : timeForm(c)}
- </div><div class="mapping pane" hidden>
- <h3>Which NUS module could this replace?</h3><p>Pick one for your own planning. NUS makes the final decision. <button class="text" data-guide-ask="${mappingAnswer(profile.about)}">How mapping works for you</button></p>
- <div id="saved"></div><input id="query" type="search" placeholder="Find NUS modules by title or code" aria-label="Search NUS"><div id="matches"></div><p>Nothing fits? <button class="text" data-guide-ask="mapping-elective">It may still count as an elective</button></p></div>`);
+   c.sections.length
+     ? sectionsOf(c)
+         .map((_, i) => classRow(c, i))
+         .join("")
+     : ""
+ }${timeForm(c)}
+ </div>`, "course:" + c.code);
   $("#notes").oninput = (e) => {
     state.notes[c.code] = e.target.value;
     save();
   };
   const tabs = [...document.querySelectorAll("[data-tab]")];
-  function switchPane(i) {
-    tabs.forEach((button, k) => button.setAttribute("aria-pressed", k === i));
+  function switchPane(name) {
+    tabs.forEach((b) => b.setAttribute("aria-pressed", b.dataset.tab === name));
     document
       .querySelectorAll(".pane")
-      .forEach((pane, k) => (pane.hidden = k !== i));
+      .forEach((pane) => (pane.hidden = pane.dataset.pane !== name));
   }
-  tabs.forEach((button, k) => (button.onclick = () => switchPane(k)));
+  tabs.forEach((b) => (b.onclick = () => switchPane(b.dataset.tab)));
   switchPane(tab);
   function refresh() {
     const value = outline(c);
@@ -1998,7 +2553,7 @@ function details(c, tab = 0) {
           ? "Loading the outline…"
           : "This course has no saved outline yet. Import the text from ZJU below.",
     );
-    $("#pdf").disabled = !value;
+    $("#pdf").disabled = $("#word").disabled = !value;
     $("#paste").value = value;
     $("#discard").hidden = !state.outlines[c.code];
     $("#import").open = !value && !waiting;
@@ -2032,12 +2587,9 @@ function details(c, tab = 0) {
     refresh();
   };
   $("#pdf").onclick = () => {
-    if (!outline(c)) return;
-    print(
-      c.code + " " + c.zh + " - Course outline",
-      `<b>ZHEJIANG UNIVERSITY &nbsp; / &nbsp; ${esc(data.year)}</b><h1>${esc(c.zh)}</h1><h2>${esc(c.title)}</h2><p>${esc(c.code)} · ${esc(c.old)} · ${c.credit} ZJU credits · ${state.outlines[c.code] ? "Imported text" : "ZJU course details"}</p><div class="outline">${outlineHtml(outline(c))}</div>`,
-    );
+    if (outline(c)) outlinePdf(c);
   };
+  $("#word").onclick = () => outlineWord(c);
   if ($("#manual"))
     $("#manual").onsubmit = (e) => {
       e.preventDefault();
@@ -2060,7 +2612,7 @@ function details(c, tab = 0) {
       else state.picked[c.code] ??= 0;
       term = t.value[0];
       save();
-      details(c, 1);
+      details(c, "times");
     };
   if ($("#reset"))
     $("#reset").onclick = () => {
@@ -2075,19 +2627,8 @@ function details(c, tab = 0) {
             b.section = from;
       }
       save();
-      details(c, 1);
+      details(c, "times");
     };
-  document.querySelectorAll("[data-section]").forEach(
-    (b) =>
-      (b.onclick = () => {
-        const added = !selected(c);
-        state.picked[c.code] = +b.dataset.section;
-        term = section(c).term[0];
-        save();
-        details(c, 1);
-        if (added) tellPlanOnly();
-      }),
-  );
   mappingPanel(c);
 }
 document.addEventListener("click", (e) => {
@@ -2095,17 +2636,24 @@ document.addEventListener("click", (e) => {
   if (!b) return;
   if (b.assoc != null) {
     const c = courses[b.assoc];
-    const fromPack = e.target.closest("#pack");
-    details(c, 2);
-    if (fromPack)
-      $("article .intro").insertAdjacentHTML(
-        "beforebegin",
-        '<button id="toPack" class="text">← Mapping pack</button>',
-      );
+    details(c, "mapping");
   }
-  if (e.target.closest("#toPack")) mappingPack(courses.filter(selected));
-  if (b.star != null) {
-    let code = courses[b.star].code;
+  if (b.nus) {
+    const c = courses[b.for];
+    modInfo.open(
+      b.nus,
+      c && {
+        saved: state.maps[c.code]?.[0],
+        choose() {
+          state.maps[c.code] = [b.nus];
+          delete state.legacy[c.code];
+          save();
+        },
+      },
+    );
+  }
+  if (b.save != null) {
+    const { code } = courses[b.save];
     state.short = state.short.includes(code)
       ? state.short.filter((x) => x !== code)
       : [...state.short, code];
@@ -2125,8 +2673,7 @@ document.addEventListener("click", (e) => {
   }
   if (b.quick) {
     const [on] = quick[b.quick];
-    filters[b.quick] =
-      filters[b.quick] === on ? noFilters[b.quick] : on;
+    filters[b.quick] = filters[b.quick] === on ? noFilters[b.quick] : on;
     restart();
   }
   if (b.dept != null) {
@@ -2159,48 +2706,124 @@ document.addEventListener("click", (e) => {
   }
   if (b.plan) usePlan(+b.plan);
   if (b.hold) hold(b.hold);
+  if (b.hide) hide(b.hide);
+  if ("leave" in b) $("#switching").dispatchEvent(new Event("shut"));
+  if (b.paint) paint.open(b.paint, zjuCode.get(b.paint).title);
   if (b.backups) pickBackup(courses[b.backups]);
   if (b.swap) swap(courses[b.swap]);
-  if (b.steps) {
-    if (b.steps === "hide") localStorage.setItem("hideSteps", "1");
-    else localStorage.removeItem("hideSteps");
-    render();
-    $("[data-steps]").focus();
+  if (b.unback) {
+    delete state.backups[courses[b.unback].code];
+    save();
+  }
+  if (b.unmap && !e.target.closest(".mapping")) {
+    state.maps[courses[b.unmap].code] = [];
+    save();
   }
   if ("news" in b) {
     state.news = [];
     save();
   }
   if (b.profile) editProfile(b.profile);
+  if ("wants" in b) $("#wantSearch").focus();
   if (b.setup) setup.resume();
-  if (b.times != null) details(courses[b.times], 1);
+  if (b.help) {
+    hideHelp = b.help === "hide";
+    hideHelp
+      ? localStorage.setItem("hideHelp", "1")
+      : localStorage.removeItem("hideHelp");
+    render();
+  }
+  if (b.seen) {
+    localStorage.setItem("hidePlanOnly", "1");
+    $("#planOnly").hidden = true;
+  }
+  if (b.times != null) details(courses[b.times], "times");
   if (b.view) showView(b.view);
   if (b.open != null) details(courses[b.open]);
   if (b.term) {
     term = b.term;
     render();
   }
+  if (b.unfold != null) {
+    const { code } = courses[b.unfold];
+    if (!unfolded.delete(code)) unfolded.add(code);
+    inPlace(list);
+    $(`[data-unfold="${b.unfold}"]`)?.focus({ preventScroll: true });
+  }
+  // Choosing in the Change time window closes it.
+  if (e.target.closest("#times .timeList .classRow")) {
+    closeTop();
+    const from = b.sparetime == null ? "" : "[data-spare]";
+    setTimeout(() =>
+      $(`[data-change="${b.sparetime ?? b.take}"]${from}`)?.focus({
+        preventScroll: true,
+      }),
+    );
+  }
+  // Pressing a class puts it in the plan, swaps it in, or takes it out again.
+  if (b.take != null) take(courses[b.take], +b.class);
+  if (b.change != null) {
+    openTimes(courses[b.change], "spare" in b);
+  }
+  if (b.sparetime != null) {
+    const c = courses[b.sparetime];
+    undoable("Changed the backup's time.", () => {
+      state.backups[c.code] = { ...state.backups[c.code], section: +b.class };
+      save();
+    });
+  }
   if (b.toggle != null) {
-    let c = courses[b.toggle];
-    modal.close();
-    const remove = () => {
-      delete picked()[c.code];
-      // A lock on a course that is in no plan would still shape built plans.
-      if (!demo && !state.plans.some((p) => Object.hasOwn(p, c.code)))
-        state.locked = state.locked.filter((code) => code !== c.code);
-      save();
-    };
-    if (demo && selected(c)) remove();
-    else if (selected(c))
-      undoable(`Removed ${c.title} from ${planName()}.`, remove);
-    else {
-      picked()[c.code] = demo ? 0 : classFor(c);
-      if (!section(c).term.includes(term)) term = section(c).term[0];
-      save();
-      tellPlanOnly();
-    }
+    const c = courses[b.toggle];
+    // First, so that Cook schedules, if it is underneath, sees what changed.
+    const i = selected(c) ? picked()[c.code] : classFor(c);
+    if (stack.length > 1) take(c, i, true);
+    closeTop();
+    if (!stack.length) take(c, i);
   }
 });
+// A course that is added again shows, also when it was hidden before.
+function unhide(codes) {
+  state.hidden = state.hidden.filter((x) => !codes.includes(x));
+}
+function hide(code) {
+  if (state.hidden.includes(code)) unhide([code]);
+  else state.hidden = [...state.hidden, code];
+  save();
+}
+function take(c, i, leaving) {
+  const had = selected(c);
+  const put = () => {
+    if (!had) unhide([c.code]);
+    // A backup that is this same class trades places with it.
+    const spare = state.backups[c.code];
+    if (had && spare?.code === c.code && spare.section === i)
+      state.backups[c.code] = { ...spare, section: picked()[c.code] };
+    picked()[c.code] = i;
+    if (!section(c).term.includes(term)) term = section(c).term[0];
+    save();
+    // Show where it landed in the week.
+    document
+      .querySelectorAll(`#grid [data-code="${CSS.escape(c.code)}"]`)
+      .forEach((block) => block.classList.add("landed"));
+  };
+  const remove = () => {
+    delete picked()[c.code];
+    // A lock on a course that is in no plan would still shape built plans.
+    if (!state.plans.some((p) => Object.hasOwn(p, c.code)))
+      state.locked = state.locked.filter((code) => code !== c.code);
+    save();
+  };
+  if (had && picked()[c.code] === i)
+    undoable(`Removed ${c.title} from ${planName()}.`, remove);
+  else if (had) undoable(`Switched to another class of ${c.title}.`, put);
+  else {
+    put();
+    tellPlanOnly();
+  }
+  // The chat can sit beside a window about another course.
+  if (!leaving && modal.open && $("article").querySelector(`[data-take="${c.i}"]`))
+    details(c, "times");
+}
 function usePlan(i) {
   state.active = i;
   state.picked = state.plans[i];
@@ -2208,14 +2831,47 @@ function usePlan(i) {
 }
 function addPlan(content, name) {
   let n = state.plans.length + 1;
-  while (state.names.includes("Plan " + n)) n++;
+  while (state.names.includes("Schedule " + n)) n++;
   state.plans.push(content);
-  state.names.push(name && !state.names.includes(name) ? name : "Plan " + n);
+  state.names.push(
+    name && !state.names.includes(name) ? name : "Schedule " + n,
+  );
   usePlan(state.plans.length - 1);
 }
+// The gear in a plan's tab opens that plan and its settings.
+function planSettings(i) {
+  if (i !== state.active) usePlan(i);
+  const menu = $("#planMenu"),
+    gear = $(`[data-gear="${i}"]`);
+  menu.setAttribute("aria-label", "Settings for " + planName());
+  menu.hidden = false;
+  const bar = $(".planBar").getBoundingClientRect();
+  menu.style.top = gear.getBoundingClientRect().bottom - bar.top + 6 + "px";
+  menu.style.left =
+    Math.max(
+      0,
+      Math.min(
+        gear.getBoundingClientRect().left - bar.left,
+        bar.width - menu.offsetWidth,
+      ),
+    ) + "px";
+  gear.setAttribute("aria-expanded", true);
+  menu.querySelector("button").focus();
+}
 // Choosing from the menu, or pressing anywhere else, closes it.
+function closeSettings() {
+  $("#planMenu").hidden = true;
+  $("[data-gear][aria-expanded]")?.removeAttribute("aria-expanded");
+}
 document.addEventListener("click", (e) => {
-  if (!e.target.closest("#planMenu summary")) $("#planMenu").open = false;
+  const gear = e.target.closest("[data-gear]"),
+    again = gear?.hasAttribute("aria-expanded");
+  closeSettings();
+  if (gear && !again) planSettings(+gear.dataset.gear);
+});
+$("#planMenu").addEventListener("shut", () => {
+  closeSettings();
+  $(`[data-gear="${state.active}"]`).focus();
 });
 const others = (c) =>
   courses.filter((x) => x !== c && selected(x)).map((x) => section(x));
@@ -2223,37 +2879,64 @@ function backupLine(c, all) {
   const chosen = state.backups[c.code];
   const other = chosen && courses.find((x) => x.code === chosen.code);
   const s = other && sectionsOf(other)[chosen.section];
-  if (!s)
-    return `<button data-backups="${c.i}" title="Another class to take if this one is full">Pick a backup</button>`;
+  if (!s) return "";
   const broken =
     all.some((x) => x !== c && clash(section(x), s)) ||
     (other !== c && selected(other));
-  return `<button data-backups="${c.i}">Backup: ${esc(other === c ? "another class, " + shortWhen(s) : other.title)}</button>${broken ? badge("bad", "✕ Backup no longer fits") : `<button data-swap="${c.i}">Swap in</button>`}`;
+  const change = changeTime(other, chosen.section, c);
+  return `<div class="spare"><div class="pickHead"><button class="text" data-backups="${c.i}" title="Choose another backup">Backup</button>${other === c ? "<span>Another class of this course</span>" : nameOf(other)}</div>
+  <div class="tools">${broken ? "" : `<button class="tool" data-swap="${c.i}" aria-label="Use this backup instead" title="Use this instead">${icon("swap")}</button>`}<button class="tool" data-unback="${c.i}" aria-label="Remove this backup" title="Remove this backup">${icon("trash")}</button></div>
+  <div class="pickMain">${whenLines(s)}${broken ? badge("bad", "✕ No longer fits") : ""}${change}</div>
+  ${other === c ? "" : `<div class="pickMap">${mappingSlot(other)}</div>`}</div>`;
 }
 function pickBackup(c) {
+  const similar = backupsFor({
+    course: c,
+    section: picked()[c.code],
+    others: others(c),
+    courses: courses.filter((x) => x === c || !selected(x)),
+    sectionsOf,
+    modules: closeModules,
+    // Any field will do for a course outside the student's own.
+    near: closeTo(profile.about)(c) ? closeTo(profile.about) : undefined,
+  });
+  const fits = (s) =>
+    s.meetings.length > 0 &&
+    audience(s.audience)?.level !== "closed" &&
+    !others(c).some((o) => clash(o, s));
   openBackups({
     show,
     esc,
-    when,
+    icon,
     sectionsOf,
     course: c,
     chosen: state.backups[c.code],
-    found: backupsFor({
-      course: c,
-      section: picked()[c.code],
-      others: others(c),
-      courses: courses.filter((x) => x === c || !selected(x)),
-      sectionsOf,
-      modules: closeModules,
-      // Any field will do for a course outside the student's own.
-      near: closeTo(profile.about)(c) ? closeTo(profile.about) : undefined,
-    }),
-    spoken,
+    start: state.maps[c.code]?.[0] || "",
+    // The same search as the finder, less what clashes with the plan.
+    find: (text) =>
+      text
+        ? [
+            ...(text === state.maps[c.code]?.[0]
+              ? similar.filter((x) => x.course === c)
+              : []),
+            ...search({ text })
+              .filter((x) => x !== c && !selected(x))
+              .map((x) => ({
+                course: x,
+                section: sectionsOf(x).findIndex(fits),
+                why: "",
+              }))
+              .filter((x) => x.section >= 0),
+          ].slice(0, 12)
+        : similar,
+    lines: whenLines,
+    facts: factsOf,
+    html,
     choose: (x) => {
       if (x)
         state.backups[c.code] = { code: x.course.code, section: x.section };
       else delete state.backups[c.code];
-      modal.close();
+      closeTop();
       save();
     },
   });
@@ -2267,6 +2950,7 @@ function swap(c) {
     delete state.backups[c.code];
     delete picked()[c.code];
     picked()[code] = i;
+    unhide([code]);
     state.backups[code] = { code: c.code, section: old };
     save();
   });
@@ -2277,73 +2961,127 @@ function hold(code) {
     : [...state.locked, code];
   save();
 }
-$("#build").onclick = () =>
-  openBuilder({
+// The NUS module a course would count as in a schedule we suggest.
+const countsAs = (c) =>
+  state.maps[c.code]?.[0] ||
+  candidates(c).find((m) => goals.includes(m.code))?.code;
+// The classes locked in this schedule. A lock follows the schedule, so it can't point
+// at another class after the course list changes.
+const pinsNow = () =>
+  Object.fromEntries(
+    (state.held || [])
+      .filter((code) => Object.hasOwn(picked(), code))
+      .map((code) => [code, picked()[code]]),
+  );
+// The courses Cook schedules starts from: this schedule, the must-haves, then one
+// real match for each NUS module the student wants and has no course for.
+function cookFrom() {
+  const list = courses.filter(
+    (c) => selected(c) || state.locked.includes(c.code),
+  );
+  const missing = [];
+  // A match that clashes with the courses before it is only used when all do.
+  const together = [...list];
+  const fits = (c) =>
+    cook(
+      {
+        courses: [...together, c],
+        starred: [...together, c].map((x) => x.code),
+        sectionsOf,
+      },
+      { free: [], from: 1, to: lastPeriod },
+      { limit: 1, maxSteps: 3000 },
+    ).plans.length > 0;
+  const matches = (c, code) =>
+    state.maps[c.code]
+      ? state.maps[c.code].includes(code)
+      : bestMatch(c).m?.code === code;
+  for (const code of orderedTargets().filter((x) => byCode.has(x))) {
+    if (list.some((c) => matches(c, code))) continue;
+    const found = zjuFor(byCode.get(code)).filter(
+      (c) =>
+        !list.includes(c) &&
+        matches(c, code) &&
+        sectionsOf(c).some(
+          (s) =>
+            s.meetings.length &&
+            !away(s) &&
+            forYear(s.audience, profile.about.year),
+        ),
+    );
+    const best = [...found.filter(atHome), ...found.filter((c) => !atHome(c))];
+    const good = best.slice(0, 12).find(fits);
+    if (good) together.push(good);
+    if (best.length) list.push(good || best[0]);
+    else missing.push(code);
+  }
+  const starred = list
+    .filter(
+      (c) =>
+        state.locked.includes(c.code) ||
+        profile.must.some((code) => matches(c, code)),
+    )
+    .map((c) => c.code);
+  return { courses: list, starred, missing, pins: pinsNow() };
+}
+$("#build").onclick = () => openCooking();
+function openCooking() {
+  cooker = openCook({
     show,
     hue,
+    // Frees the shades of courses in no schedule, so these ones all differ.
+    freeShades: (codes) => {
+      for (const k of shades.keys()) {
+        const [code] = k.split(" ");
+        if (
+          !codes.includes(code) &&
+          !state.plans.some((p) => Object.hasOwn(p, code))
+        )
+          shades.delete(k);
+      }
+    },
     esc,
     sectionsOf,
-    when: (c) => when(section(c)),
-    inPlan: (c) => Object.hasOwn(state.picked, c.code),
+    halves: [...data.semester],
+    key: () =>
+      JSON.stringify([
+        data.year + data.semester,
+        state.active,
+        state.picked,
+        state.locked,
+        pinsNow(),
+        goals,
+        profile.must,
+        profile.about,
+      ]),
+    // The tour's example must not replace the student's own choices.
+    remember: (choices) =>
+      real || localStorage.setItem("cook", JSON.stringify(choices)),
+    remembered: () => JSON.parse(localStorage.getItem("cook")),
+    course: (code) => zjuCode.get(code),
+    start: cookFrom,
+    must: (c) => state.locked.includes(c.code),
+    chosen: selected,
+    all: courses,
+    name: nameOf,
+    mapping: (c) => {
+      const chosen = state.maps[c.code]?.[0],
+        code = chosen || bestMatch(c).m?.code,
+        m = byCode.get(code);
+      const says = m ? fitNote(m) : "";
+      return `<button class="cookMod ${chosen ? "chosen" : ""}" data-assoc="${c.i}" title="${chosen ? `Mapped to ${esc(code)}. Press to change it` : code ? `${esc(code)} may fit. Press to pick a mapping` : "Press to pick a mapping"}${says ? ". " + says : ""}">${code ? esc(code) + (chosen ? "" : "?") : "Map"}${says === "Missing prerequisites" ? `<span class="never" role="img" aria-label="Missing prerequisites">${icon("warn")}</span>` : icon("search")}</button>`;
+    },
     trips: (picks) => trips(picks).map((t) => tripText(bus, t)),
-    module: (c) =>
-      state.maps[c.code]?.[0] ||
-      candidates(c).find((m) => goals.includes(m.code))?.code,
+    module: countsAs,
     warning: outside().replace(/ <button.*/, ""),
-    // The NUS module an idea may count as, since some faculties need one.
-    match: (c) => state.maps[c.code]?.[0] || bestMatch(c).m?.code,
-    // The campuses of a week, and how many classes are off the student's own.
-    campuses(sections) {
-      const home = campusNames[profile.about.campus],
-        named = sections.filter(campusOf);
-      return {
-        names: [...new Set(named.map((s) => campusNames[campusOf(s)]))],
-        home,
-        off: home
-          ? named.filter((s) => campusOf(s) !== profile.about.campus).length
-          : 0,
-      };
-    },
-    avoid: (s) => away(s) || (littleChinese() && unmarked([s])),
-    // Worth saying again here for a student who can't follow a class in Chinese.
-    inChinese: (c, s) =>
-      profile.about.chinese !== "class" &&
-      c.sections.length > 0 &&
-      unmarked(s ? [s] : c.sections),
-    pool: () =>
-      courses.filter(
-        (c) =>
-          state.locked.includes(c.code) ||
-          Object.hasOwn(state.picked, c.code) ||
-          state.short.includes(c.code),
-      ),
-    isLocked: (c) => state.locked.includes(c.code),
-    lock: hold,
-    // Similar courses with a class that fits beside some class of other.
-    instead: (c, other) => {
-      const seen = new Set();
-      return sectionsOf(other)
-        .slice(0, 6)
-        .flatMap((s) =>
-          backupsFor({
-            course: c,
-            section: -1,
-            others: [s],
-            courses: courses.filter((x) => x !== other),
-            sectionsOf,
-            modules: closeModules,
-          }),
-        )
-        .filter(
-          (x) =>
-            x.course !== c &&
-            !state.locked.includes(x.course.code) &&
-            !seen.has(x.course) &&
-            seen.add(x.course),
-        )
-        .slice(0, 2)
-        .map((x) => ({ ...x, from: c }));
-    },
+    // How many classes are off the student's own campus.
+    off: (sections) =>
+      campusLabels[profile.about.campus]
+        ? sections.filter(
+            (s) => campusOf(s) && campusOf(s) !== profile.about.campus,
+          ).length
+        : 0,
+    avoid: (s) => away(s),
     // A few pages of courses to choose from, close to the degree first, with some
     // general ones mixed in for a student who wants something different.
     ideas: (pool) => {
@@ -2361,9 +3099,7 @@ $("#build").onclick = () =>
         near.map((c) => [
           c,
           (wantedMatch(c) ? 4 : 0) +
-            (profile.about.chinese !== "class" && unmarked(sectionsOf(c))
-              ? 0
-              : 2) +
+            (unmarked(sectionsOf(c)) ? 0 : 2) +
             (own.includes(bestMatch(c).m?.code.match(/^[A-Z]+/)[0]) ? 1 : 0) -
             // A match the student can't take yet is no use.
             (done.length &&
@@ -2409,49 +3145,52 @@ $("#build").onclick = () =>
           !/^general (physics|chemistry)|calculus/i.test(c.title),
       );
       general.sort((a, b) => atHome(b) - atHome(a));
-      const pages = [];
+      // The student's own saved courses come before any idea of ours.
+      const pages = courses.filter(
+        (c) => state.short.includes(c.code) && !pool.includes(c),
+      );
       for (let i = 0; i < 6; i++)
         pages.push(...close.splice(0, 4), ...general.splice(0, 2));
       return pages;
     },
-    take: (code) => {
-      const saved = !state.short.includes(code);
-      if (saved) state.short.push(code);
-      else {
-        state.short = state.short.filter((x) => x !== code);
-        state.locked = state.locked.filter((x) => x !== code);
-      }
-      save();
-      return saved;
-    },
-    keep: (sections) => {
-      modal.close();
+    keep: (sections, codes, starred, held) => {
+      state.held = [
+        ...(state.held || []).filter((x) => !codes.includes(x)),
+        ...held.filter((x) => Object.hasOwn(sections, x)),
+      ];
+      state.locked = [
+        ...state.locked.filter((x) => !codes.includes(x)),
+        ...starred,
+      ];
+      closeAll();
       // Fill an empty plan instead of leaving it beside the new one.
+      unhide(Object.keys(sections));
       if (Object.keys(state.picked).length) addPlan(sections);
       else {
         state.plans[state.active] = sections;
         usePlan(state.active);
       }
       toast(
-        `Saved as ${planName()}. This is only a plan. You still enrol on ZJU's own site.`,
+        `Saved as ${planName()}. It's only a draft. You still enrol on ZJU's own site.`,
       );
     },
   });
+}
 $("#newPlan").onclick = () => addPlan({});
 $("#copy").onclick = () => addPlan({ ...state.picked });
 // The week as plain text for a chat. Notes and grades stay out of it.
 function planText() {
   const all = courses.filter(selected);
   return [
-    `${planName()} · ZJU ${data.year}, ${termName(data.semester)}`,
+    `${planName()} · ZJU ${data.year} ${data.semester}`,
     ...all.map((c) => {
       const s = section(c),
         code = state.maps[c.code]?.[0];
-      return `• ${c.title} (${c.zh}, ${c.code})\n  ${when(s)} · ${termName(s.term)}${campus(s)}${code ? `\n  For ${code}, not approved yet` : ""}`;
+      return `• ${c.title} (${c.zh}, ${c.code})\n  ${when(s)} · ${s.term}${campus(s)}${code ? `\n  For ${code}` : ""}`;
     }),
   ].join("\n");
 }
-$("#share").onclick = async () => {
+async function copyText() {
   const text = planText();
   // Phones have their own share sheet.
   if (navigator.share && matchMedia("(pointer: coarse)").matches)
@@ -2461,11 +3200,66 @@ $("#share").onclick = async () => {
     toast(`Copied ${planName()} as text. Paste it into a chat.`);
   } catch {
     show(
-      `<h2>Share ${esc(planName())}</h2><p>Copy this and paste it into a chat.</p><textarea id="planText" readonly rows="12" aria-label="Your plan as text">${esc(text)}</textarea>`,
+      `<h2>Share ${esc(planName())}</h2><p>Copy this and paste it into a chat.</p><textarea id="planText" readonly rows="12" aria-label="Your schedule as text">${esc(text)}</textarea>`,
     );
     $("#planText").select();
   }
-};
+}
+// Backups as a file. See web/keeppanel.mjs.
+const keep = keeping({
+  $,
+  show,
+  esc,
+  windows: { top: () => modal, base, close: closeTop, closeAll },
+  toast,
+  now: () => ({ state, done, goals }),
+});
+// Sharing as a link. See web/sharepanel.mjs.
+const share = sharing({
+  $,
+  show,
+  esc,
+  windows: { top: () => modal, base, close: closeTop, closeAll },
+  toast,
+  hue,
+  when,
+  planName,
+  copyText,
+  repo,
+  semester: opened.id,
+  semesters,
+  letters: data.semester,
+  byCode: zjuCode,
+  nusCodes: known,
+  modTitle: (code) => byCode.get(code)?.title || "",
+  now: () => ({ state, done, goals }),
+  // The tour and the rehearsal show an example, which must not take the schedule.
+  busy: () => !!real,
+  picksOf: (plan) =>
+    Object.entries(plan)
+      .map(([code, i]) => ({ c: zjuCode.get(code), i }))
+      .filter(({ c }) => c)
+      .map(({ c, i }) => ({ c, s: section(c, i) })),
+  add: ({ chosen, put, want, passed }) => {
+    const mods = want.length + passed.length;
+    undoable(
+      chosen
+        ? `Added ${chosen > 1 ? chosen + " schedules" : "the schedule"}. It's only a draft. You still enrol on ZJU's own site.`
+        : `Added ${mods} ${mods > 1 ? "mods" : "mod"}.`,
+      () => {
+        goals.push(...want);
+        done.push(...passed);
+        const at = state.plans.length;
+        put(state);
+        unhide(state.plans.slice(at).flatMap(Object.keys));
+        if (!chosen) return save();
+        usePlan(at);
+        showView("week");
+      },
+    );
+  },
+});
+$("#shareBtn").onclick = $("#share").onclick = share.send;
 $("#editPlan").onclick = () => {
   show(
     `<h2>Rename ${esc(planName())}</h2><form id="planForm"><label>Name <input id="planName" maxlength="30" required value="${esc(planName())}"></label><button class="primary">Save name</button></form>`,
@@ -2475,13 +3269,13 @@ $("#editPlan").onclick = () => {
     e.preventDefault();
     state.names[state.active] = $("#planName").value.trim() || planName();
     save();
-    modal.close();
+    closeTop();
   };
 };
 $("#dropPlan").onclick = () => {
   const size = Object.keys(state.picked).length;
   show(
-    `<h2>Delete ${esc(planName())}?</h2><p>${size ? `It has ${size === 1 ? "this course" : `these ${size} courses`}. Your other plans keep theirs.` : ""}</p>${
+    `<h2>Delete ${esc(planName())}?</h2><p>${size ? `It has ${size === 1 ? "this course" : `these ${size} courses`}. Your other schedules keep theirs.` : ""}</p>${
       size
         ? `<ul>${courses
             .filter((c) => Object.hasOwn(state.picked, c.code))
@@ -2490,15 +3284,15 @@ $("#dropPlan").onclick = () => {
               const only = !state.plans.some(
                 (plan) => plan !== state.picked && Object.hasOwn(plan, c.code),
               );
-              return `<li>${esc(c.title)}${only && state.plans.length > 1 ? " <b>· only in this plan</b>" : ""}</li>`;
+              return `<li>${esc(c.title)}${only && state.plans.length > 1 ? " <b>· only in this schedule</b>" : ""}</li>`;
             })
             .join("")}</ul>`
         : ""
     }<div class="decision"><button id="deletePlan" class="danger">Delete</button><button id="keepPlan">Keep it</button></div>`,
   );
-  $("#keepPlan").onclick = () => modal.close();
+  $("#keepPlan").onclick = () => closeTop();
   $("#deletePlan").onclick = () => {
-    modal.close();
+    closeTop();
     undoable(`Deleted ${planName()}.`, () => {
       state.plans.splice(state.active, 1);
       state.names.splice(state.active, 1);
@@ -2509,7 +3303,9 @@ $("#dropPlan").onclick = () => {
 $("#historyBtn").onclick = () => editProfile();
 html(
   "#semester",
+  // Always by date. Choosing one never changes the order.
   [...new Set([opened.id, ...semesters])]
+    .sort()
     .map((id) => `<option value="${id}">${semester(id).name}</option>`)
     .join(""),
 );
@@ -2518,238 +3314,178 @@ $("#semester").onchange = (e) => {
   localStorage.setItem("semester", e.target.value);
   location.reload();
 };
-$("#calendarBtn").onclick = async () => {
-  const calendar = await read(`semesters/${opened.id}/calendar`);
-  show(
-    calendar
-      ? calendarHtml(opened.id, calendar)
-      : `<h2>School calendar</h2><p>Nobody has added the dates for ${esc(semester(opened.id).name)} yet.</p>`,
-  );
+// Waits for a pause in typing. The old results stay until the new ones are ready.
+let typing;
+$("#search").oninput = () => {
+  clearTimeout(typing);
+  typing = setTimeout(restart, 150);
 };
-$("#close").onclick = () => modal.close();
-modal.onclick = (e) => {
-  if (
-    e.target === modal &&
-    (e.clientX < modal.getBoundingClientRect().left ||
-      e.clientX > modal.getBoundingClientRect().right)
-  )
-    modal.close();
-};
-$("#sample").onclick = () => {
-  demo = !demo;
-  render();
-};
-
-$("#search").oninput = restart;
 $("#search").value = looked.text || "";
 buildFilters();
 render();
+// Opens over everything, wherever an NUS module is pressed.
+const modInfo = modWindow({
+  $,
+  html,
+  esc,
+  badge,
+  fitBadge,
+  module: (code) => byCode.get(code),
+  codes: () => [...byCode.keys()],
+  done: () => done,
+  setDone(codes) {
+    done = codes;
+    save();
+  },
+  async lookUp(code) {
+    // The local server asks NUSMods for us. A hosted page has no server.
+    const local = ["127.0.0.1", "localhost"].includes(location.hostname);
+    const response = local
+      ? await fetch("/requirements/" + code, {
+          headers: { "X-Crossing": "lookup" },
+        })
+      : await fetch(
+          `https://api.nusmods.com/v2/${nus.year}/modules/${code}.json`,
+        );
+    if (!response.ok) throw Error();
+    const found = await response.json();
+    return normalize(local ? found.tree : found.prereqTree);
+  },
+  redraw: () => list(),
+  // It lies over whatever is open, like any other window. See openWindow.
+  opening() {
+    openedAt = Date.now();
+    const box = document.querySelector("#mod");
+    box.classList.toggle("level", stack.length > 0);
+    box.style.setProperty("--level", stack.length);
+  },
+});
 function mappingPanel(c) {
-  let staged = new Set(done);
   // Suggestions past the first few wait behind a button.
   let all = false;
   const saved = () => state.maps[c.code]?.[0];
-  const asked = new Set();
-  let focus;
-  function graph(node, trail = []) {
-    if (!node) return "";
-    if (node.prefix) {
-      const codes = [
-        ...new Set(
-          [...staged, ...byCode.keys()].filter((x) => begins(x, node.prefix)),
-        ),
-      ];
-      // A few are easy to tick here. A long list goes in My NUS modules.
-      const shown =
-        codes.length > 8 ? codes.filter((x) => staged.has(x)) : codes;
-      return (
-        `<p class="anyOf">${node.min > 1 ? node.min + " modules" : "Any module"} starting with <b>${esc(node.prefix)}</b></p>` +
-        shown
-          .map((code) => graph({ ...node, prefix: "", code }, trail))
-          .join("")
-      );
-    }
-    if (node.code) {
-      const child = byCode.get(node.code);
-      const expand =
-        child?.rule && !trail.includes(node.code) && trail.length < 3;
-      return `<div class="leaf"><label><input type="checkbox" data-node="${esc(node.code)}" ${staged.has(node.code) ? "checked" : ""}> <b>${esc(node.code)}</b> ${child ? esc(child.title) : ""}${node.grade ? " <small>Grade " + esc(node.grade) + " or better</small>" : ""}</label>${expand ? "<details><summary>Earlier requirements</summary>" + graph(child.rule, [...trail, node.code]) + "</details>" : ""}</div>`;
-    }
-    return (
-      "<fieldset><legend>" +
-      (node.min === node.children.length
-        ? "All required"
-        : node.min === 1
-          ? "Any one"
-          : "Any " + node.min) +
-      "</legend>" +
-      node.children.map((x) => graph(x, trail)).join("") +
-      "</fieldset>"
-    );
-  }
   function choose(code) {
-    if (code) state.maps[c.code] = [code];
-    else state.maps[c.code] = [];
+    const before = places();
+    state.maps[c.code] = code ? [code] : [];
     delete state.legacy[c.code];
-    focus = null;
+    const back = saved() ? null : last;
+    last = code;
     save();
     match();
+    glide(before);
+    $(code ? "#slot [data-unmap]" : `[data-pick="${back}"]`)?.focus({
+      preventScroll: true,
+    });
   }
-  function check() {
-    const status = assess(focus, [...staged]);
-    html(
-      "#progress",
-      fitBadge(focus) + " Check grades and faculty restrictions separately.",
+  let last = saved();
+  const places = () =>
+    new Map(
+      [...document.querySelectorAll(".mapping [data-mod]")].map((el) => [
+        el.dataset.mod,
+        el.getBoundingClientRect(),
+      ]),
     );
-    // Unsure students can still note the module. It stays marked to check.
-    $("#confirm").disabled = status === "Already completed";
-    $("#confirm").textContent = !ready(status)
-      ? `Choose ${focus.code} and check later`
-      : saved()
-        ? "Replace " + saved()
-        : "Choose " + focus.code;
-    // Nothing left to choose once this module is the saved match.
-    $("#confirm").hidden = saved() === focus.code;
-  }
-  function open(m) {
-    focus = m;
-    staged = new Set(done);
-    const taking = [...profile.current];
-    html(
-      "#matches",
-      `<button id="back">← All matches</button><h3>${esc(m.code + " · " + m.title)}</h3>
-  <h3>Prerequisites</h3><p>Tick what you have passed. Ticks save to My NUS modules.</p>
-  ${!m.rule && m.prerequisite ? '<button id="fetchTree">Get tick boxes from NUSMods</button>' : ""}
-  <div class="tree">${graph(m.rule, [m.code]) || esc(m.prerequisite || "No prerequisites listed.")}</div>
-  ${m.rule ? "<details><summary>Full requirement text</summary>" + esc(m.prerequisite) + "</details>" : ""}
-  <p id="progress" role="status"></p>
-  <h3>About this module</h3><p>${esc(m.description)}</p><p>${esc(m.units)} units · <a href="https://nusmods.com/courses/${encodeURIComponent(m.code)}" target="_blank" rel="noreferrer">NUSMods ↗</a></p>
-  <p>Preclusions · ${esc(m.preclusion || "None listed")}</p>
-  <div class="decision"><button class="primary" id="confirm"></button></div>`,
-    );
-    const fetchTree = $("#fetchTree");
-    if (fetchTree) {
-      fetchTree.onclick = async () => {
-        fetchTree.disabled = true;
-        fetchTree.textContent = "Getting tick boxes from NUSMods…";
-        try {
-          // The local server asks NUSMods for us. A hosted page has no server.
-          const local = ["127.0.0.1", "localhost"].includes(location.hostname);
-          const response = local
-            ? await fetch("/requirements/" + m.code, {
-                headers: { "X-Crossing": "lookup" },
-              })
-            : await fetch(
-                `https://api.nusmods.com/v2/${nus.year}/modules/${m.code}.json`,
-              );
-          if (!response.ok) throw Error();
-          const found = await response.json();
-          m.rule = normalize(local ? found.tree : found.prereqTree);
-          if (!m.rule) {
-            fetchTree.textContent =
-              "No tick boxes for this rule. Read it below.";
-            return;
-          }
-          if (fetchTree.isConnected) {
-            open(m);
-            list();
-          }
-        } catch {
-          fetchTree.textContent = "Couldn't reach NUSMods. Try again";
-          fetchTree.disabled = false;
-        }
-      };
-      // They already asked to check. A second press only retries.
-      if (!asked.has(m.code)) {
-        asked.add(m.code);
-        fetchTree.click();
-      }
+  // Each card slides from where it was to where it is now.
+  function glide(before) {
+    if (matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+    for (const el of document.querySelectorAll(".mapping [data-mod]")) {
+      const from = before.get(el.dataset.mod),
+        to = el.getBoundingClientRect();
+      if (!from || (from.top === to.top && from.left === to.left)) continue;
+      el.animate(
+        [
+          {
+            transform: `translate(${from.left - to.left}px, ${from.top - to.top}px)`,
+          },
+          { transform: "none" },
+        ],
+        { duration: 260, easing: "ease-out" },
+      );
     }
-    $("#back").onclick = () => {
-      focus = null;
-      match();
-    };
-    document.querySelectorAll("[data-node]").forEach(
-      (box) =>
-        (box.onchange = () => {
-          box.checked
-            ? staged.add(box.dataset.node)
-            : staged.delete(box.dataset.node);
-          document
-            .querySelectorAll("[data-node]")
-            .forEach(
-              (other) => (other.checked = staged.has(other.dataset.node)),
-            );
-          done = [...staged];
-          // A tick taken back also puts the module back under Taking now.
-          profile.current = taking;
-          settle(done);
-          save();
-          check();
-        }),
-    );
-    $("#confirm").onclick = () => choose(m.code);
-    check();
   }
   function match() {
     const code = saved(),
       q = $("#query").value.trim();
     html(
-      "#saved",
+      "#slot",
       code
-        ? `<div class="line"><strong>✓ ${esc(code)} · ${esc(byCode.get(code)?.title)}</strong><button id="clearMap">Remove mapping</button></div>${ready(assess(byCode.get(code), done)) ? "" : `<p>Chosen for your plan. You still need to <button class="text" data-review="${esc(code)}">check its prerequisites</button>.</p>`}`
-        : "No NUS module chosen yet. You can still add this course to your plan.",
+        ? modCard(byCode.get(code) || { code }, {
+            open: `data-review="${esc(code)}"`,
+            act: unmapBtn(c, code),
+          })
+        : '<div class="modCard empty"><b>Pick a mapping</b></div>',
     );
-    $("#saved").classList.toggle("chosen", !!code);
-    if (code) $("#clearMap").onclick = () => choose(null);
+    if (code) $("#slot [data-unmap]").onclick = () => choose(null);
     const targetCodes = [...orderedTargets(), ...(state.legacy[c.code] || [])];
-    const results = q
-      ? /\d{4}/.test(q)
-        ? findModules(nus.courses, q)
-        : searchFor(q)
-      : [
-          ...new Map(
-            [
-              ...oneEach(candidates(c)),
-              // Also when the only similar one is already passed.
-              ...(suggestions
-                .get(c.code)
-                .some((m) => assess(m, done) !== "Already completed")
-                ? []
-                : leads(c)),
-              ...targetCodes.map((code) => byCode.get(code)).filter(Boolean),
-            ].map((m) => [m.code, m]),
-          ).values(),
-        ];
+    const results = (
+      q
+        ? /\d{4}/.test(q)
+          ? findModules(nus.courses, q)
+          : searchFor(q)
+        : [
+            ...new Map(
+              [
+                ...oneEach(candidates(c)),
+                // Also when the only similar one is already passed.
+                ...(suggestions
+                  .get(c.code)
+                  .some((m) => assess(m, done) !== "Already completed")
+                  ? []
+                  : leads(c)),
+                ...targetCodes.map((code) => byCode.get(code)).filter(Boolean),
+              ].map((m) => [m.code, m]),
+            ).values(),
+          ]
+    ).filter((m) => m.code !== code);
     html(
       "#matches",
       results
         .slice(0, q || all ? undefined : 3)
-        .map((m, i) => {
-          // Only a similar title the student has not passed may lead the list.
-          const best =
-            !q && !i && !code && related(c, m) && !(assess(m, done) === "Already completed");
-          const status = assess(m, done);
-          return `<div class="candidate ${best ? "best" : ""}"><button class="link" data-review="${esc(m.code)}">${esc(m.code + " · " + m.title)}</button><small>${code === m.code ? "Your choice" : goals.includes(m.code) ? "You want this · " + (related(c, m) ? priority(m.code) : "title doesn't look similar") : q ? (partTime(m) ? "For part-time degrees, ask if you can use it" : "Search result") : state.legacy[c.code]?.includes(m.code) ? "Previous candidate" : related(c, m) ? "Similar title" : "Loosely related, compare the outlines"} ${fitBadge(m)}</small><div><button data-review="${esc(m.code)}">Check prerequisites</button>${status === "Already completed" && code !== m.code ? `<button data-unpass="${esc(m.code)}">I haven't passed this</button>` : ""}${status !== "Already completed" && code !== m.code ? '<button class="' + (ready(status) && related(c, m) ? "primary" : "") + '" data-pick="' + esc(m.code) + '">' + (code ? "Replace " + esc(code) : "Choose " + esc(m.code)) + "</button>" : ""}</div></div>`;
+        .map((m) => {
+          const passed = assess(m, done) === "Already completed";
+          const note = q
+            ? partTime(m)
+              ? "Part-time degrees"
+              : ""
+            : state.legacy[c.code]?.includes(m.code)
+              ? "Chosen before"
+              : related(c, m)
+                ? "Similar title"
+                : goals.includes(m.code)
+                  ? "Different title"
+                  : "Loosely related";
+          return modCard(m, {
+            open: `data-review="${esc(m.code)}"`,
+            note: note && `<span>${note}</span>`,
+            act: passed
+              ? `<button data-unpass="${esc(m.code)}">Not done</button>`
+              : `<button class="tool pickIt" data-pick="${esc(m.code)}" aria-label="Choose ${esc(m.code)}" title="Choose">✓</button>`,
+          });
         })
         .join("") +
         (!q && !all && results.length > 3
-          ? `<button id="allMatches">Show ${results.length - 3} more</button>`
+          ? `<button id="allMatches" class="showMore">Show ${results.length - 3} more${icon("down")}</button>`
           : "") ||
         (nus.courses.length
-          ? noModule(q)
-          : "Run node nus.mjs to load NUS data."),
+          ? !q && code
+            ? ""
+            : noModule(q)
+          : "Run node scripts/nus.mjs to load NUS data."),
     );
     if ($("#allMatches"))
       $("#allMatches").onclick = () => {
         all = true;
         match();
-        document.querySelectorAll(".candidate .link")[3].focus();
+        document.querySelectorAll("#matches .link")[3].focus();
       };
     document
       .querySelectorAll("[data-review]")
       .forEach(
-        (btn) => (btn.onclick = () => open(byCode.get(btn.dataset.review))),
+        (btn) =>
+          (btn.onclick = () => {
+            const code = btn.dataset.review;
+            modInfo.open(code, { choose: () => choose(code), saved: saved() });
+          }),
       );
     document.querySelectorAll("[data-unpass]").forEach(
       (btn) =>
@@ -2767,13 +3503,8 @@ function mappingPanel(c) {
       .forEach((btn) => (btn.onclick = () => choose(btn.dataset.pick)));
   }
   $("#query").oninput = match;
+  $("#matches").addEventListener("mods", match);
   match();
-}
-// A module has one study status, so adding it to one list takes it off the others.
-function settle(list) {
-  if (list !== done) done = done.filter((x) => !list.includes(x));
-  if (list !== profile.current)
-    profile.current = profile.current.filter((x) => !list.includes(x));
 }
 const noModule = (q) =>
   `<p class="noModule">${
@@ -2784,57 +3515,138 @@ const noModule = (q) =>
         : "Nothing similar found. Search for an NUS code or title."
   }</p>`;
 const lists = {
-  done: {
-    label: "Passed",
-    ask: "Add a module you passed, by name or code",
-    add: "+ I passed this",
-    help: "Modules you have passed. These decide which prerequisites you meet.",
-    get: () => done,
-    set: (codes) => settle((done = codes)),
-  },
-  current: {
-    label: "Taking now",
-    ask: "Add a module you are taking, by name or code",
-    add: "+ I'm taking this",
-    help: "Include any you will finish before your exchange. Move them to Passed once you pass.",
-    get: () => profile.current,
-    set: (codes) => settle((profile.current = codes)),
-  },
   goals: {
     label: "Want to map",
     ask: "Add a module you want, by name or code",
     add: "+ I want this",
-    help: "NUS modules you hope to replace with a ZJU course. Star the ones you must have.",
+    help: "",
     get: () => goals,
     set: (codes) => {
       goals = codes;
       profile.must = profile.must.filter((x) => goals.includes(x));
     },
   },
+  done: {
+    label: "Mods done before exchange",
+    ask: "Add a mod, by name or code",
+    add: "+ Add",
+    help: "Include the ones you're taking now. Used to check prerequisites.",
+    get: () => done,
+    set: (codes) => {
+      done = codes;
+    },
+  },
 };
 const aiAsk =
-  "List the module code of every NUS module I passed in this transcript, one per line. Leave out modules I failed, withdrew from or am still taking. Write nothing else.";
-let openList = "done",
+  "List the module code of every NUS module I passed or am taking now in this transcript, one per line. Leave out modules I failed or withdrew from. Write nothing else.";
+// Shows the ZJU courses closest to an NUS module.
+function findFor(code) {
+  if (stack.length) closeAll();
+  filters = { ...noFilters };
+  scope = "all";
+  $("#search").value = code;
+  showView("courses");
+  restart();
+  // On a phone the list is below the fold, so go to it.
+  if (small.matches) scrollTo(0, $("aside").offsetTop);
+}
+function toggleMust(code) {
+  profile.must = profile.must.includes(code)
+    ? profile.must.filter((x) => x !== code)
+    : [...profile.must, code];
+  save();
+}
+function makeStrip() {
+  return wantedStrip({
+    $,
+    html,
+    esc,
+    codes: () => goals,
+    title: (code) => byCode.get(code)?.title || "Not offered this year",
+    isMust: (code) => profile.must.includes(code),
+    // The ZJU course in this plan that a module is matched to, if any.
+    status: (code) => {
+      const mine = courses.filter(selected),
+        match = mine.find((c) => state.maps[c.code]?.includes(code));
+      if (match)
+        return done.length &&
+          byCode.has(code) &&
+          assess(byCode.get(code), done) === "Missing prerequisites"
+          ? { kind: "unsure", text: `⚠ ${match.title} · missing prerequisites` }
+          : { kind: "matched", text: "✓ " + match.title };
+      const offer = mine.find((c) =>
+        candidates(c).some((m) => m.code === code),
+      );
+      return offer
+        ? { kind: "", text: `In your schedule: ${offer.title} may fit` }
+        : { kind: "", text: "No ZJU course yet" };
+    },
+    find: (q) => {
+      const found = findModules(nus.courses, q);
+      return /\d/.test(q) ? found : closerFirst(found);
+    },
+    add: (code) => {
+      lists.goals.set([...goals, code]);
+      save();
+    },
+    remove: (code) =>
+      undoable(`Removed ${code} from ${lists.goals.label}.`, () => {
+        lists.goals.set(goals.filter((x) => x !== code));
+        save();
+      }),
+    must: toggleMust,
+    show: findFor,
+  });
+}
+let openList = "goals",
   openFrame;
 // The first-time questions reuse this window for one list at a time, in a frame.
-function editProfile(tab = "done", frame) {
+function editProfile(tab = "goals", frame) {
   let rows = [],
-    at = 0;
+    at = 0,
+    shut = false;
   openList = tab;
   openFrame = frame;
-  show(`${frame ? frame.head : `<h2>My NUS modules</h2><p>Saved as you go, only in this browser.</p><p class="aboutMe"><b>${esc(summary(profile.about) || "Tell us your year and degree")}</b> <button class="text" id="editAbout">${summary(profile.about) ? "Change" : "Add"}</button></p>`}
-  <div class="tabs" id="lists" ${frame ? "hidden" : ""}></div><p id="listHelp" ${frame ? "hidden" : ""}></p>
-  <input id="moduleSearch" type="search" role="combobox" aria-expanded="false" aria-controls="moduleMatches" autocomplete="off" aria-label="Search NUS modules">
-  <div id="moduleMatches" role="listbox" aria-label="NUS modules" hidden></div>
-  <div id="pickNote" role="status"></div>
-  <ul id="moduleList"></ul>
-  <details id="bulk" ${done.length || (frame && tab !== "done") ? "" : "open"} ${frame && tab !== "done" ? "hidden" : ""}><summary>Add them all from my transcript</summary>
+  const { about } = profile,
+    mine = about.degrees || [];
+  const pick = (id, label, options) =>
+    `<label>${label}<select data-about="${id}"><option value="">Choose</option>${options}</select></label>`;
+  const from = (list, value) =>
+    list
+      .map(
+        ([id, name]) =>
+          `<option value="${esc(id)}" ${id === value ? "selected" : ""}>${esc(name)}</option>`,
+      )
+      .join("");
+  show(`${
+    frame
+      ? `<div class="setupFrame">${frame.head}<div class="setupBody">`
+      : `<div class="profileHead"><h2>My profile</h2><button id="importBtn" aria-haspopup="dialog">Import from transcript</button></div>
+  <div class="aboutMe">${pick(
+    "year",
+    "Year",
+    from(
+      years.map((y) => [y, y]),
+      about.year,
+    ),
+  )}${[...mine, ""].map((d, i) => (i && !d ? `<label id="moreDegree">Second degree or minor<select data-about="degree" data-n="${i}"><option value="">None</option>${degreeOptions(esc, mine)}</select></label>` : `<label>${i ? "Second degree or minor" : "Degree"}<select data-about="degree" data-n="${i}"><option value="">${i ? "None" : "Choose"}</option>${d ? `<option selected>${esc(d)}</option>` : ""}${degreeOptions(esc, mine)}</select></label>`)).join("")}${pick("campus", "ZJU campus", from([...Object.entries(homes), ["unsure", "Not sure yet"]], about.campus))}</div>`
+  }
+  <${frame ? "div" : "dialog"} id="bulk" aria-label="Import from transcript" ${frame && tab !== "done" ? "hidden" : ""}>
+  ${frame ? "" : '<div class="line"><h2>Import from transcript</h2><button type="button" id="closeImport" aria-label="Close">×</button></div>'}
   <label id="drop"><b>Drop your transcript PDF here</b><span>or <u>choose a file</u></span><input id="importCodes" type="file" accept=".pdf,.csv,.txt"></label>
-  <p class="safe">🔒 <b>Your transcript stays on this computer.</b> This page reads it right here and never uploads it. Only module codes are kept, not your name or grades.</p>
-  <details id="pasteBox"><summary>Paste text instead</summary><p>Open your transcript or NUSMods timetable, select everything and paste it here.</p><textarea id="bulkText" aria-label="Pasted text"></textarea><button id="bulkAdd" class="primary">Add modules</button></details>
+  <p class="safe">🔒 Read here on your computer and never uploaded. Only module codes are kept.</p>
+  <details id="pasteBox"><summary>Paste text instead</summary><textarea id="bulkText" aria-label="Pasted text" placeholder="Your transcript or NUSMods timetable"></textarea><button id="bulkAdd" class="primary"></button></details>
   <details><summary>Ask your own AI to list them</summary><p>Give your AI the transcript with this request, then paste its answer above. That AI will see your whole transcript.</p><blockquote id="aiAsk">${aiAsk}</blockquote><button id="copyAsk">Copy request</button></details>
-  </details>
-  ${frame ? frame.foot : '<div class="decision"><button id="store" class="primary">Done</button></div>'}`);
+  <div id="importNote" role="status"></div>
+  </${frame ? "div" : "dialog"}>
+  <div class="${frame ? "" : "folder"}"><div id="lists" role="group" aria-label="My modules" ${frame ? "hidden" : ""}></div>
+  <div id="sheet" data-mods><p id="listHelp" ${frame ? "hidden" : ""}></p>
+  <div class="combo"><input id="moduleSearch" type="search" role="combobox" aria-expanded="false" aria-controls="moduleMatches" autocomplete="off" aria-label="Search NUS modules">
+  <div id="moduleMatches" class="float" role="listbox" aria-label="NUS modules" hidden></div></div>
+  <div id="pickNote" role="status"></div>
+  <ul id="moduleList"></ul></div></div>
+  ${frame ? `</div>${frame.foot}</div>` : `${keep.section()}<div class="decision"><button id="store" class="primary">Done</button></div>`}`, frame ? "setup" : "profile");
+  if (!frame) keep.wire(() => editProfile(openList));
   const box = $("#moduleSearch"),
     panel = $("#moduleMatches");
   const name = (code) => byCode.get(code)?.title || "Not offered this year";
@@ -2855,22 +3667,22 @@ function editProfile(tab = "done", frame) {
       Object.entries(lists)
         .map(
           ([id, l]) =>
-            `<button data-list="${id}" class="list-${id}" aria-pressed="${id === tab}"><b>${l.get().length}</b> ${l.label}</button>`,
+            `<button data-list="${id}" class="list-${id}" aria-pressed="${id === tab}">${l.label} <b>${l.get().length}</b></button>`,
         )
         .join(""),
     );
     $("#listHelp").textContent = lists[tab].help;
     box.placeholder = lists[tab].ask;
     // The colour of the open list follows through to its search and modules.
-    for (const id of ["#moduleList", "#moduleMatches"])
-      $(id).className = "list-" + tab;
+    $("#sheet").className = "list-" + tab;
+    $("#bulkAdd").textContent = "Add to " + lists[tab].label;
     html(
       "#moduleList",
       lists[tab]
         .get()
         .map((code) => {
           const must = profile.must.includes(code);
-          return `<li><span><strong>${esc(code)}</strong> ${esc(name(code))}</span>${tab === "goals" && !frame && byCode.has(code) ? `<button data-find="${esc(code)}">Find ZJU courses</button>` : ""}${tab === "goals" ? `<button data-must="${esc(code)}" aria-pressed="${must}">${must ? "★ Must have" : "☆ Must have"}</button>` : ""}<button class="remove" data-drop="${esc(code)}" aria-label="Remove ${esc(code)}">×</button></li>`;
+          return `<li><span><button class="link" data-nus="${esc(code)}"><strong>${esc(code)}</strong> ${esc(name(code))}</button></span>${tab === "goals" && !frame && byCode.has(code) ? `<button data-find="${esc(code)}">Find ZJU courses</button>` : ""}${tab === "goals" ? `<button data-must="${esc(code)}" aria-pressed="${must}">${must ? "★ Must have" : "☆ Must have"}</button>` : ""}<button class="remove" data-drop="${esc(code)}" aria-label="Remove ${esc(code)}">×</button></li>`;
         })
         .join("") || "<li class=empty>Nothing here yet.</li>",
     );
@@ -2886,7 +3698,7 @@ function editProfile(tab = "done", frame) {
     if (older.has(q.toUpperCase()))
       rows.unshift({ code: q.toUpperCase(), title: "Not offered this year" });
     at = Math.min(at, Math.max(0, rows.length - 1));
-    panel.hidden = !q || (!rows.length && /^\w{1,2}$/.test(q));
+    panel.hidden = shut || !q || (!rows.length && /^\w{1,2}$/.test(q));
     box.setAttribute("aria-expanded", !panel.hidden);
     html(
       "#moduleMatches",
@@ -2901,13 +3713,35 @@ function editProfile(tab = "done", frame) {
     else box.setAttribute("aria-activedescendant", "opt" + at);
   }
   // Report every code we could not place, with one-press corrections.
+  function addTranscript({ done: passed, current, left, unnamed }) {
+    const added = [...new Set([...passed, ...current])].filter(
+      (code) => !done.includes(code),
+    ).length;
+    lists.done.set([...new Set([...done, ...passed, ...current])]);
+    save();
+    if (!frame) tab = openList = "done";
+    draw();
+    note(
+      `Added ${added} ${added === 1 ? "mod" : "mods"} to ${lists.done.label}.` +
+        (left.length
+          ? ` Left out ${left.map((x) => `${x.code} (${x.grade})`).join(", ")}.`
+          : "") +
+        (unnamed
+          ? " Your transcript has credits with no module named, such as for a placement test. Search for those modules to add them."
+          : ""),
+    );
+    return true;
+  }
   function bulk(text, source = "that text") {
+    const transcript = readTranscript(text, known);
+    if (transcript?.done.length || transcript?.current.length)
+      return addTranscript(transcript);
     const { found, unknown } = readCodes(text, known);
     const fresh = found.filter((code) => !has(code));
     if (found.length) put(found);
     note(
       found.length
-        ? `Added ${fresh.length} ${fresh.length === 1 ? "module" : "modules"} to ${lists[tab].label}.${found.length > fresh.length ? " The rest were already there." : ""}`
+        ? `Added ${fresh.length} ${fresh.length === 1 ? "mod" : "mods"} to ${lists[tab].label}.${found.length > fresh.length ? " The rest were already there." : ""}`
         : unknown.length
           ? ""
           : "",
@@ -2926,6 +3760,11 @@ function editProfile(tab = "done", frame) {
     );
   }
   function note(message, unknown = [], problem = "") {
+    // A problem shows where the student is looking.
+    html(
+      "#importNote",
+      problem && !frame ? `<p class="unsure">${esc(problem)}</p>` : "",
+    );
     html(
       "#pickNote",
       (problem ? `<p class="unsure">${esc(problem)}</p>` : "") +
@@ -2953,16 +3792,19 @@ function editProfile(tab = "done", frame) {
     at = 0;
     results();
   }
-  // After a module is chosen the results stay open for another, but typing or
-  // pressing the box starts a new search instead of adding to the old word.
+  // After a module is chosen the results close. Typing or pressing the box starts a new search instead of adding to the old word.
   let used = false;
   box.onclick = () => {
+    if (shut) {
+      shut = false;
+      results();
+    }
     // Chrome drops the selection just after a click, so wait for that.
     if (used) setTimeout(() => box.select());
     used = false;
   };
   box.oninput = () => {
-    used = false;
+    used = shut = false;
     at = 0;
     results();
     // On a short screen the results would start below the fold.
@@ -2976,8 +3818,8 @@ function editProfile(tab = "done", frame) {
       at = Math.max(0, Math.min(rows.length - 1, at));
       results();
       $("#opt" + at)?.scrollIntoView({ block: "nearest" });
-    } else if (e.key === "Escape" && box.value) {
-      box.value = "";
+    } else if (e.key === "Escape" && !panel.hidden) {
+      shut = true;
       results();
     } else return;
     e.preventDefault();
@@ -2989,18 +3831,30 @@ function editProfile(tab = "done", frame) {
     e.preventDefault();
     bulk(text);
   };
+  // A transcript lists passed modules, never the ones to map.
+  const importsTo = () => (!frame && tab === "goals" ? "done" : tab);
+  function showImport(open) {
+    if (frame) return;
+    open ? $("#bulk").showModal() : $("#bulk").close();
+  }
   // It opens at the end of the window, where the buttons would cover it.
   $("#pasteBox").ontoggle = (e) => {
     if (e.target.open) $("#pasteBox").scrollIntoView({ block: "start" });
   };
   $("#bulkAdd").onclick = () => {
-    if (bulk($("#bulkText").value)) $("#bulkText").value = "";
+    const was = tab;
+    tab = importsTo();
+    if (bulk($("#bulkText").value)) {
+      openList = tab;
+      $("#bulkText").value = "";
+      showImport(false);
+    } else tab = was;
     $("#pickNote").scrollIntoView({ block: "center" });
   };
   $("#copyAsk").onclick = async (e) => {
     try {
       await navigator.clipboard.writeText(aiAsk);
-      e.target.textContent = "Copied ✓";
+      e.target.textContent = "Copied";
     } catch {
       getSelection().selectAllChildren($("#aiAsk"));
       e.target.textContent = "Press Ctrl+C to copy";
@@ -3008,7 +3862,7 @@ function editProfile(tab = "done", frame) {
   };
   async function openFile(file) {
     if (!file) return;
-    // A transcript lists finished modules, whichever tab is open.
+    // A transcript lists mods done or being taken, whichever tab is open.
     tab = openList = "done";
     note("Reading " + file.name + "…");
     try {
@@ -3016,7 +3870,7 @@ function editProfile(tab = "done", frame) {
       const text = pdf
         ? await pdfText(new Uint8Array(await file.arrayBuffer()))
         : await file.text();
-      if (bulk(text, file.name)) $("#bulk").open = false;
+      if (bulk(text, file.name)) showImport(false);
     } catch (error) {
       note(
         "",
@@ -3030,6 +3884,7 @@ function editProfile(tab = "done", frame) {
     draw();
     $("#pickNote").scrollIntoView({ block: "center" });
   }
+  $("#sheet").addEventListener("mods", draw);
   $("#importCodes").onchange = async (e) => {
     await openFile(e.target.files[0]);
     e.target.value = "";
@@ -3046,6 +3901,11 @@ function editProfile(tab = "done", frame) {
     openFile(e.dataTransfer.files[0]);
   };
   $("article").onclick = (e) => {
+    // A press anywhere else closes the results.
+    if (!panel.hidden && !e.target.closest(".combo")) {
+      shut = true;
+      results();
+    }
     const target = e.target.closest("button"),
       b = target?.dataset;
     if (!b || !$("#lists")) return;
@@ -3056,13 +3916,13 @@ function editProfile(tab = "done", frame) {
       $(`[data-list="${tab}"]`).focus();
     }
     if (b.pickmod) {
-      const top = panel.scrollTop;
       at = rows.findIndex((m) => m.code === b.pickmod);
       const added = !has(b.pickmod);
       added ? put([b.pickmod]) : drop(b.pickmod);
       note("");
       if (added && !frame && tab !== "goals") offerMove(b.pickmod);
-      panel.scrollTop = top;
+      shut = true;
+      results();
       box.focus();
       box.select();
       used = true;
@@ -3077,19 +3937,9 @@ function editProfile(tab = "done", frame) {
       note("");
       undoable(`Removed ${b.drop}.`, () => drop(b.drop));
     }
-    if (b.find) {
-      modal.close();
-      filters = { ...noFilters };
-      scope = "all";
-      $("#search").value = b.find;
-      showView("courses");
-      return restart();
-    }
+    if (b.find) return findFor(b.find);
     if (b.must) {
-      profile.must = profile.must.includes(b.must)
-        ? profile.must.filter((x) => x !== b.must)
-        : [...profile.must, b.must];
-      save();
+      toggleMust(b.must);
       draw();
     }
     if (b.fix != null) {
@@ -3098,162 +3948,288 @@ function editProfile(tab = "done", frame) {
     }
   };
   if (!frame) {
-    $("#store").onclick = () => modal.close();
-    $("#editAbout").onclick = () => setup.review();
+    $("#store").onclick = () => closeTop();
+    $("#importBtn").onclick = () => {
+      $("#bulkAdd").textContent = "Add to " + lists[importsTo()].label;
+      showImport(true);
+    };
+    $("#closeImport").onclick = () => showImport(false);
+    $("#bulk").onclick = (e) => {
+      if (e.target === e.currentTarget) showImport(false);
+    };
+    document.querySelectorAll("[data-about]").forEach((el) => {
+      el.onchange = () => {
+        if (el.dataset.about === "degree") {
+          const now = [...mine];
+          now[el.dataset.n] = el.value;
+          about.degrees = now.filter(Boolean);
+          // The faculty follows the first degree, so the two never disagree.
+          const home = Object.entries(faculties).find(
+            ([, own]) => about.degrees[0] in own,
+          );
+          if (home) about.faculty = home[0];
+        } else about[el.dataset.about] = el.value;
+        save();
+        buildFilters();
+        list();
+        editProfile(tab);
+        const same = [`[data-about="${el.dataset.about}"]`];
+        if (el.dataset.n) same.push(`[data-n="${el.dataset.n}"]`);
+        ($(same.join("")) || $("[data-about]")).focus();
+      };
+    });
   }
   if (!nus.courses.length)
     note("The NUS module list isn't loaded. Type full codes and press Enter.");
   draw();
-  box.focus();
+  if (frame) box.focus();
 }
-function hue(c) {
-  if (!hues.has(c)) {
-    const used = [...hues.values()];
-    const times = (n) => used.filter((x) => x === n).length;
-    hues.set(
-      c,
-      [0, 1, 2, 3, 4, 5, 6, 7].reduce((a, b) => (times(b) < times(a) ? b : a)),
+const paint = makePaint({
+  colours: () => state.colours || {},
+  set(code, hex) {
+    const colours = { ...state.colours, [code]: hex };
+    if (!hex) delete colours[code];
+    state.colours = colours;
+    save();
+  },
+});
+function hue(c, campus) {
+  const key = c.code + " " + campus;
+  if (!shades.has(key)) {
+    const used = [...shades].filter(([k]) => k.endsWith(" " + campus));
+    const times = (n) => used.filter(([, x]) => x === n).length;
+    shades.set(
+      key,
+      [...Array(shadeCount(campus)).keys()].reduce((a, b) =>
+        times(b) < times(a) ? b : a,
+      ),
     );
   }
-  return hues.get(c);
+  return `shade ${campus}${shades.get(key)} ${lookOf(c.code)}`;
 }
 function renderOverview(all) {
-  const p = projection(all, state.maps, state.units, state.ratio);
+  const p = projection(all, state.maps, state.units);
   const missing = orderedTargets().filter(
     (code) => !all.some((c) => state.maps[c.code]?.includes(code)),
   );
   const mapped = all.filter((c) => state.maps[c.code]?.length).length;
-  // The pack holds backups too, which add no units.
-  const packed = packItems(all).filter(
-    ({ c }) => state.maps[c.code]?.length || isElective(c),
-  ).length;
-  // A wanted module is not really covered until its prerequisites are met.
-  const unchecked = goals.filter(
-    (code) =>
-      !missing.includes(code) &&
-      byCode.has(code) &&
-      !ready(assess(byCode.get(code), done)),
-  );
-  const lacking = unchecked.filter(
-    (code) =>
-      done.length && assess(byCode.get(code), done) === "Missing prerequisites",
-  );
-  // A course in the plan may cover one already, and only needs choosing.
-  const offer = missing
-    .map((code) => ({
-      code,
-      c: all.find((c) => candidates(c).some((m) => m.code === code)),
-    }))
-    .find((x) => x.c);
+  const mappings = allMappings(matchedPairs(), state.mappings).length;
   const summary = goals.length
-    ? `<button id="priorities"><b>${goals.length - missing.length}/${goals.length} modules you want have a match</b><small>${offer ? `${esc(offer.c.title)} may cover ${esc(offer.code)}. Choose it` : lacking.length ? "Missing prerequisites · " + esc(lacking.join(", ")) : unchecked.length ? "Check prerequisites · " + esc(unchecked.join(", ")) : missing.length ? "Still missing · " + esc(missing.map((x) => x + (profile.must.includes(x) ? " ★" : "")).join(", ")) : "In this plan · NUS still has to approve"} ›</small></button>`
-    : `<button id="priorities"><b>Which NUS modules do you want to map?</b><small>Add them to track what's covered ›</small></button>`;
-  // The headline counts every course, so choosing a match never lowers it.
-  const units =
-    mapped < all.length
-      ? "About " +
-        range(
-          roughTotal({
-            rows: p.rows.map((r) => ({
-              ...r,
-              target: "any",
-              value: r.manual ? r.value : null,
-            })),
-          }),
-        )
-      : p.missing
-        ? "About " + range(roughTotal(p))
-        : (p.estimated ? "Estimated · " : p.total ? "Entered · " : "") +
-          p.total;
-  // The bar fills to the most units this plan could bring back.
-  const most = Math.min(
-    100,
-    (100 * (+String(units).match(/\d+$/)?.[0] || 0)) / limit,
-  );
+    ? `<p id="priorities"><b>${goals.length - missing.length}/${goals.length}</b> matched</p>`
+    : "";
+  // Counts every course, so choosing a match never lowers it.
+  const units = allUnits(p);
   html(
     "#overview",
     summary +
-      `<button id="credits"><b>${units} / ${limit} NUS units</b><span class="meter"><i style="width:${most}%"></i></span><small>${!mapped ? (all.length ? `If NUS counts ${all.length > 1 ? "them all" : "it"}. ${limit} is the most you can bring back` : "Courses count once you pick an NUS match") : p.missing || mapped < all.length ? (mapped < all.length ? `If all count. ${mapped} of ${all.length} matched so far, ${p.missing ? "about " + range(roughTotal(p)) : p.total} units` : "Rough guess, NUS decides") + (p.duplicates.length ? " · two courses map to the same module" : "") : p.over ? p.over + " over cap" : p.duplicates.length ? "Two courses map to the same module" : "Credit calculator"} ›</small></button>` +
-      `<button id="packBtn"><b>Mapping pack</b><small>${packed ? packed + (packed > 1 ? " courses" : " course") + " ready to save as one PDF" : "Everything NUS asks for, in one PDF"} ›</small></button>`,
+      `<button id="credits" title="Credit calculator"><b>${units} NUS units</b></button>` +
+      `<button id="edurecBtn" title="Every box of EduRec's mapping form, ready to copy">${icon("file")}<span>EduRec helper${mappings ? ` (${mappings})` : ""}</span></button>`,
   );
-  $("#packBtn").onclick = async (e) => {
-    if (waiting) {
-      e.currentTarget.querySelector("small").textContent = "Loading outlines…";
-      await outlinesLoaded;
-      if (!$("#packBtn")) return;
-    }
-    mappingPack(all);
-  };
-  $("#priorities").onclick = () =>
-    offer ? details(offer.c, 2) : editProfile("goals");
-  // On a phone the cards above come after every course, so the total repeats up here.
-  html(
-    "#unitsLine",
-    `<b>${units} / ${limit} NUS units ›</b><span class="meter"><i style="width:${most}%"></i></span>`,
-  );
-  $("#credits").onclick = $("#unitsLine").onclick = () => creditDialog(all);
+  $("#edurecBtn").onclick = edurecHelper;
+  $("#credits").onclick = () => creditDialog(all);
 }
 function creditDialog(all) {
-  const units = { ...state.units },
-    ratio = state.ratio || { zju: 1.6, nus: 2.5 };
+  const units = { ...state.units };
   show(`<b>${esc(planName())}</b><h2>Credit calculator</h2>
- <p>Use the <a target="_blank" rel="noreferrer" href="https://myportal.nus.edu.sg/studentportal/academics/ug/">NUS SEP calculator ↗</a> for Zhejiang University. Enter the rounded NUS units for each ZJU course. Only courses with a chosen NUS match count.</p>
+ <p>13 ZJU credits are 20 NUS units, and each course rounds up. This is from <a target="_blank" rel="noreferrer" href="https://www.nus.edu.sg/registrar/academic-information-policies/undergraduate-students/special-programmes/student-exchange-programmes">NUS's own calculator ↗</a>. Change a number if NUS gives you another.</p>
  <form id="calc">
- <label><input type="checkbox" id="scenario" ${state.ratio ? "checked" : ""}> Estimate missing values using my own ratio</label>
- <div id="ratioRow"><input id="zRate" aria-label="ZJU credits" type="number" min="0.01" max="100" step="0.01" value="${ratio.zju}" required> ZJU credits = <input id="nRate" aria-label="NUS units" type="number" min="0.01" max="100" step="0.01" value="${ratio.nus}" required> NUS units
- <p>Unofficial scenario. Each course rounds up separately. Entered values take precedence.</p><p id="math"></p></div>
- <div id="creditRows">${all.map((c) => `<label class="priorityRow"><span><strong>${esc(c.title)}</strong><small>${c.credit} ZJU · ${esc(state.maps[c.code]?.[0] || (bestMatch(c).m ? `Possible match ${bestMatch(c).m.code} · not counted until you choose it` : "No NUS match yet · counts only if NUS takes it as an elective"))}</small></span><span><input aria-label="Units for ${esc(c.code)}" data-credit="${esc(c.code)}" type="number" min="1" max="100" step="1" value="${units[c.code] ?? ""}" placeholder="—"> <small>NUS units</small></span></label>`).join("") || "<p>Add courses to this plan first.</p>"}</div>
+ <div id="creditRows">${all.map((c) => `<label class="priorityRow"><span><strong>${esc(c.title)}</strong><small>${c.credit} ZJU · ${esc(state.maps[c.code]?.[0] || (bestMatch(c).m ? `Possible match ${bestMatch(c).m.code} · not counted until you choose it` : "No mapping yet · counts only if NUS takes it as an elective"))}</small></span><span><input aria-label="Units for ${esc(c.code)}" data-credit="${esc(c.code)}" type="number" min="1" max="100" step="1" value="${units[c.code] ?? ""}" placeholder="${toUnits(c.credit)}"> <small>NUS units</small></span></label>`).join("") || "<p>Add courses to this plan first.</p>"}</div>
  <div id="forecast" role="status"></div>
  <p>Approval, passing results and faculty adjustments still apply. You can bring back 24 units at most. <a href="https://www.science.nus.edu.sg/wp-content/uploads/2026/11/Credit-Transfer-Policy-for-students_20261111.pdf#page=8" target="_blank" rel="noreferrer">NUS policy, pp. 8–13 ↗</a></p>
  <button class="primary">Save calculator settings</button></form>`);
   const form = $("#calc");
   function update() {
-    const use = $("#scenario").checked;
-    $("#ratioRow").hidden = !use;
-    $("#zRate").disabled = $("#nRate").disabled = !use;
-    const r = use ? { zju: +$("#zRate").value, nus: +$("#nRate").value } : null;
-    if (use && form.checkValidity())
-      $("#math").textContent =
-        "Example · 3 ZJU credits × " +
-        (r.nus / r.zju).toFixed(4) +
-        " ≈ " +
-        ((3 * r.nus) / r.zju).toFixed(3) +
-        " → " +
-        Math.ceil((3 * r.nus) / r.zju - 1e-10) +
-        " NUS units.";
     const fields = [...document.querySelectorAll("[data-credit]")];
     fields.forEach((el) => {
       if (el.value) units[el.dataset.credit] = +el.value;
       else delete units[el.dataset.credit];
     });
-    const p = projection(all, state.maps, units, r);
-    fields.forEach(
-      (el, i) =>
-        (el.placeholder =
-          p.rows[i].value == null
-            ? "~" + range(roughly(all[i].credit))
-            : "~" + p.rows[i].value),
-    );
+    const p = projection(all, state.maps, units);
     const unmatched = all.filter((c) => !state.maps[c.code]?.length).length;
     html(
       "#forecast",
-      `<strong>${p.missing ? `About ${range(roughTotal(p))}` : `${p.estimated ? "Estimated" : "Entered"} · ${p.total}`} / ${limit} units</strong>${p.missing ? `${p.total ? `${p.total} entered, the rest is a rough guess. ` : "A rough guess. "}Enter NUS's own numbers above to replace it.` : p.over ? p.over + " units above the limit. Choose fewer transfers." : p.remaining ? (p.total ? p.remaining + " below the most NUS allows. You don't have to reach it." : "Nothing counts yet.") : "Exactly the limit."}${unmatched ? `<p>Leaves out ${unmatched} ${unmatched > 1 ? "courses" : "course"} with no NUS match chosen. About ${range(roughTotal({ rows: p.rows.map((r) => ({ ...r, target: "any" })) }))} if NUS took them all.</p>` : ""}${p.duplicates.length ? "<p>Matched twice, so not counted · " + esc(p.duplicates.join(", ")) + ". Choose one alternative in this plan.</p>" : ""}`,
+      `<strong>${p.total} NUS units</strong> ${p.over ? p.over + " units above the limit. Choose fewer transfers." : p.total ? "" : "Nothing counts yet."}${unmatched ? `<p>Leaves out ${unmatched} ${unmatched > 1 ? "courses" : "course"} with no mapping chosen. ${allUnits(p)} if NUS took them all.</p>` : ""}${p.duplicates.length ? "<p>Matched twice, so not counted · " + esc(p.duplicates.join(", ")) + ". Choose one alternative in this plan.</p>" : ""}`,
     );
-    return r;
   }
   form.oninput = update;
   update();
   form.onsubmit = (e) => {
     e.preventDefault();
-    state.ratio = update();
+    update();
     state.units = units;
     save();
-    modal.close();
+    closeTop();
   };
 }
-setup.begin(
+// The quick tour plays with an example in memory. The student's own work waits in
+// "real" and nothing is saved until it is back, so a reload halfway is safe too.
+function setAside() {
+  if (!$("#filterBox").hidden) openFilters(false);
+  $('#assist [data-assist^="close"]:not([hidden] *)')?.click();
+  real = {
+    state,
+    done,
+    goals,
+    profile,
+    filters,
+    scope,
+    term,
+    shown,
+    shades: [...shades],
+    text: $("#search").value,
+    view: document.body.dataset.view || "courses",
+    top: scrollY,
+  };
+  state = {
+    ...structuredClone(state),
+    plans: [{}],
+    names: ["Example"],
+    active: 0,
+    short: [],
+    locked: [],
+    held: [],
+    hidden: [],
+    maps: {},
+    backups: {},
+    news: [],
+    times: {},
+    mappings: [],
+  };
+  state.picked = state.plans[0];
+  filters = { ...noFilters };
+  scope = "all";
+  shown = 40;
+}
+function putBack() {
+  const was = real;
+  real = null;
+  ({ state, done, goals, profile, filters, scope, term, shown } =
+    was);
+  shades.clear();
+  for (const [k, n] of was.shades) shades.set(k, n);
+  $("#search").value = was.text;
+  // Its Undo would bring the example back.
+  $("#toast")?.remove();
+  // Another tab saved in the meantime.
+  if (was.changed) takeStored();
+  buildFilters();
+  render();
+  showView(was.view);
+  scrollTo(0, was.top);
+}
+// The first-time questions from the top, on answers that are thrown away.
+function rehearseSetup() {
+  if (modal.open) return;
+  setAside();
+  real.rehearsal = true;
+  done = [];
+  goals = [];
+  profile = { must: [], about: {} };
+  $("#search").value = "";
+  render();
+  setup.rehearse();
+}
+function tourExample() {
+  const fits = (strict) => (c) => {
+    const { m } = bestMatch(c),
+      s = section(c, classFor(c));
+    return (
+      m &&
+      s.meetings.length &&
+      !away(s) &&
+      !audience(s.audience) &&
+      (!strict || !/Already|Missing/.test(assess(m, done))) &&
+      search({ text: c.title })[0] === c
+    );
+  };
+  const near = nearDepartments(profile.about).size
+    ? search({ department: "near" })
+    : [];
+  return [true, false]
+    .flatMap((strict) => [near, courses].map((all) => all.find(fits(strict))))
+    .find(Boolean);
+}
+const tour = quickTour({
+  ready: () => courses.length > 0,
+  begin() {
+    setAside();
+    const c = tourExample();
+    if (c) {
+      real.c = c;
+      real.at = classFor(c);
+      real.m = bestMatch(c).m.code;
+    }
+    return c && { course: c.i, module: real.m };
+  },
+  // Shows the example as it is at one step, going forwards or back.
+  async show({ searched, taken, starred, mapped, choosing, helper }, view) {
+    const { c } = real;
+    $("#search").value = c && searched ? c.title : "";
+    const use = (on, value, none) => (c && on ? value : none);
+    state.picked = state.plans[0] = use(taken, { [c?.code]: real.at }, {});
+    state.locked = use(starred, [c?.code], []);
+    state.maps = use(mapped, { [c?.code]: [real.m] }, {});
+    if (c && !section(c, real.at).term.includes(term))
+      term = section(c, real.at).term[0];
+    if (stack.length) closeAll();
+    render();
+    if (view && view !== (document.body.dataset.view || "courses"))
+      showView(view);
+    if (c && choosing) details(c, "mapping");
+    // On a slow connection the tour goes on without the helper.
+    if (helper) {
+      const loaded = await Promise.race([
+        Promise.all([
+          read(`semesters/${opened.id}/components`),
+          outlinesLoaded,
+        ]).then(() => true),
+        new Promise((done) => setTimeout(done, 4000)),
+      ]);
+      if (!loaded || !real) return;
+      await edurecHelper();
+      if (helper === "form") document.querySelector("#edurec [data-map]")?.click();
+    }
+  },
+  end() {
+    if (stack.length) closeAll();
+    putBack();
+  },
+});
+$("#tourBtn").onclick = () => tour.start();
+$("#setupBtn").onclick = () => modal.open || setup.again();
+$("#privacyBtn").onclick = () =>
+  show(
+    privacy({
+      hosted: !["127.0.0.1", "localhost"].includes(location.hostname),
+      chat: pageChat,
+    }),
+  );
+const fresh =
   !localStorage.getItem(key) &&
-    !done.length &&
-    !goals.length &&
-    !profile.current.length,
-);
+  !done.length &&
+  !goals.length;
+await agreed;
+// A friend's link comes before the first questions, which wait behind a button.
+if (await share.fromAddress()) {
+  if (fresh && !localStorage.getItem("setup"))
+    localStorage.setItem("setupLater", "1");
+} else {
+  setup.begin(fresh);
+  if (localStorage.getItem("setup") === "finished") tour.resume();
+}
+keep.opened();
+if (saving.trouble) toast(troubles[saving.trouble]);
+// The fixed parts of the page hold marks too.
+drawIcons($("#close"));
+// For trying looks. Students never see it.
+if (
+  ["127.0.0.1", "localhost"].includes(location.hostname) &&
+  new URLSearchParams(location.search).has("design")
+)
+  import("./design.mjs");
+// For trying the first visit again. Only a server started with CROSSING_DEBUG=1 asks
+// for it, so a published copy never shows it.
+if ("debug" in document.documentElement.dataset)
+  import("./debug.mjs").then(({ debugMenu }) =>
+    debugMenu({ onboarding: rehearseSetup, tutorial: () => tour.start(true) }),
+  );

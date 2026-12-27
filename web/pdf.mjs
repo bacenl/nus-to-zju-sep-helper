@@ -1,6 +1,7 @@
 // Reads the words out of a PDF inside the browser, so a transcript never has to
-// be uploaded. Handles the common kinds of text PDF. Scans and locked files are
-// refused with a reason, and the page then offers other ways in.
+// be uploaded. Handles the common kinds of text PDF. Scans and files that need a
+// password are refused with a reason, and the page then offers other ways in.
+import { unlock } from "./unlock.mjs";
 export class Unreadable extends Error {}
 const latin = (bytes) => {
   let s = "";
@@ -110,15 +111,14 @@ async function load(bytes) {
   if (!s.slice(0, 1024).includes("%PDF"))
     throw new Unreadable("That file isn't a PDF.");
   const objects = new Map();
-  const locked = () => {
-    throw new Unreadable("That PDF is locked, so we can't read it.");
-  };
-  if (/trailer\s*<<(?:(?!startxref)[\s\S])*?\/Encrypt\b/.test(s)) locked();
-  const head = /(\d+)\s+\d+\s+obj\b/g;
+  const trailers = [...s.matchAll(/\btrailer\s*(?=<<)/g)].map(
+    (m) => read(s, m.index + m[0].length).next().value?.value,
+  );
+  const head = /(\d+)\s+(\d+)\s+obj\b/g;
   for (let m; (m = head.exec(s));) {
     const first = read(s, head.lastIndex).next().value;
     if (!first) continue;
-    const object = { value: first.value };
+    const object = { value: first.value, id: [+m[1], +m[2]] };
     const start = /\s*stream\r?\n?/y;
     start.lastIndex = first.at;
     if (first.value instanceof Map && start.exec(s)) {
@@ -133,6 +133,28 @@ async function load(bytes) {
     } else head.lastIndex = first.at;
     objects.set(+m[1], object);
   }
+  for (const object of objects.values())
+    if (object.data && object.value.get("Type")?.name === "XRef")
+      trailers.push(object.value);
+  const trailer = trailers.find((t) => t instanceof Map && t.has("Encrypt"));
+  if (trailer) {
+    const get = (x) => (x?.ref != null ? objects.get(x.ref)?.value : x);
+    const dict = get(trailer.get("Encrypt"));
+    const open =
+      dict instanceof Map && unlock(dict, get(trailer.get("ID"))?.[0]?.str);
+    if (!open)
+      throw new Unreadable(
+        "That PDF is locked with a password, so we can't read it.",
+      );
+    for (const object of objects.values())
+      if (object.data && object.value.get("Type")?.name !== "XRef")
+        try {
+          object.data = await open(object.data, ...object.id);
+        } catch {
+          // One damaged picture or font should not stop the rest.
+          object.data = new Uint8Array();
+        }
+  }
   const unpack = async (object) => {
     if (!object?.data) return "";
     const filters = [object.value.get("Filter")].flat().filter(Boolean);
@@ -146,7 +168,6 @@ async function load(bytes) {
   };
   for (const object of [...objects.values()]) {
     if (!object.data) continue;
-    if (object.value.has("Encrypt")) locked();
     if (object.value.get("Type")?.name !== "ObjStm") continue;
     const text = await unpack(object),
       first = object.value.get("First");

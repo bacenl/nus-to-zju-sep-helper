@@ -3,6 +3,7 @@ node_modules/
 scratch/
 modules.json
 web/nus.json
+web/nusabout.json
 
 # Private or account-specific. Never commit these.
 course-data/
@@ -19,3 +20,7 @@ chatgpt.json
 
 # Screenshots and recordings of simulated students
 qa/runs/
+
+# Cloudflare tool files
+.wrangler/
+.dev.vars*

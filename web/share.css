@@ -1,0 +1,259 @@
+/* The share windows, drawn by web/sharepanel.mjs. */
+#shareBtn {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+#shareBtn svg {
+  width: 17px;
+  height: 17px;
+}
+header #shareBtn span {
+  display: inline;
+  padding: 0;
+  border: 0;
+  color: inherit;
+}
+.share :is(.decision, #shareOpen) button {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+}
+/* The main button stays in sight below a long list. */
+.share .decision {
+  position: sticky;
+  bottom: -24px;
+  z-index: 2;
+  padding: 10px 0;
+  background: var(--pop);
+}
+.share .parts,
+.share .inside {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+.share .parts {
+  display: grid;
+  gap: 12px;
+  margin: 16px 0;
+}
+.share .parts > li {
+  border: 1px solid var(--rule);
+  border-radius: 12px;
+  padding: 6px 16px;
+}
+.share label {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 40px;
+}
+.share label input {
+  flex: none;
+  width: 18px;
+  height: 18px;
+  margin: 0;
+}
+.share label b {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.share label small {
+  margin-left: auto;
+  text-align: right;
+}
+/* What a part holds shows once it is ticked. */
+.share li:has(> label > input:not(:checked, :disabled)) > :not(label) {
+  display: none;
+}
+.share .inside {
+  padding-bottom: 8px;
+}
+.share .inside li {
+  position: relative;
+  padding: 7px 0 7px 28px;
+  border-top: 1px solid var(--rule);
+}
+.share .inside small {
+  display: block;
+}
+.share .inside .badge {
+  display: inline-block;
+  margin: 4px 6px 0 0;
+}
+.share .starred {
+  position: absolute;
+  left: 3px;
+  color: var(--blue);
+}
+.share .codes {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin: 0 0 12px;
+  padding-left: 28px;
+}
+.share .codes span {
+  padding: 2px 9px;
+  border-radius: 99px;
+  background: var(--panel);
+  font-size: 13px;
+}
+.share .private {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  color: var(--muted);
+  font-size: 13px;
+}
+.share .tabs {
+  width: 130px;
+  margin: 4px 0 10px;
+}
+.share .week {
+  margin-bottom: 10px;
+}
+#shareNote:empty,
+#shareProblem:empty {
+  display: none;
+}
+#shareProblem {
+  width: 100%;
+  margin: 0;
+  color: var(--bad-ink, #9b2318);
+}
+#shareRaw {
+  width: 100%;
+}
+#shareOpen {
+  margin-top: 22px;
+  padding-top: 14px;
+  border-top: 1px solid var(--rule);
+}
+#shareOpen h3 {
+  margin: 0;
+}
+#sharePaste {
+  flex: 1;
+  min-width: 160px;
+}
+/* Backups, drawn by web/keeppanel.mjs. */
+#backups {
+  margin-top: 22px;
+}
+#backups h3,
+#backups p {
+  margin: 0 0 8px;
+}
+#backups > div {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-bottom: 8px;
+}
+#backups button {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+}
+#backups small {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+.backup .parts > li > b {
+  display: block;
+  padding: 8px 0;
+}
+.share.backup .inside li {
+  padding-left: 0;
+}
+@media (max-width: 660px) {
+  #backups button {
+    min-height: 44px;
+  }
+  .share .parts > li {
+    padding-inline: 12px;
+  }
+  .share :is(.inside li, .codes) {
+    padding-left: 24px;
+  }
+  .share .starred {
+    left: 0;
+  }
+  .share button {
+    min-height: 44px;
+  }
+  .share .decision {
+    bottom: -16px;
+  }
+  /* The first row is full, so the rest go in the second. */
+  header #topRight {
+    display: contents;
+  }
+  header #replays {
+    order: 1;
+    gap: 6px;
+  }
+  /* This is an icon at its right end. */
+  header #shareBtn {
+    order: 2;
+    padding: 4px 8px;
+  }
+  header #semesterPick {
+    flex: 1;
+    width: auto;
+    min-width: 0;
+    font-size: 0;
+  }
+  header #semester {
+    min-width: 0;
+    margin: 0;
+    padding-inline: 6px;
+  }
+  header::after {
+    order: 0;
+    flex-basis: 100%;
+    content: "";
+  }
+  header #shareBtn span {
+    position: absolute;
+    clip-path: inset(50%);
+  }
+  header #shareBtn svg {
+    width: 19px;
+    height: 19px;
+  }
+}
+@media (min-width: 661px) and (max-width: 767px) {
+  header strong {
+    font-size: 14.5px;
+  }
+  header #shareBtn span {
+    position: absolute;
+    clip-path: inset(50%);
+  }
+}
+@media (max-width: 340px) {
+  header,
+  header #replays {
+    column-gap: 3px;
+  }
+  header #semester {
+    padding-inline: 2px;
+    font-size: 11.5px;
+  }
+}
+@media (min-width: 661px) and (max-width: 700px) {
+  header strong {
+    font-size: 13px;
+  }
+  header button {
+    padding-inline: 4px;
+  }
+  header #themeBtn {
+    min-width: 28px;
+    padding-inline: 4px;
+  }
+}

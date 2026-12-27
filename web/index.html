@@ -5,34 +5,100 @@
     content="width=device-width, initial-scale=1"
   /><meta name="referrer" content="no-referrer" /><meta
     http-equiv="Content-Security-Policy"
-    content="default-src 'self'; style-src 'self' 'unsafe-inline'; connect-src 'self' https://api.nusmods.com; object-src 'none'; base-uri 'none'; form-action 'self'"
-  /><title>Crossing • NUS to Zhejiang University</title
+    content="default-src 'self'; style-src 'self' 'unsafe-inline'; connect-src 'self' https://api.nusmods.com https://nus-zju-ask.pages.dev; object-src 'none'; base-uri 'none'; form-action 'self'"
+  /><script src="theme.mjs"></script><title>NUS to ZJU SEP Helper</title
   ><link rel="stylesheet" href="style.css" /><link
     rel="stylesheet"
     href="assist.css"
   />
   <link rel="stylesheet" href="guide.css" />
-  <a class="skip" href="#build">Skip to my plan</a>
+  <!-- Every script at once, instead of each waiting for the one that asks for it. -->
+  <link rel="modulepreload" href="app.mjs" />
+  <link rel="modulepreload" href="storage.mjs" />
+  <link rel="modulepreload" href="keep.mjs" />
+  <link rel="modulepreload" href="keeppanel.mjs" />
+  <link rel="modulepreload" href="credits.mjs" />
+  <link rel="modulepreload" href="builder.mjs" />
+  <link rel="modulepreload" href="schedule.mjs" />
+  <link rel="modulepreload" href="core.mjs" />
+  <link rel="modulepreload" href="zju.mjs" />
+  <link rel="modulepreload" href="advisor.mjs" />
+  <link rel="modulepreload" href="conditions.mjs" />
+  <link rel="modulepreload" href="match.mjs" />
+  <link rel="modulepreload" href="mods.mjs" />
+  <link rel="modulepreload" href="closest.mjs" />
+  <link rel="modulepreload" href="draft.mjs" />
+  <link rel="modulepreload" href="fun.mjs" />
+  <link rel="modulepreload" href="weekrules.mjs" />
+  <link rel="modulepreload" href="modinfo.mjs" />
+  <link rel="modulepreload" href="prereqs.mjs" />
+  <link rel="modulepreload" href="requirements.mjs" />
+  <link rel="modulepreload" href="guide.mjs" />
+  <link rel="modulepreload" href="backup.mjs" />
+  <link rel="modulepreload" href="refresh.mjs" />
+  <link rel="modulepreload" href="leads.mjs" />
+  <link rel="modulepreload" href="travel.mjs" />
+  <link rel="modulepreload" href="edurec.mjs" />
+  <link rel="modulepreload" href="syllabus.mjs" />
+  <link rel="modulepreload" href="wanted.mjs" />
+  <link rel="modulepreload" href="week.mjs" />
+  <link rel="modulepreload" href="switcher.mjs" />
+  <link rel="modulepreload" href="icons.mjs" />
+  <link rel="modulepreload" href="paint.mjs" />
+  <link rel="modulepreload" href="share.mjs" />
+  <link rel="modulepreload" href="sharepanel.mjs" />
+  <link rel="modulepreload" href="chatlog.mjs" />
+  <link rel="modulepreload" href="privacy.mjs" />
+  <link rel="modulepreload" href="onboard.mjs" />
+  <link rel="modulepreload" href="degrees.mjs" />
+  <link rel="modulepreload" href="pdf.mjs" />
+  <link rel="modulepreload" href="unlock.mjs" />
+  <link rel="modulepreload" href="semesters.mjs" />
+  <link rel="modulepreload" href="assist.mjs" />
+  <link rel="modulepreload" href="cards.mjs" />
+  <link rel="modulepreload" href="compatible.mjs" />
+  <link rel="modulepreload" href="guidepanel.mjs" />
+  <link rel="modulepreload" href="layers.mjs" />
+  <link rel="modulepreload" href="columns.mjs" />
+  <link rel="modulepreload" href="first.mjs" />
+  <link rel="stylesheet" href="edurec.css" />
+  <link rel="modulepreload" href="tour.mjs" />
+  <link rel="stylesheet" href="tour.css" />
+  <link rel="stylesheet" href="share.css" />
+  <link rel="stylesheet" href="prereqs.css" />
+  <link rel="stylesheet" href="theme.css" />
+  <a class="skip" href="#build">Skip to my schedule</a>
   <header>
-    <strong
-      ><svg width="34" height="34" viewBox="0 0 36 36">
-        <rect width="36" height="36" rx="10" fill="#255bdb" />
-        <path
-          d="M7 23L17 13M13 27L27 13M18 10H28V20"
-          fill="none"
-          stroke="white"
-          stroke-width="3.3"
-        /></svg
-      >Crossing</strong
-    ><span>NUS &nbsp;→&nbsp; Zhejiang University</span
-    ><label id="semesterPick"
+    <strong>NUS to ZJU SEP Helper</strong>
+    <div id="replays">
+      <button id="setupBtn" title="Go through the first questions again">Onboarding</button>
+      <button id="tourBtn" title="A quick tour of the app">Tutorial</button>
+    </div>
+    <div id="topRight">
+    <label id="semesterPick"
       >Exchange semester <select id="semester"></select></label
-    ><button id="historyBtn">My NUS modules</button>
+    ><button id="historyBtn">My profile</button>
+    <button id="themeBtn" type="button" title="Dark mode" aria-label="Dark mode">
+      <svg class="icon moon" viewBox="0 0 24 24" aria-hidden="true"><path d="M20.98 12.49a9 9 0 1 1-9.47-9.47c.4-.02.62.46.4.8a6 6 0 0 0 8.27 8.27c.34-.22.82 0 .8.4z" /></svg><svg class="icon sun" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4" /><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M6.3 17.7l-1.4 1.4M19.1 4.9l-1.4 1.4" /></svg>
+    </button>
+    <button id="shareBtn" title="Share your schedule, or open a friend's">
+      <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 15V2M7 7l5-5 5 5M4 12v8a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-8" /></svg><span>Share</span>
+    </button>
+    </div>
   </header>
   <div id="views">
     <button data-view="courses" aria-pressed="true">Find courses</button
-    ><button data-view="week">My plan</button>
+    ><button data-view="week">Schedule</button>
   </div>
+  <section id="wanted" aria-label="NUS modules you want to map">
+    <h2>Want to map</h2>
+    <div class="combo">
+      <input id="wantSearch" type="search" role="combobox" aria-expanded="false" aria-controls="wantMatches" autocomplete="off" placeholder="Search NUS mods to add" aria-label="Add an NUS module to map" />
+      <div id="wantMatches" class="float" role="listbox" aria-label="NUS modules" hidden></div>
+    </div>
+    <div id="overview"></div>
+    <ul id="wantList"></ul>
+  </section>
   <main>
     <aside aria-label="Find ZJU courses">
       <div class="line">
@@ -51,82 +117,90 @@
         />
         <div id="quickFilters"></div>
       </div>
-      <div id="filterBox" role="region" aria-label="Filters" hidden></div>
+      <div id="filterBox" role="region" aria-label="Filters" data-layer hidden></div>
       <div id="quick" class="tabs">
         <button data-scope="all" aria-pressed="true">All courses</button
-        ><button data-scope="ready">Possible NUS matches</button
+        ><button data-scope="ready">Mappings</button
         ><button data-scope="short">Saved</button>
       </div>
       <div id="active"></div>
-      <p id="partial" hidden></p>
-      <p id="hint"></p>
       <div id="results"></div>
     </aside>
-    <section aria-label="My semester plan">
-      <div class="line">
-        <h1>My semester plan</h1>
-        <button id="sample" class="text"></button>
-      </div>
+    <div class="divider" role="separator" tabindex="0" aria-orientation="vertical" aria-label="Width of the columns" title="Drag to change the widths. Double-click for the normal widths."></div>
+    <section aria-label="My schedule">
+      <h1>My schedule</h1>
       <p id="planOnly">
-        <b>✎ Only a plan.</b> You still enrol on ZJU’s own site.
+        <b>Only a draft.</b> You still enrol on ZJU’s own site.
         <button class="text" data-guide-ask="enrol">When?</button>
+        <button class="remove" data-seen="planOnly" aria-label="Hide this note" title="Hide this note">×</button>
       </p>
       <div class="planBar">
-        <div id="plan" class="tabs" role="group" aria-label="Plans"></div>
+        <div id="plan" class="tabs" role="group" aria-label="Schedules"></div>
         <button id="newPlan">
-          <svg viewBox="0 0 16 16" aria-hidden="true"><path d="M8 3v10M3 8h10" /></svg>New plan</button
-        ><details id="planMenu">
-          <summary>Edit plan</summary>
-          <div role="group" aria-label="This plan">
-            <button id="editPlan">
-              <svg viewBox="0 0 16 16" aria-hidden="true"><path d="M3 13l1-3 7-7 2 2-7 7z" /></svg>Rename</button
-            ><button id="copy">
-              <svg viewBox="0 0 16 16" aria-hidden="true"><path d="M6 6h7v7H6zM3 10V3h7" /></svg>Copy</button
-            ><button id="share">
-              <svg viewBox="0 0 16 16" aria-hidden="true"><path d="M8 10V2M5 5l3-3 3 3M3 9v5h10V9" /></svg>Share</button
-            ><button id="dropPlan">
-              <svg viewBox="0 0 16 16" aria-hidden="true"><path d="M3 5h10M6 5V3h4v2M5 5l.6 8h4.8L11 5" /></svg><span></span>
-            </button>
-          </div></details
-        ><button id="build" class="primary" disabled>Build plans for me</button>
+          <svg viewBox="0 0 16 16" aria-hidden="true"><path d="M8 3v10M3 8h10" /></svg>New schedule</button
+        ><button id="build" class="primary" disabled>Cook schedules</button>
+        <div id="planMenu" role="group" data-layer hidden>
+          <button id="editPlan">
+            <svg viewBox="0 0 16 16" aria-hidden="true"><path d="M3 13l1-3 7-7 2 2-7 7z" /></svg>Rename</button
+          ><button id="copy">
+            <svg viewBox="0 0 16 16" aria-hidden="true"><path d="M6 6h7v7H6zM3 10V3h7" /></svg>Copy</button
+          ><button id="share">
+            <svg viewBox="0 0 16 16" aria-hidden="true"><path d="M8 10V2M5 5l3-3 3 3M3 9v5h10V9" /></svg>Share</button
+          ><button id="dropPlan">
+            <svg viewBox="0 0 16 16" aria-hidden="true"><path d="M3 5h10M6 5V3h4v2M5 5l.6 8h4.8L11 5" /></svg>Delete</button>
+        </div>
       </div>
-      <button id="unitsLine"></button>
       <div id="alerts" role="status"></div>
       <div id="news" role="status"></div>
       <div id="steps"></div>
-      <div id="overview"></div>
       <div class="line weekHead">
         <div>
           <h2>Weekly timetable</h2>
-          <small id="year"></small>
+          <small id="year"></small><small id="campusKey" lang="zh"></small>
         </div>
-        <button id="calendarBtn" class="text">School calendar</button>
         <div id="terms"></div>
       </div>
-      <div class="scroll"><div id="grid"></div></div>
+      <div class="scroll"><div id="grid" class="week"></div></div>
       <div class="line courseHead">
         <h2>Selected courses</h2>
         <small id="stats"></small>
       </div>
       <div id="draft"></div>
       <footer>
+        <button id="showHelp" class="text" data-help="show" hidden>Instructions</button>
+        <button id="privacyBtn" class="text">Privacy</button>
         <details>
           <summary>About this data</summary>
           <p id="source"></p>
         </details>
         <p id="trust">
-          <span id="status">Your modules, plans and notes are saved only in this browser.</span>
+          <span id="status">Saved on this device.</span>
+          <span id="remind" hidden><span></span><button class="text">Save a backup</button></span>
         </p>
       </footer>
     </section>
   </main>
   <div id="printout"></div>
+  <div id="paint" role="group" data-layer hidden></div>
+  <div id="switching" role="group" aria-label="Change this class" data-layer hidden></div>
   <dialog aria-label="Details">
-    <button id="close" aria-label="Close">×</button>
+    <button id="close" class="shut" aria-label="Close">×</button>
     <article></article>
   </dialog>
+  <dialog id="mod" aria-labelledby="modTitle"></dialog>
+  <dialog id="readFirst" aria-labelledby="readFirstTitle">
+    <div>
+      <h2 id="readFirstTitle">Read this first</h2>
+      <p>This app only helps you picture your schedule. It doesn’t register your courses or submit your mappings.</p>
+      <p class="limit">EduRec allows only <b>20 course mappings.</b> <span>Keep count before you submit.</span></p>
+      <p>You are responsible for what you submit. The maker of this app is not responsible for your course registration, your mappings or going over the limit.</p>
+      <button class="primary">I understand</button>
+    </div>
+  </dialog>
+  <script type="module" src="columns.mjs"></script>
+  <script type="module" src="first.mjs"></script>
   <script type="module" src="app.mjs"></script>
   <script type="module" src="assist.mjs"></script>
   <script type="module" src="guidepanel.mjs"></script>
-  <script type="module" src="back.mjs"></script>
+  <script type="module" src="layers.mjs"></script>
 </html>

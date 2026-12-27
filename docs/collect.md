@@ -1,6 +1,6 @@
 # Older collector: searching topic by topic
 
-**Use [Updating the course data](update-courses.md) instead.** It collects every course for a term and has no 50-result limit. This page describes the older `scrape.mjs`, which clicks through the portal. Keep it as a fallback if the main collector stops working.
+**Use [Updating the course data](update-courses.md) instead.** It collects every course for a term and has no 50-result limit. This page describes the older `scripts/older-collector/scrape.mjs`, which clicks through the portal. Keep it as a fallback if the main collector stops working.
 
 ## Choose the least expensive run
 
@@ -10,10 +10,10 @@ Use a PowerShell terminal at the repo root after the README setup. The script op
 
 ### 1. Collect the index
 
-An index is the small list of course codes, names and credits. Edit queries.txt with one literal Chinese title fragment per line. Start with a narrow subject. Run:
+An index is the small list of course codes, names and credits. Edit scripts/older-collector/queries.txt with one literal Chinese title fragment per line. Start with a narrow subject. Run:
 
 ```powershell
-node scrape.mjs --index=queries.txt --index-only
+node scripts/older-collector/scrape.mjs --index=scripts/older-collector/queries.txt --index-only
 ```
 
 At the prompt press Enter after opening the search form. With --index the script enters each term, runs 查询教学班, and follows the portal's visible load-more control. With no --index run a search yourself before pressing Enter and only the loaded page is used. The index includes any section already shown. It does not expand every section or open course descriptions.
@@ -25,9 +25,9 @@ Each search is limited to 50 courses in the observed portal. A search at the cap
 Enrichment adds sections or the long text attached to Chinese titles. Run one of these commands. The numeric argument limits detail work across the run. The default is five and the maximum is fifty.
 
 ```powershell
-node scrape.mjs 1 --index=queries.txt --codes=OPT2020M
-node scrape.mjs 5 --index=queries.txt --codes=OPT2020M,CSE2025M,EE2661M --outlines-only
-node scrape.mjs 5 --sections-only
+node scripts/older-collector/scrape.mjs 1 --index=scripts/older-collector/queries.txt --codes=OPT2020M
+node scripts/older-collector/scrape.mjs 5 --index=scripts/older-collector/queries.txt --codes=OPT2020M,CSE2025M,EE2661M --outlines-only
+node scripts/older-collector/scrape.mjs 5 --sections-only
 ```
 
 Use --codes with codes in the results. Skip that flag to process the first courses needing details. The script expands class rows through 展开关闭 and opens the Chinese title within the matching code. It waits for stable text, including textareas, then checks identity and a syllabus heading. It will ask you to close any unhandled detail view. It does not press 选课. Check the output before relying on it. A failure can leave an index row with missing data.
@@ -40,7 +40,7 @@ Use --codes with codes in the results. Skip that flag to process the first cours
 - A rerun skips saved details. Use --refresh to recheck chosen courses. Archive the file on D: before an intentional semester switch, then add --new-term. Move web/local.json out of web to use the bundled pilot again.
 - Verify at least one Chinese title and its code, English summary, grading percentages, meetings, location, and exam against the official panel. Check for account data before sharing. Keep personally scoped results local unless redistribution is permitted. Never save cookies, full-page dumps, session URLs or network recordings.
 - A login redirect means start a new run. A layout error means compare the visible headings with web/core.mjs. A stalled load means narrow the search. Keep the successful cache. If only one outline fails, paste the course panel into the planner for that browser.
-- Rebuild the public NUS cache with `node nus.mjs 2026-2027`. For an existing download run `node nus.mjs 2026-2027 scratch/info.json`. It filters [moduleInfo](https://api.nusmods.com/v2/2026-2027/moduleInfo.json) to offerings with semester data. Use `node trees.mjs CS2105 CS4243` to prefetch graphs for up to 25 codes, skipping existing ones for that year. A year change replaces the tree cache on the first successful download. To intentionally refresh the same year, archive web/trees.json first. The browser can request an individual missing graph via the local server on explicit lookup.
+- Rebuild the public NUS cache with `node scripts/nus.mjs 2026-2027`. For an existing download run `node scripts/nus.mjs 2026-2027 scratch/info.json`. It filters [moduleInfo](https://api.nusmods.com/v2/2026-2027/moduleInfo.json) to offerings with semester data. Use `node scripts/trees.mjs CS2105 CS4243` to prefetch graphs for up to 25 codes, skipping existing ones for that year. A year change replaces the tree cache on the first successful download. To intentionally refresh the same year, archive web/trees.json first. The browser can request an individual missing graph via the local server on explicit lookup.
 
 ## Verification record
 
