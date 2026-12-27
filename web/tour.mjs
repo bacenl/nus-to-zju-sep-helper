@@ -100,6 +100,13 @@ const steps = ({ course, module }) => [
       "Add some insane fun classes to my schedule",
     ],
   },
+  {
+    // Everyone ends here, also after skipping the extras.
+    end: true,
+    at: ["#tourBtn"],
+    needs: { searched: true, taken: true, mapped: true },
+    say: "You can always revisit the tutorial here.",
+  },
 ];
 
 // Here at once, because layers.mjs looks for it before the courses have loaded.
@@ -307,9 +314,9 @@ export function quickTour({ ready, begin, show, end }) {
     // Closed while the page was getting ready.
     if (run !== mine) return;
     if (!list[now]) return finish();
-    const { say, such = [], note, core, choice, read } = list[now],
+    const { say, such = [], note, core, choice, read, end: over } = list[now],
       // Counted by what the student sees, so no number shows twice.
-      part = list.filter((x) => !x.choice && !x.core === !core),
+      part = list.filter((x) => !x.choice && !x.end && !x.core === !core),
       last = now === list.length - 1;
     if (!core) localStorage.setItem("tour", "seen");
     if (!box.open) box.showModal();
@@ -327,7 +334,9 @@ export function quickTour({ ready, begin, show, end }) {
     light.classList.toggle("press", !!core && !read);
     $("#tourChoice").hidden = !choice;
     $("#tourNav").hidden = !!choice;
-    $("#tourCount").textContent = `${part.indexOf(list[now]) + 1} of ${part.length}`;
+    $("#tourCount").textContent = over
+      ? ""
+      : `${part.indexOf(list[now]) + 1} of ${part.length}`;
     quit.hidden = held() || last;
     quit.textContent = core ? "Close" : "Skip";
     next.textContent = read || (core ? "Continue" : last ? "Done" : "Next");
@@ -381,7 +390,9 @@ export function quickTour({ ready, begin, show, end }) {
     const does = e.target.closest("[data-tour]")?.dataset.tour;
     // A second press of a double-click must not do the next step unread.
     if (!does || busy || Date.now() - shownAt < 250) return;
-    if (does === "done") finish();
+    // Closing the core of a replay ends it. Skipping the rest goes to the last step.
+    if (does === "done" && !list[now].core) go(list.length - 1 - now);
+    else if (does === "done") finish();
     else go(1);
   };
   box.onkeydown = (e) => {

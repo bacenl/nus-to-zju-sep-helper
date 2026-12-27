@@ -92,9 +92,26 @@ async function extras(page, name) {
     );
     await pause(page);
     if (name) await check(page, `${name}-extra${i}`);
-    assert.equal(await page.locator("#tourNav .text").isVisible(), i < 4);
+    assert(await page.locator("#tourNav .text").isVisible());
     await next(page);
   }
+  await ending(page, name);
+}
+// The last step, which shows where to find the tutorial again.
+async function ending(page, name) {
+  await page.waitForFunction(() => /always revisit/.test(tourSay.textContent));
+  await pause(page);
+  if (name) await check(page, `${name}-end`);
+  assert.equal(await count(page), "");
+  assert(!(await page.locator("#tourNav .text").isVisible()));
+  const [light, button] = await page.evaluate(() =>
+    ["#tourLight", "#tourBtn"].map((s) => {
+      const { left, right, top, bottom } = document.querySelector(s).getBoundingClientRect();
+      return [(left + right) / 2, (top + bottom) / 2];
+    }),
+  );
+  assert(Math.hypot(light[0] - button[0], light[1] - button[1]) < 8, `${light} ${button}`);
+  await next(page);
   await page.locator("#tour").waitFor({ state: "hidden" });
 }
 const kept = (page) =>
@@ -241,6 +258,7 @@ const checks = {
     });
     await pause(page);
     await page.getByRole("button", { name: "Start using it" }).click();
+    await ending(page);
     await same();
     assert.equal(await page.evaluate(() => document.activeElement.id), "tourBtn");
     // The page is where the student left it.
@@ -410,6 +428,7 @@ const checks = {
       await core(page);
       await pause(page);
       await page.getByRole("button", { name: "Start using it" }).click();
+      await ending(page);
       await same();
     }
     assert.deepEqual(page.errors, []);
@@ -484,7 +503,7 @@ const checks = {
       await bare.keyboard.press("Enter");
       await bare.waitForTimeout(50);
     }
-    await bare.locator("#tour").waitFor({ state: "hidden" });
+    await ending(bare, "bare");
     assert.deepEqual([...page.errors, ...bare.errors], []);
   },
 };
