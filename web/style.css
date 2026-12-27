@@ -1727,6 +1727,17 @@ article #calc {
     padding: 16px 16px 0;
     background: white;
   }
+  /* The tabs stick right under the bar, which is one row of buttons high. A very
+     short screen keeps its room for courses. */
+  @media (min-height: 601px) {
+    aside > #quick {
+      position: sticky;
+      top: 103px;
+      z-index: 2;
+      margin: 0 -14px;
+      border-radius: 0;
+    }
+  }
   aside #results {
     overflow: visible;
     margin: 0 -14px;
@@ -1817,6 +1828,9 @@ article #calc {
 @media (max-width: 660px) {
   dialog {
     padding: 16px;
+  }
+  aside > #quick {
+    top: 113px;
   }
   .toggle,
   .star,

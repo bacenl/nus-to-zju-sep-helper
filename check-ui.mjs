@@ -420,6 +420,13 @@ try {
     () => document.querySelector("#search").getBoundingClientRect().top,
   );
   assert(top >= 0 && top < 60);
+  // The tabs stay too, right under it.
+  const gap = await page.evaluate(
+    () =>
+      document.querySelector("#quick").getBoundingClientRect().top -
+      document.querySelector("#finderBar").getBoundingClientRect().bottom,
+  );
+  assert(Math.abs(gap) <= 2);
   await page.locator('#views [data-view="week"]').click();
   await page.locator('#views [data-view="courses"]').click();
   assert((await page.evaluate(() => scrollY)) > 1000);
