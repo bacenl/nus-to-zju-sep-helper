@@ -61,41 +61,37 @@
     </aside>
     <section aria-label="My semester plan">
       <div class="line">
-        <div>
-          <h1>My semester plan</h1>
-          <p>
-            Only a plan. You still enrol on ZJU’s own site.
-            <button class="text" data-guide-ask="enrol">When?</button>
-          </p>
-        </div>
+        <h1>My semester plan</h1>
         <button id="sample" class="text"></button>
       </div>
+      <p id="planOnly">
+        <b>✎ Only a plan.</b> You still enrol on ZJU’s own site.
+        <button class="text" data-guide-ask="enrol">When?</button>
+      </p>
       <div class="planBar">
         <div id="plan" class="tabs" role="group" aria-label="Plans"></div>
         <button id="newPlan">
           <svg viewBox="0 0 16 16" aria-hidden="true"><path d="M8 3v10M3 8h10" /></svg>New plan</button
-        ><button id="build" class="primary">Build plans for me</button>
-      </div>
-      <div class="planTools" role="group" aria-label="This plan">
-        <button id="copy">
-          <svg viewBox="0 0 16 16" aria-hidden="true"><path d="M6 6h7v7H6zM3 10V3h7" /></svg>Copy</button
-        ><button id="share">
-          <svg viewBox="0 0 16 16" aria-hidden="true"><path d="M8 10V2M5 5l3-3 3 3M3 9v5h10V9" /></svg>Share</button
-        ><button id="editPlan">
-          <svg viewBox="0 0 16 16" aria-hidden="true"><path d="M3 13l1-3 7-7 2 2-7 7z" /></svg>Rename</button
-        ><button id="dropPlan">
-          <svg viewBox="0 0 16 16" aria-hidden="true"><path d="M3 5h10M6 5V3h4v2M5 5l.6 8h4.8L11 5" /></svg>Delete
-        </button>
+        ><details id="planMenu">
+          <summary>Edit plan</summary>
+          <div role="group" aria-label="This plan">
+            <button id="editPlan">
+              <svg viewBox="0 0 16 16" aria-hidden="true"><path d="M3 13l1-3 7-7 2 2-7 7z" /></svg>Rename</button
+            ><button id="copy">
+              <svg viewBox="0 0 16 16" aria-hidden="true"><path d="M6 6h7v7H6zM3 10V3h7" /></svg>Copy</button
+            ><button id="share">
+              <svg viewBox="0 0 16 16" aria-hidden="true"><path d="M8 10V2M5 5l3-3 3 3M3 9v5h10V9" /></svg>Share</button
+            ><button id="dropPlan">
+              <svg viewBox="0 0 16 16" aria-hidden="true"><path d="M3 5h10M6 5V3h4v2M5 5l.6 8h4.8L11 5" /></svg><span></span>
+            </button>
+          </div></details
+        ><button id="build" class="primary" disabled>Build plans for me</button>
       </div>
       <div id="alerts" role="status"></div>
-      <div class="line courseHead">
-        <h2>Selected courses</h2>
-        <small id="stats"></small>
-      </div>
       <div id="news" role="status"></div>
-      <div id="draft"></div>
+      <div id="steps"></div>
       <div id="overview"></div>
-      <div class="line">
+      <div class="line weekHead">
         <div>
           <h2>Weekly timetable</h2>
           <small id="year"></small>
@@ -104,10 +100,17 @@
         <div id="terms"></div>
       </div>
       <div class="scroll"><div id="grid"></div></div>
+      <div class="line courseHead">
+        <h2>Selected courses</h2>
+        <small id="stats"></small>
+      </div>
+      <div id="draft"></div>
       <footer>
-        <p id="source"></p>
+        <details>
+          <summary>About this data</summary>
+          <p id="source"></p>
+        </details>
         <p id="trust">
-          Adding a course here does not enrol you.
           <span id="status">Your modules, plans and notes are saved only in this browser.</span>
         </p>
       </footer>

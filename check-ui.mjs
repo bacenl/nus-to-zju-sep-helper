@@ -201,11 +201,15 @@ try {
   await page.goto("http://planner.test/");
   await page.locator(".finderRow").first().waitFor();
   await page.locator('[data-steps="hide"]').click();
-  assert.equal(await page.locator("#draft ol").count(), 0);
+  assert.equal(await page.locator("#steps ol").count(), 0);
   await page.reload();
   await page.locator('[data-steps="show"]').click();
-  assert.equal(await page.locator("#draft ol").count(), 1);
+  assert.equal(await page.locator("#steps ol").count(), 1);
   await page.locator("#historyBtn").click();
+  const menu = async (id) => {
+    await page.locator("#planMenu summary").click();
+    await page.locator("#" + id).click();
+  };
   const find = page.locator("#moduleSearch");
   const stored = (code) => page.evaluate(code);
   // Pick from the list, add by keyboard, and paste a messy list with a typo.
@@ -401,12 +405,12 @@ try {
   await page.locator('[data-scope="short"]').click();
   assert.equal(await page.locator(".finderRow").count(), 1);
   await page.locator('#views [data-view="week"]').click();
-  await page.locator("#copy").click();
+  await menu("copy");
   // A double-click counts once, and a removed course can be put back.
   await page.locator("#draft .remove").first().dblclick();
   await page.locator("#toast button").click();
   assert.equal(await page.locator(".block").count(), 1);
-  await page.locator("#editPlan").click();
+  await menu("editPlan");
   await page.goBack();
   assert(!(await page.locator("dialog").first().isVisible()));
   assert.equal(await page.locator(".block").count(), 1);
@@ -415,14 +419,14 @@ try {
   await page.locator('[data-plan="0"]').click();
   assert.equal(await page.locator(".block").count(), 1);
   await page.locator('[data-plan="1"]').click();
-  await page.locator("#editPlan").click();
+  await menu("editPlan");
   await page.locator("#planName").fill("Backup");
   await page.locator("#planForm button").click();
   assert((await page.locator("#plan").innerText()).includes("Backup"));
-  await page.locator("#dropPlan").click();
+  await menu("dropPlan");
   await page.locator("#keepPlan").click();
   assert.equal(await page.locator("[data-plan]").count(), 2);
-  await page.locator("#dropPlan").click();
+  await menu("dropPlan");
   await page.locator("#deletePlan").click();
   await page.locator("#toast button").click();
   assert.equal(await page.locator("[data-plan]").count(), 2);
@@ -445,10 +449,10 @@ try {
     ),
   );
   await page.locator('[data-plan="0"]').click();
-  await page.locator("#dropPlan").click();
+  await menu("dropPlan");
   await page.locator("#deletePlan").click();
   await page.locator("#plan button", { hasText: "Backup" }).click();
-  await page.locator("#dropPlan").click();
+  await menu("dropPlan");
   await page.locator("#deletePlan").click();
   assert(await page.locator("#dropPlan").isDisabled());
   assert.equal(await page.locator("[data-plan]").count(), 1);

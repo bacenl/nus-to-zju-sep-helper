@@ -542,32 +542,77 @@ aside #results {
   margin: 14px 0 8px;
   font-size: 13px;
 }
-.planTools {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 6px;
-  margin-bottom: 18px;
-}
 .planBar > button,
-.planTools button {
+#planMenu button {
   display: inline-flex;
   align-items: center;
-  gap: 6px;
+  gap: 8px;
   min-height: 38px;
   font-size: 13px;
 }
-.planTools button {
-  min-height: 32px;
-  padding: 5px 11px;
+#planMenu {
+  position: relative;
+  padding: 0;
+  background: none;
 }
-.planTools #dropPlan:not(:disabled) {
+#planMenu summary {
+  display: flex;
+  align-items: center;
+  min-height: 38px;
+  padding: 0 12px;
+  border: 1px solid #d0d9e8;
+  border-radius: 9px;
+  list-style: none;
+}
+#planMenu summary::-webkit-details-marker {
+  display: none;
+}
+#planMenu summary::after {
+  content: "▾";
+  margin-left: 7px;
+}
+#planMenu > div {
+  position: absolute;
+  z-index: 3;
+  top: calc(100% + 4px);
+  left: 0;
+  width: 210px;
+  padding: 6px;
+  background: white;
+  border: 1px solid var(--rule);
+  border-radius: 12px;
+  box-shadow: 0 10px 34px #0f1c4130;
+}
+#planMenu button {
+  width: 100%;
+  border: 0;
+  text-align: left;
+}
+#planMenu button span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+#planMenu #dropPlan:not(:disabled) {
   color: #a3271b;
+}
+/* Unmissable, since almost every student first thinks adding is enrolling. */
+#planOnly {
+  margin-top: 8px;
+  padding: 7px 14px;
+  color: #5c4300;
+  background: #ffe9b0;
+  border-radius: 9px;
+}
+#planOnly .text {
+  color: inherit;
+  text-decoration: underline;
 }
 #build {
   margin-left: auto;
 }
 .planBar svg,
-.planTools svg {
+#planMenu svg {
   width: 15px;
   height: 15px;
   fill: none;
@@ -584,26 +629,34 @@ aside #results {
   color: inherit;
   font-weight: 400;
 }
-#alerts p {
-  background: #fff1da;
-  color: #7d430c;
+#alerts p,
+#alerts details {
+  background: #ffecc2;
+  color: #7a4a00;
   padding: 9px 12px;
-  margin-bottom: 10px;
-  border-radius: 8px;
+  margin: 0 0 8px;
+  border-radius: 9px;
+}
+#alerts .bad {
+  color: #9b2318;
+  background: #fde0dc;
+}
+#alerts details p {
+  margin: 6px 0 0;
+  padding: 0;
 }
 #draft {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(min(100%, 250px), 1fr));
   gap: 8px;
-  margin: 10px 0 12px;
+  margin: 10px 0 18px;
 }
+/* One course a row, so removing one never moves the others sideways. */
 .pick {
-  position: relative;
-  padding: 9px 13px;
-  border-radius: 9px;
+  padding: 10px 13px;
+  border-radius: 11px;
 }
 .pick .link {
-  font-size: 14px;
+  font-size: 15px;
   color: inherit;
 }
 .pick small {
@@ -613,6 +666,45 @@ aside #results {
 .pick .text {
   color: inherit;
   text-decoration: underline;
+}
+.pickRow {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+  margin-top: 8px;
+}
+.pickRow button,
+.pickRow .badge {
+  min-height: 30px;
+  padding: 4px 11px;
+  border: 0;
+  border-radius: 99px;
+  font-size: 12px;
+  line-height: 22px;
+}
+.pickRow button {
+  color: inherit;
+  background: #ffffffa6;
+}
+.pickRow button:hover {
+  background: white;
+}
+.pickRow .lock[aria-pressed="true"] {
+  color: white;
+  background: var(--ink);
+}
+.pickRow .badge {
+  padding-inline: 0 4px;
+  color: inherit;
+  background: none;
+}
+.pickRow .badge:is(.warn, .bad) {
+  padding-inline: 11px;
+  background: white;
+}
+.pickRow .badge.bad {
+  color: #9b2318;
 }
 .remove,
 .remove:hover {
@@ -627,27 +719,14 @@ aside #results {
 .remove:hover {
   background: #0000000f;
 }
-.pick .lock,
-.pick .lock:hover {
-  margin: 5px 0 2px;
-  padding: 2px 9px;
-  border-radius: 99px;
-  border: 1px solid currentColor;
-  background: none;
-  color: inherit;
-  font-size: 12px;
-}
-.pick .lock[aria-pressed="true"] {
-  background: white;
-}
 .pick .remove,
 .pick .remove:hover {
   float: right;
   width: auto;
   height: auto;
-  min-height: 28px;
-  margin: -3px -6px 0 8px;
-  padding: 3px 8px;
+  min-height: 30px;
+  margin: -3px -5px 0 8px;
+  padding: 3px 10px;
   font-size: 12px;
 }
 #news:not(:empty) {
@@ -662,28 +741,41 @@ aside #results {
   line-height: 1.7;
 }
 .steps {
-  grid-column: 1/-1;
   position: relative;
-  margin: 0;
-  padding: 14px;
-  background: var(--panel);
-  border-radius: 10px;
-  line-height: 2;
+  margin: 0 0 16px;
+  padding: 16px;
+  background: var(--blue-soft);
+  border-radius: 12px;
 }
 .steps ol {
+  display: grid;
+  gap: 8px;
   margin: 0;
-  padding: 0 40px 0 22px;
+  padding: 0 40px 0 0;
+  list-style: none;
+  counter-reset: step;
+}
+.steps li::before {
+  counter-increment: step;
+  content: counter(step);
+  display: inline-grid;
+  place-items: center;
+  width: 28px;
+  height: 28px;
+  margin-right: 10px;
+  border-radius: 50%;
+  font-weight: 600;
+  color: white;
+  background: var(--blue);
 }
 .steps .remove {
   position: absolute;
   top: 6px;
   right: 6px;
 }
-.steps .ticked {
-  color: #0f6b4f;
-}
-.steps .ticked::after {
-  content: " ✓";
+.steps .ticked::before {
+  content: "✓";
+  background: #0f6b4f;
 }
 .noModule {
   margin: 0;
@@ -837,20 +929,59 @@ aside #results {
 }
 #overview {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(min(100%, 230px), 1fr));
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 190px), 1fr));
   gap: 8px;
-  margin: 0 0 22px;
+  margin: 4px 0 18px;
 }
 #overview button {
+  display: flex;
+  flex-direction: column;
   text-align: left;
-  padding: 10px 13px;
+  padding: 11px 13px;
+  border: 0;
+  border-radius: 12px;
+  color: #4a2687;
+  background: #efe6ff;
 }
-#overview b,
-#overview small {
-  display: block;
+#overview #credits {
+  color: #123a7d;
+  background: #dfeaff;
+}
+#overview #packBtn {
+  color: #0b4a3d;
+  background: #d8f4ea;
+}
+#overview button:hover {
+  filter: brightness(0.97);
 }
 #overview small {
+  color: inherit;
   font-weight: 400;
+}
+.meter {
+  height: 8px;
+  margin: 6px 0 4px;
+  overflow: hidden;
+  border-radius: 9px;
+  background: white;
+}
+.meter i {
+  display: block;
+  height: 100%;
+  border-radius: 9px;
+  background: var(--blue);
+}
+/* Before the first course the steps and an empty week are enough. */
+.noPicks > :is(.courseHead, #overview) {
+  display: none;
+}
+footer details {
+  padding: 0;
+  margin-bottom: 6px;
+  background: none;
+}
+footer summary {
+  width: fit-content;
 }
 
 /* Mapping pack and backups */
@@ -917,10 +1048,10 @@ aside #results {
 }
 #grid,
 .base {
-  --p: 44px;
+  --p: 36px;
   --short: 5px;
-  --long: 14px;
-  --meal: 32px;
+  --long: 12px;
+  --meal: 26px;
   display: grid;
   grid-template-columns: 82px repeat(var(--n), minmax(0, 1fr));
   grid-template-rows:
@@ -1015,7 +1146,7 @@ aside #results {
 .block b {
   display: -webkit-box;
   -webkit-box-orient: vertical;
-  -webkit-line-clamp: 3;
+  -webkit-line-clamp: var(--lines);
   overflow: hidden;
   color: inherit;
 }
@@ -1438,6 +1569,42 @@ article #calc {
   color: #963e16;
 }
 
+.block .room {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+/* A strip along the bottom, so the notice is always in sight and the two
+   floating buttons never cover the page. */
+@media (min-width: 768px) {
+  body {
+    padding-bottom: 60px;
+  }
+  main::after {
+    content: "";
+    position: fixed;
+    z-index: 4;
+    inset: auto 0 0;
+    height: 60px;
+    background: white;
+    border-top: 1px solid var(--rule);
+  }
+  #planOnly {
+    position: fixed;
+    z-index: 5;
+    bottom: 11px;
+    left: 50%;
+    transform: translateX(-50%);
+    margin: 0;
+    white-space: nowrap;
+  }
+  aside {
+    max-height: calc(100dvh - 156px);
+  }
+  #toast {
+    bottom: 74px;
+  }
+}
 @media (max-width: 1000px) {
   #views {
     display: flex;
@@ -1527,7 +1694,7 @@ article #calc {
     display: flex;
     flex-direction: column;
   }
-  section:not(.noPicks) > :is(.courseHead, #draft) {
+  section:not(.noPicks) > :is(.courseHead, #draft, #overview, footer) {
     order: 1;
   }
   section:not(.noPicks) > :is(#overview, footer) {
@@ -1564,7 +1731,7 @@ article #calc {
   #filterBox select,
   #filterBox .chips button,
   .planBar > button,
-  .planTools button {
+  #planMenu :is(summary, button) {
     min-height: 44px;
   }
   /* One line that slides sideways keeps the bar short. */
@@ -1582,8 +1749,26 @@ article #calc {
   .filterGrid {
     grid-template-columns: 1fr 1fr;
   }
+  .planBar > #plan {
+    flex: 1 0 100%;
+  }
+  .planBar > button,
+  #planMenu summary {
+    padding-inline: 10px;
+  }
+  .planBar > button > svg {
+    display: none;
+  }
   #build {
+    flex: 1;
+    justify-content: center;
     margin-left: 0;
+  }
+  .weekHead {
+    flex-wrap: wrap;
+  }
+  .weekHead > div:first-child {
+    flex: 1 0 100%;
   }
   .star {
     width: 44px;
@@ -1596,6 +1781,7 @@ article #calc {
     display: block;
   }
   #grid {
+    --p: 44px;
     min-width: 0;
   }
   #grid,
@@ -1725,7 +1911,22 @@ dialog h2 + p + .key ~ h3 {
 @media (max-width: 660px) {
   header {
     flex-wrap: wrap;
-    gap: 8px 12px;
+    gap: 2px 6px;
+    padding-bottom: 2px;
+  }
+  header strong {
+    gap: 7px;
+    margin-right: auto;
+    font-size: 17px;
+  }
+  header svg {
+    width: 26px;
+    height: 26px;
+  }
+  header button {
+    min-height: 40px;
+    padding: 4px 9px;
+    font-size: 13px;
   }
   header span {
     display: none;
@@ -1736,9 +1937,14 @@ dialog h2 + p + .key ~ h3 {
     display: flex;
     align-items: center;
   }
+  #semesterPick {
+    font-size: 13px;
+  }
   #semester {
     flex: 1;
     min-height: 44px;
+    border-color: transparent;
+    font-size: 13px;
   }
   .dates li {
     grid-template-columns: 1fr;
@@ -1941,18 +2147,6 @@ dialog h2 + p + .key ~ h3 {
 }
 #ideas summary h3 {
   display: inline;
-}
-@media (max-width: 480px) {
-  .planTools {
-    gap: 6px;
-  }
-  .planTools button {
-    flex: 1;
-    padding-inline: 6px;
-  }
-  .planTools svg {
-    display: none;
-  }
 }
 .skip {
   position: absolute;

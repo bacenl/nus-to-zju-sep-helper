@@ -1399,10 +1399,12 @@ function render() {
       )
       .join(""),
   );
-  for (const id of ["#build", "#copy", "#share", "#newPlan", "#editPlan"])
+  $("#build").disabled = demo || !courses.length;
+  for (const id of ["#copy", "#share", "#newPlan", "#editPlan"])
     $(id).disabled = demo;
   $("#dropPlan").disabled = demo || state.plans.length < 2;
   $("#dropPlan").title = state.plans.length < 2 ? "This is your only plan" : "";
+  $("#dropPlan span").textContent = "Delete " + planName();
   $("#historyBtn").textContent =
     "My NUS modules" + (done.length ? " (" + done.length + ")" : "");
   const all = courses.filter(selected),
@@ -1426,7 +1428,8 @@ function render() {
       .join(""),
   );
   $('#views [data-view="week"]').textContent = "My plan (" + all.length + ")";
-  $("#sample").hidden = !courses.length;
+  // The example helps before the first course. After that it is only in the way.
+  $("#sample").hidden = !courses.length || (!demo && all.length > 0);
   $("#sample").textContent = demo ? "Back to my plan" : "See an example";
   $("#stats").textContent =
     all.length +
@@ -1439,6 +1442,8 @@ function render() {
     if (!all.includes(c) && !state.plans.some((p) => Object.hasOwn(p, c.code)))
       hues.delete(c);
   $("main section").classList.toggle("noPicks", !all.length);
+  // Serious ones always show. The rest fold away once there are several.
+  const minor = [];
   let warnings = saving.works
     ? []
     : [
@@ -1477,7 +1482,7 @@ function render() {
           `ZJU may not let you take ${c.title}. The class is marked “${note.text}”.`,
         );
       else if (note && otherYear(section(c)))
-        warnings.push(
+        minor.push(
           `${c.title} is marked “${note.text}”, and you're in ${profile.about.year}. Ask the department before you count on it.`,
         );
     }
@@ -1488,7 +1493,7 @@ function render() {
     );
   const chinese = all.filter((c) => unmarked([section(c)]));
   if (!demo && littleChinese() && chinese.length)
-    warnings.push(
+    minor.push(
       `Probably taught in Chinese: ${chinese.map((c) => c.title).join(", ")}. Ask the department before you count on ${chinese.length > 1 ? "them" : "it"}.`,
     );
   const picks = all.map((c) => ({ course: c, section: section(c) }));
@@ -1498,7 +1503,15 @@ function render() {
     .filter((t) => !seen.has(t.text) && seen.add(t.text));
   html(
     "#alerts",
-    warnings.map((w) => "<p>" + esc(w) + "</p>").join("") +
+    warnings
+      .map(
+        (w) =>
+          `<p class="${/ clash in |may not let you/.test(w) ? "bad" : ""}">⚠ ${esc(w)}</p>`,
+      )
+      .join("") +
+      (minor.length > 1
+        ? `<details><summary>${minor.length} more things to check</summary>${minor.map((w) => `<p>${esc(w)}</p>`).join("")}</details>`
+        : minor.map((w) => `<p>${esc(w)}</p>`).join("")) +
       travel
         .map(
           (t) =>
@@ -1555,13 +1568,13 @@ function render() {
         { length: long - 1 },
         (_, n) => `<i style="grid-row:${2 * n + 2}"></i>`,
       ).join("") +
-      `<span><b>${esc(softHyphens(c.title))}</b>${m.times
+      `<span style="--lines:${long + (long > 2)}"><b>${esc(softHyphens(c.title))}</b>${m.times
         .map(
           (t) =>
             `<small class="wide">${clock(t)}${t.weeks ? ` ${t.weeks} weeks` : ""}</small>${t.weeks ? `<small class="narrow">${t.weeks} weeks</small>` : ""}`,
         )
-        .join("")}<small class="wide">${esc(room)}</small></span>`;
-    events += `<button data-open="${c.i}" title="${esc(c.code + " · " + c.title + " · " + clock(m))}" class="block c${hue(c)}" style="grid-column:${m.day + 2};grid-row:${2 * m.start}/span ${2 * long - 1};width:calc(${100 / lanes.length}% - 6px);margin-left:calc(${(m.lane * 100) / lanes.length}% + 3px)">${cells}</button>`;
+        .join("")}${long < 2 || (long < 3 && m.times.some((t) => t.weeks)) ? "" : `<small class="wide room">${esc(room)}</small>`}</span>`;
+    events += `<button data-open="${c.i}" title="${esc([c.code, c.title, clock(m), room].filter(Boolean).join(" · "))}" class="block c${hue(c)}" style="grid-column:${m.day + 2};grid-row:${2 * m.start}/span ${2 * long - 1};width:calc(${100 / lanes.length}% - 6px);margin-left:calc(${(m.lane * 100) / lanes.length}% + 3px)">${cells}</button>`;
   });
   $("#grid").style.setProperty("--n", width);
   html(
@@ -1603,13 +1616,26 @@ function render() {
     all
       .map((c) => {
         const s = section(c),
-          code = state.maps[c.code]?.[0];
-        return `<div class="pick c${hue(c)}"><button class="remove" data-toggle="${c.i}" aria-label="Remove ${esc(c.title)} from ${esc(planName())}">Remove</button><button class="link" data-open="${c.i}">${esc(c.title)}</button>${demo ? "" : `<button class="lock" data-hold="${esc(c.code)}" aria-pressed="${state.locked.includes(c.code)}" title="Keep this course in every plan we build">${state.locked.includes(c.code) ? "🔒 Must have" : "Must have?"}</button>`}<small>${s.meetings.length ? esc(when(s) + " · " + termName(s.term) + campus(s)) : `No time listed, can't check clashes · <button class="text" data-times="${c.i}">Add a time</button>`}</small>${demo ? "" : `<small>${esc(spoken(s))}</small>`}<small>${esc(c.code)} · <button class="text" data-assoc="${c.i}">${code ? "For " + esc(code) + ", not approved yet" : bestMatch(c).m ? "Possible match " + esc(bestMatch(c).m.code) : "Find an NUS match"}</button></small>${audienceTag(s)}${demo ? "" : backupLine(c, all)}</div>`;
+          code = state.maps[c.code]?.[0],
+          m = bestMatch(c).m,
+          held = state.locked.includes(c.code);
+        return `<div class="pick c${hue(c)}"><button class="remove" data-toggle="${c.i}" aria-label="Remove ${esc(c.title)} from ${esc(planName())}">Remove</button><button class="link" data-open="${c.i}">${esc(c.title)}</button>
+        <small title="${esc(when(s))}">${s.meetings.length ? `${esc(shortWhen(s))} · ${esc(termName(s.term))}` : `No time listed, can't check clashes · <button class="text" data-times="${c.i}">Add a time</button>`} · ${esc(c.code)}</small>
+        ${
+          demo
+            ? ""
+            : `<div class="pickRow">${c.sections.length ? badge("", spoken(s)) : ""}${audienceTag(s)}<button class="lock" data-hold="${esc(c.code)}" aria-pressed="${held}" title="Keep this course in every plan we build">${held ? "🔒 Must have" : "Must have?"}</button><button data-assoc="${c.i}">${code ? `For ${esc(code)}, not approved yet` : m ? "Possible match " + esc(m.code) : "Find an NUS match"}</button>${backupLine(c, all)}</div>`
+        }</div>`;
       })
-      .join("") ||
-      (localStorage.getItem("hideSteps")
+      .join(""),
+  );
+  html(
+    "#steps",
+    all.length
+      ? ""
+      : localStorage.getItem("hideSteps")
         ? `<p class="steps short">No courses yet. Press <b>+ Add</b> on one you like. ${setup.waiting() ? '<button data-setup="1" class="text">Finish setting up</button> ' : ""}<button class="text" data-steps="show">How this works</button></p>`
-        : `<div class="steps"><button class="remove" data-steps="hide" aria-label="Hide these steps">×</button>${setup.waiting() ? '<p><button data-setup="1" class="primary">Finish setting up</button></p>' : ""}<ol><li class="${done.length ? "ticked" : ""}"><button class="text" data-profile="done">Add your NUS modules</button> so we can check prerequisites.</li><li>Press <b>+ Add</b> on ZJU courses you like.</li><li>Check here for clashes and NUS units.</li></ol></div>`),
+        : `<div class="steps"><button class="remove" data-steps="hide" aria-label="Hide these steps">×</button>${setup.waiting() ? '<p><button data-setup="1" class="primary">Finish setting up</button></p>' : ""}<ol><li class="${done.length ? "ticked" : ""}"><button data-profile="done">Add your NUS modules</button></li><li><button data-view="courses">Find courses</button> and press <b>+ Add</b></li><li>Check clashes and NUS units here</li></ol></div>`,
   );
   // A refresh keeps each course's colour, so the week still looks familiar.
   if (!demo)
@@ -2138,6 +2164,10 @@ function addPlan(content, name) {
   state.names.push(name && !state.names.includes(name) ? name : "Plan " + n);
   usePlan(state.plans.length - 1);
 }
+// Choosing from the menu, or pressing anywhere else, closes it.
+document.addEventListener("click", (e) => {
+  if (!e.target.closest("#planMenu summary")) $("#planMenu").open = false;
+});
 const others = (c) =>
   courses.filter((x) => x !== c && selected(x)).map((x) => section(x));
 function backupLine(c, all) {
@@ -2145,11 +2175,11 @@ function backupLine(c, all) {
   const other = chosen && courses.find((x) => x.code === chosen.code);
   const s = other && sectionsOf(other)[chosen.section];
   if (!s)
-    return `<small><button class="text" data-backups="${c.i}">Pick a backup</button> in case it's full</small>`;
+    return `<button data-backups="${c.i}" title="Another class to take if this one is full">Pick a backup</button>`;
   const broken =
     all.some((x) => x !== c && clash(section(x), s)) ||
     (other !== c && selected(other));
-  return `<small>Backup · <button class="text" data-backups="${c.i}">${esc(other === c ? "another class, " + when(s) : other.title)}</button>${broken ? " <b>no longer fits</b>" : ` · <button class="text" data-swap="${c.i}">Swap in</button>`}</small>`;
+  return `<button data-backups="${c.i}">Backup: ${esc(other === c ? "another class, " + shortWhen(s) : other.title)}</button>${broken ? badge("bad", "✕ Backup no longer fits") : `<button data-swap="${c.i}">Swap in</button>`}`;
 }
 function pickBackup(c) {
   openBackups({
@@ -3052,15 +3082,16 @@ function renderOverview(all) {
         ? "About " + range(roughTotal(p))
         : (p.estimated ? "Estimated · " : p.total ? "Entered · " : "") +
           p.total;
-  // Students read ZJU credits as NUS units, so the total shows both.
-  if (all.length)
-    $("#stats").textContent +=
-      `   ·   ${String(units).replace(/^[A-Z]/, (x) => x.toLowerCase())} NUS units`;
+  // The bar fills to the most units this plan could bring back.
+  const most = Math.min(
+    100,
+    (100 * (+String(units).match(/\d+$/)?.[0] || 0)) / limit,
+  );
   html(
     "#overview",
     summary +
-      `<button id="credits"><b>${units} / ${limit} NUS units</b><small>${!mapped ? (all.length ? "Only if each gets an NUS match" : "Courses count once you pick an NUS match") : p.missing || mapped < all.length ? (mapped < all.length ? `If all count. ${mapped} of ${all.length} matched so far, ${p.missing ? "about " + range(roughTotal(p)) : p.total} units` : "Rough guess, NUS decides") + (p.duplicates.length ? " · two courses map to the same module" : "") : p.over ? p.over + " over cap" : p.duplicates.length ? "Two courses map to the same module" : "Credit calculator"} ›</small></button>` +
-      `<button id="packBtn"><b>📄 Mapping pack</b><small>${packed ? packed + (packed > 1 ? " courses" : " course") + " ready to save as one PDF" : "Everything NUS asks for, in one PDF"} ›</small></button>`,
+      `<button id="credits"><b>${units} / ${limit} NUS units</b><span class="meter"><i style="width:${most}%"></i></span><small>${!mapped ? (all.length ? `If NUS counts ${all.length > 1 ? "them all" : "it"}. ${limit} is the most you can bring back` : "Courses count once you pick an NUS match") : p.missing || mapped < all.length ? (mapped < all.length ? `If all count. ${mapped} of ${all.length} matched so far, ${p.missing ? "about " + range(roughTotal(p)) : p.total} units` : "Rough guess, NUS decides") + (p.duplicates.length ? " · two courses map to the same module" : "") : p.over ? p.over + " over cap" : p.duplicates.length ? "Two courses map to the same module" : "Credit calculator"} ›</small></button>` +
+      `<button id="packBtn"><b>Mapping pack</b><small>${packed ? packed + (packed > 1 ? " courses" : " course") + " ready to save as one PDF" : "Everything NUS asks for, in one PDF"} ›</small></button>`,
   );
   $("#packBtn").onclick = () => mappingPack(all);
   $("#priorities").onclick = () =>

@@ -11,6 +11,12 @@
   border-radius: 23px;
   box-shadow: 0 4px 16px #18335b33;
 }
+@media (min-width: 768px) {
+  .assistOpen {
+    bottom: 7px;
+    box-shadow: none;
+  }
+}
 #assistFeedbackBtn {
   left: 18px;
   background: #ffe9b8;
