@@ -362,7 +362,8 @@ ${parts.length ? `<ul class="parts">${parts.join("")}</ul><p class="private">${i
       "close",
       () => {
         wipe();
-        goingBack = !!history.state?.window;
+        // With Share still open underneath, no step back follows.
+        goingBack = !!history.state?.window && !windows.base.open;
       },
       { once: true },
     );

@@ -189,7 +189,7 @@ try {
   await b.locator("#sharePaste").press("Enter");
   await b.getByText("incomplete or damaged").waitFor();
   await b.locator("#shareChosen").setInputFiles(path);
-  await b.getByRole("heading", { name: "A friend's schedule" }).waitFor();
+  await b.getByRole("heading", { name: "A friend's schedule", exact: true }).waitFor();
   await b.goBack();
   await b.locator("#shareNo").waitFor({ state: "hidden" });
 
